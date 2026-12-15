@@ -13,7 +13,6 @@ set -a; . ./.env; set +a     # export settings for Prisma's standalone CLI
 npx prisma migrate deploy     # needs a PostgreSQL database
 npm run dev                   # http://localhost:3000, opens the welcome and company setup
 ```
-
 Create a PostgreSQL database first. Replace the placeholders in `.env` and generate
 `AUTH_SECRET` and `CRON_SECRET` independently with `openssl rand -hex 32`.
 Keep `.env` private. See [deployment configuration](docs/deploy.md#environment-variables)
