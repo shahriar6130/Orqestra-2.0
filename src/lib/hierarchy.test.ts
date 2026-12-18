@@ -8,11 +8,14 @@ describe("three-tier workspace", () => {
     expect(homeForRole("ADMIN")).toBe("/dashboard");
   });
   it("protects the platform from HR admins", () => {
-    for (const section of ["agents", "audit", "logbook"] as const) {
+    for (const section of ["audit", "logbook"] as const) {
       expect(canSee(section, "ADMIN")).toBe(false);
       expect(canSee(section, "SUPER_ADMIN")).toBe(true);
     }
     expect(can("data.manage", "ADMIN")).toBe(false);
+    expect(can("agents.integrations", "ADMIN")).toBe(false);
+    // Issue #52: HR admins now build agents; a different admin must still approve each one.
+    expect(canSee("agents", "ADMIN")).toBe(true);
     expect(assignableRoles("ADMIN")).toEqual([]);
   });
   it("gives super admins the same HR permissions without giving employees access", () => {

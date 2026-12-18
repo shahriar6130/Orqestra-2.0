@@ -31,7 +31,7 @@ export function DepartmentForm({ department }: { department?: { id: string; name
       {!department ? (
         <>
           <p className="max-w-[560px] text-[13px] text-muted">
-            A new department shows up straight away in employee forms, hiring and reports. It can be removed later only by merging it into another department. Type your password to confirm.
+            Confirm with your password.
           </p>
           <label htmlFor={`${nameId}-password`} className="text-[13px] font-medium text-ink">Your password</label>
           <div className="flex flex-wrap items-center gap-3">

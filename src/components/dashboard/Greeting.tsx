@@ -36,7 +36,7 @@ export function Greeting({ name, dateLabel }: { name: string; dateLabel: string 
         {dateLabel}
         {live ? <span className="tabular-nums"> · {live.time}</span> : null}
       </p>
-      <h1 className="rise mt-1 font-display text-[44px] font-normal leading-[52px] tracking-[-0.01em] text-ink max-md:text-[34px] max-md:leading-[42px]">
+      <h1 className="rise mt-1 font-display text-[44px] font-normal leading-[52px] tracking-normal text-ink max-md:text-[34px] max-md:leading-[42px]">
         {word}, {name}
       </h1>
     </div>

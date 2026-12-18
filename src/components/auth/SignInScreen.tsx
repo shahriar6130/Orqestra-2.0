@@ -34,7 +34,7 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
 
       <BrandPanel brand={brand} side={formLeft ? "right" : "left"} className={formLeft ? "md:order-2" : undefined}>
-        <h2 className={`font-display font-normal tracking-[-0.015em] ${headlineSize("Welcome back")}`}>
+        <h2 className={`font-display font-normal tracking-normal ${headlineSize("Welcome back")}`}>
           Welcome
           <br />
           back
@@ -46,7 +46,7 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
           <Link href="/" aria-label="Back to role chooser" className="mb-4 inline-grid size-11 place-items-center rounded-control text-ink hover:bg-tint focus-visible:outline-2 focus-visible:outline-brand">
             <ArrowLeft size={22} strokeWidth={1.75} aria-hidden />
           </Link>
-          <h1 className="font-display text-[34px] font-normal leading-tight tracking-[-0.02em] text-ink md:text-[38px]">{user ? "You’re signed in" : `${entry.label} sign in`}</h1>
+          <h1 className="font-display text-[34px] font-normal leading-tight tracking-normal text-ink md:text-[38px]">{user ? "You’re signed in" : `${entry.label} sign in`}</h1>
 
           {user ? <div className="mt-7">
             <div className="flex items-center gap-3 rounded-xl bg-tint p-4">

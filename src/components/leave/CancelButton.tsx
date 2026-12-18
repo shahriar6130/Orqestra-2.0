@@ -9,7 +9,7 @@ export function CancelButton({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   return (
     <span className="inline-flex items-center gap-2">
-      <button type="button" disabled={pending} onClick={() => start(async () => { const r = await cancelLeaveAction(id); if (r.error) setError(r.error); })} className="text-[13px] text-muted underline-offset-4 hover:text-danger hover:underline disabled:opacity-50">
+      <button type="button" disabled={pending} onClick={() => start(async () => { const r = await cancelLeaveAction(id); if (r.error) setError(r.error); })} className="bg-danger px-3 py-1 text-[13px] text-white hover:bg-[#98201f] disabled:opacity-50">
         {pending ? t("leave.cancelling") : t("leave.cancel")}
       </button>
       {error ? <span role="alert" className="text-[13px] text-danger">{error}</span> : null}

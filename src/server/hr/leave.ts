@@ -1,5 +1,6 @@
 // Leave: request, decide, cancel, balances, team view (Plan 6.2, FR-M4). Owner: Person A.
 // The rules are pure and tested in src/lib/leave-rules.ts; this file connects them to the database.
+import { summariseLeave } from "@/lib/leave-analytics";
 import { DateTime } from "luxon";
 import { z } from "zod";
 import { localDate } from "@/lib/hr-policy";
@@ -193,4 +194,25 @@ export async function updateLeaveType(id: string, annualDays: number): Promise<v
   if (!Number.isInteger(annualDays) || annualDays < 0 || annualDays > 365) throw new LeaveError("Use a whole number from 0 to 365.");
   await db.leaveType.update({ where: { id }, data: { annualDays } });
   await emit(actor.id, "settings.updated", "LeaveType", id, { annualDays });
+}
+
+/** Team leave analytics for the year (issue #36). Admin and Owner only; names and counts, never reasons. */
+export async function getLeaveAnalytics(year?: number) {
+  await requireRole(...rolesFor("leave.decide"));
+  const policy = await getPolicy();
+  const today = DateTime.now().setZone(policy.timezone).toISODate()!;
+  const y = year ?? Number(today.slice(0, 4));
+  const rows = await db.leaveRequest.findMany({
+    where: { OR: [{ startDate: { gte: asDate(`${y}-01-01`), lte: asDate(`${y}-12-31`) } }, { state: "PENDING" }, { startDate: { lte: asDate(today) }, endDate: { gte: asDate(today) } }] },
+    select: {
+      employeeId: true, startDate: true, endDate: true, days: true, state: true, createdAt: true, decidedAt: true,
+      type: { select: { name: true } },
+      employee: { select: { department: { select: { name: true } }, user: { select: { name: true } } } },
+    },
+  });
+  return summariseLeave(rows.map((r) => ({
+    employeeId: r.employeeId, name: r.employee.user.name, department: r.employee.department?.name ?? null, type: r.type.name,
+    start: iso(r.startDate), end: iso(r.endDate), days: r.days, state: r.state as LeaveState,
+    createdAt: r.createdAt.toISOString(), decidedAt: r.decidedAt?.toISOString() ?? null,
+  })), today, y);
 }

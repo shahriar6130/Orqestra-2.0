@@ -3,7 +3,7 @@ import { NoAccess } from "@/components/ui/NoAccess";
 import { allowed } from "@/server/page-access";
 import { EmployeeForm } from "@/components/employees/EmployeeForm";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { commonCompanyDomain, domainFromWebsite } from "@/lib/company-email";
+import { resolveCompanyDomain } from "@/lib/company-email";
 import { db } from "@/server/db";
 import { COMPANY_ACCOUNT_ROLES, listDepartments, listEmployees, listHiredOnboardingApplications } from "@/server/hr/employees";
 
@@ -13,11 +13,11 @@ export default async function NewEmployeePage() {
   await connection();
   if (!(await allowed("users.invite"))) return <NoAccess />;
   const [departments, people, applications, org, accounts] = await Promise.all([
-    listDepartments(), listEmployees(), listHiredOnboardingApplications(), db.organisation.findFirst({ select: { website: true } }), db.user.findMany({ select: { email: true } }),
+    listDepartments(), listEmployees(), listHiredOnboardingApplications(), db.organisation.findFirst({ select: { name: true, website: true, emailDomain: true } }), db.user.findMany({ select: { email: true } }),
   ]);
   // Issue #27: the company domain for suggested sign-in addresses.
   const emails = accounts.map((a) => a.email);
-  const domain = domainFromWebsite(org?.website) ?? commonCompanyDomain(emails);
+  const domain = resolveCompanyDomain(org ?? {}, emails);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Issue company account" />

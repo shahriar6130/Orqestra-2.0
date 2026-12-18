@@ -107,17 +107,25 @@ export function mockEvaluate(input: EvaluateIn): EvaluateOut {
   };
 }
 
-export function mockDraftCriteria(jobTitle: string): DraftCriteriaOut {
-  const t = jobTitle.trim().slice(0, 50) || "this role";
-  return {
-    criteria: [
-      { label: `Has hands-on experience doing the work of a ${t}`, must: true },
-      { label: "Has delivered a project from start to finish", must: true },
-      { label: "Has worked with a team or across teams", must: false },
-      { label: "Can show a measurable result from past work", must: false },
-      { label: "Has written clear documentation or reports", must: false },
-    ],
-  };
+const TECHNICAL = /\b(code|coding|program\w*|software|engineer\w*|sql|database\w*|api\w*|cloud|network\w*|devops|linux|python|java\w*|typescript|react|node|test\w*|deploy\w*|security|data|analytics|excel|cad|machine|accounting|tax|audit\w*)\b/i;
+const REQUIRED = /\b(must|required|essential|mandatory|need to|needs to)\b/i;
+
+/** Deterministic offline drafter (issue #38): criteria come from the sentences the person wrote, never from a fixed template. */
+export function mockDraftCriteria(jobTitle: string, description = "", existing: string[] = []): DraftCriteriaOut {
+  const have = new Set(existing.map((e) => e.trim().toLowerCase()));
+  const sentences = description.split(/[\n.;•\-–]+/).map((s) => s.replace(/\s+/g, " ").trim()).filter((s) => s.length >= 8);
+  const criteria: DraftCriteriaOut["criteria"] = [];
+  for (const raw of sentences) {
+    const label = (raw.charAt(0).toUpperCase() + raw.slice(1)).slice(0, 120);
+    if (have.has(label.toLowerCase()) || criteria.some((c) => c.label.toLowerCase() === label.toLowerCase())) continue;
+    criteria.push({ label, must: REQUIRED.test(raw), kind: TECHNICAL.test(raw) ? "technical" : "other" });
+    if (criteria.length === 12) break;
+  }
+  if (criteria.length === 0 && existing.length === 0) {
+    const t = jobTitle.trim().slice(0, 50) || "this role";
+    criteria.push({ label: `Has hands-on experience doing the work of a ${t}`, must: true, kind: "other" });
+  }
+  return { criteria };
 }
 
 export const mockProvider: Provider = async (call) => {
@@ -131,7 +139,7 @@ export const mockProvider: Provider = async (call) => {
       out = mockEvaluate(input as unknown as EvaluateIn);
       break;
     case "draft-criteria":
-      out = mockDraftCriteria(String(input.jobTitle ?? ""));
+      out = mockDraftCriteria(String(input.jobTitle ?? ""), String(input.description ?? ""), Array.isArray(input.existing) ? input.existing.map(String) : []);
       break;
   }
   const text = JSON.stringify(out);

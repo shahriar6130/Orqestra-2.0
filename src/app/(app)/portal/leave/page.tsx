@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { fmtDate } from "@/lib/format";
 import { db } from "@/server/db";
 import { getSignedInUser } from "@/server/current-user";
+import { keepAdminsOutOfPortal } from "@/server/portal-access";
 import { leaveBalances, listLeaveTypes, listMyLeave } from "@/server/hr/leave";
 import { hasFeedLink } from "@/server/ics-feed";
 import { getLocale, getT } from "@/server/i18n";
@@ -27,6 +28,7 @@ export default async function LeavePage() {
   const locale = await getLocale();
   const user = await getSignedInUser();
   if (!user) redirect("/");
+  keepAdminsOutOfPortal(user.role);
   const hasRecord = Boolean(await db.employee.findUnique({ where: { userId: user.id }, select: { id: true } }));
   if (!hasRecord) {
     return (

@@ -1,6 +1,7 @@
 // Pipeline (M14, FR-M14-01, -05). Owner: Person C.
 // Six fixed stages. A move goes one step forward, one step back, or to REJECTED (with a reason) from any open step.
 // The board's order is the recruiter's choice; AI output never sorts or ranks candidates.
+import { summarisePipeline } from "@/lib/pipeline-overview";
 import { db } from "@/server/db";
 import { emit, EVENT_VERBS, type EventVerb } from "@/server/events";
 import { requireRole, type SessionUser } from "@/server/guard";
@@ -175,4 +176,21 @@ export async function getBoard(jobId: string | null, sort: SortKey, now = new Da
     };
   });
   return groupByStage(sortCards(cards, sort));
+}
+
+/** Headline numbers, attention list and upcoming interviews for the Pipeline page (issues #39, #48). */
+export async function getPipelineOverview(jobId: string | null, now = new Date()) {
+  await requireRole(...BOARD_ROLES);
+  const where = jobId ? { jobId } : {};
+  const [apps, interviews, offers] = await Promise.all([
+    db.application.findMany({ where, select: { id: true, stage: true, stageChangedAt: true, createdAt: true, candidate: { select: { name: true } }, job: { select: { id: true, title: true } } } }),
+    db.interview.findMany({ where: { application: where, scheduledAt: { gte: now, lte: new Date(now.getTime() + 14 * 86_400_000) } }, orderBy: { scheduledAt: "asc" }, select: { id: true, applicationId: true, scheduledAt: true, mode: true, application: { select: { candidate: { select: { name: true } }, job: { select: { title: true } } } } } }),
+    db.offer.findMany({ where: { application: where }, select: { applicationId: true, state: true } }),
+  ]);
+  return summarisePipeline(
+    apps.map((a) => ({ id: a.id, name: a.candidate.name, jobId: a.job.id, jobTitle: a.job.title, stage: a.stage as Stage, stageChangedAt: a.stageChangedAt.toISOString(), createdAt: a.createdAt.toISOString() })),
+    interviews.map((i) => ({ id: i.id, applicationId: i.applicationId, name: i.application.candidate.name, jobTitle: i.application.job.title, scheduledAt: i.scheduledAt.toISOString(), mode: i.mode })),
+    offers.map((o) => ({ applicationId: o.applicationId, state: o.state })),
+    now,
+  );
 }

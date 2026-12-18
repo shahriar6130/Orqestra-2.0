@@ -35,7 +35,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   const canManage = can("employees.manage", user?.role);
   const policy = await getPolicy();
   const ym = isMonth(sp.month) ? sp.month : localDate(new Date(), policy).slice(0, 7);
-  const [month, departments, people, raw, balances, exitCase, photo] = await Promise.all([
+  const [month, departments, people, raw, balances, exitCase, photo, leaveRows, tasks] = await Promise.all([
     getMonth(id, ym),
     listDepartments(),
     listEmployees(),
@@ -43,7 +43,12 @@ export default async function EmployeePage({ params, searchParams }: { params: P
     leaveBalancesFor(id),
     db.exitCase.findFirst({ where: { employeeId: id }, orderBy: { createdAt: "desc" }, select: { id: true, state: true, lastWorkingDay: true } }),
     employeePhotoUrl(id),
+    db.leaveRequest.findMany({ where: { employeeId: id }, orderBy: { startDate: "desc" }, take: 8, select: { id: true, startDate: true, endDate: true, days: true, state: true, type: { select: { name: true } } } }),
+    db.exitTask.findMany({ where: { ownerId: id, state: "OPEN" }, orderBy: { dueOn: "asc" }, take: 8, select: { id: true, title: true, dueOn: true, caseId: true } }),
   ]);
+  const ymd = (d: Date) => d.toISOString().slice(0, 10);
+  const tenureDays = raw ? Math.max(0, Math.floor((new Date().getTime() - raw.startDate.getTime()) / 86_400_000)) : 0;
+  const tenure = tenureDays >= 365 ? `${Math.floor(tenureDays / 365)} y ${Math.floor((tenureDays % 365) / 30)} mo` : tenureDays >= 30 ? `${Math.floor(tenureDays / 30)} mo` : `${tenureDays} d`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -57,10 +62,11 @@ export default async function EmployeePage({ params, searchParams }: { params: P
         <PageHeader title={emp.name} description={`${emp.title}${emp.department ? ` · ${emp.department}` : ""}`} />
       </div>
       <Card>
-        <dl className="grid gap-4 text-[15px] sm:grid-cols-[minmax(0,1.8fr)_repeat(3,minmax(0,1fr))]">
+        <dl className="grid gap-4 text-[15px] sm:grid-cols-[minmax(0,1.8fr)_repeat(4,minmax(0,1fr))]">
           <div><dt className="text-[13px] text-muted">Email</dt><dd className="break-words text-ink">{emp.email}</dd></div>
           <div><dt className="text-[13px] text-muted">Manager</dt><dd className="text-ink">{emp.manager ?? "–"}</dd></div>
           <div><dt className="text-[13px] text-muted">Role</dt><dd className="text-ink">{emp.role === "SUPER_ADMIN" ? "Super Admin" : emp.role === "ADMIN" ? "HR Admin" : "Employee"}</dd></div>
+          <div><dt className="text-[13px] text-muted">Joined</dt><dd className="text-ink">{raw ? `${ymd(raw.startDate)} · ${tenure}` : "–"}</dd></div>
           <div><dt className="text-[13px] text-muted">Status</dt><dd>{!emp.active ? <StatusPill tone="danger">Deactivated</StatusPill> : emp.invited ? <StatusPill tone="warning">Invited</StatusPill> : <StatusPill tone="success">Active</StatusPill>}</dd></div>
         </dl>
       </Card>
@@ -94,6 +100,26 @@ export default async function EmployeePage({ params, searchParams }: { params: P
             </div>
           ))}
         </dl>
+      </Card>
+
+      <Card>
+        <h2 className="mb-4 text-[17px] font-semibold text-ink">Recent leave requests</h2>
+        {leaveRows.length ? <ul className="divide-y divide-line text-[15px]">
+          {leaveRows.map((l) => <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span className="text-ink">{l.type.name} · {ymd(l.startDate)} to {ymd(l.endDate)} · {l.days} {l.days === 1 ? "day" : "days"}</span>
+            <StatusPill tone={l.state === "APPROVED" ? "success" : l.state === "PENDING" ? "warning" : "neutral"}>{l.state.charAt(0) + l.state.slice(1).toLowerCase()}</StatusPill>
+          </li>)}
+        </ul> : <p className="text-muted">No leave requests yet.</p>}
+      </Card>
+
+      <Card>
+        <h2 className="mb-4 text-[17px] font-semibold text-ink">Open tasks</h2>
+        {tasks.length ? <ul className="divide-y divide-line text-[15px]">
+          {tasks.map((task) => <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <Link href={`/exit/${task.caseId}#task-${task.id}`} className="text-brand-strong underline underline-offset-4">{task.title}</Link>
+            <span className="text-[13px] text-muted">{task.dueOn ? `Due ${ymd(task.dueOn)}` : "No due date"}</span>
+          </li>)}
+        </ul> : <p className="text-muted">No open tasks.</p>}
       </Card>
 
       {exitCase ? (

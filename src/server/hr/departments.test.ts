@@ -124,7 +124,8 @@ describe("department form actions", () => {
     form.set("name", "People");
     mocks.tx.department.create.mockResolvedValue({ id: "dept-1", name: "People" });
 
-    await expect(createDepartmentAction({}, form)).resolves.toEqual({ success: "Department added." });
+    // Issue #34: after adding, the person goes back to the list.
+    await expect(createDepartmentAction({}, form)).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/departments");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/(app)/employees", "layout");
   });
@@ -170,11 +171,12 @@ describe("Departments page", () => {
     expect(mocks.findMany).toHaveBeenCalledOnce();
   });
 
-  it("renders add and edit controls, the department name and the employee count", async () => {
+  it("renders the add button, edit controls, the department name and the employee count", async () => {
     mocks.findMany.mockResolvedValue([{ id: "dept-1", name: "People & Culture", _count: { employees: 2 } }]);
     const html = renderToStaticMarkup(await DepartmentsPage());
     expect(html).toContain("Add department");
-    expect(html).toContain("Save name");
+    expect(html).toContain('href="/departments/new"');
+    expect(html).not.toContain("Your password");
     expect(html).toContain("People &amp; Culture");
     expect(html).toContain("2 employees");
   });

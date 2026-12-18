@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { matchesEntry, ROLE_ENTRY } from "@/lib/role-entry";
 import { homeForRole, type RoleName } from "@/lib/roles";
 import { createClient, dbForWorkspace } from "@/server/db";
-import { databaseUrl } from "@/server/database-config";
+import { databaseUrl, forgetOfficeDatabase } from "@/server/database-config";
+import { isLocalSetup } from "@/server/office-bootstrap";
 import { verifyDemoDatabases } from "@/server/demo/database-safety";
 import { ensureDemoData } from "@/server/demo/ensure";
 import { DEMO_OWNER_EMAIL } from "@/server/demo/seed";
@@ -102,4 +103,13 @@ export async function signOut(): Promise<void> {
   await endSession();
   setWorkspace("real");
   redirect((await isSetupComplete()) ? "/" : "/setup");
+}
+
+/** "Not your company?" Signs out and returns to setup. Only on a local installation. */
+export async function leaveCompany(): Promise<void> {
+  if (!(await isLocalSetup())) redirect("/");
+  await endSession().catch(() => {});
+  setWorkspace("real");
+  forgetOfficeDatabase();
+  redirect("/setup");
 }

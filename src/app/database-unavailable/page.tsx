@@ -28,7 +28,7 @@ export default async function DatabaseUnavailablePage() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-surface px-6 py-14">
       <div className="w-full max-w-[520px]">
-        <h1 className="font-display text-[34px] font-normal leading-tight tracking-[-0.02em] text-ink">Can’t reach the company database</h1>
+        <h1 className="font-display text-[34px] font-normal leading-tight tracking-normal text-ink">Can’t reach the company database</h1>
         <p className="mt-3 text-[15px] text-muted">
           Orqestra could not connect to {target ? <span className="font-mono text-ink">{target}</span> : "its database"}
           {saved ? ", the database saved during setup on this computer" : ""}. The server may be stopped, or the database may have been removed or renamed.

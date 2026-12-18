@@ -1,10 +1,13 @@
 // Page title row and the "coming soon" body used by stub routes. Owner: Person A.
 import type { ReactNode } from "react";
 
-export function PageHeader({ title, description }: { title: string; description?: ReactNode }) {
+export function PageHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
   return (
     <header className="mb-6">
-      <h1 className="text-[28px] font-semibold leading-9 text-ink">{title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[28px] font-semibold leading-9 text-ink">{title}</h1>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
       {description ? <p className="mt-1 max-w-[60ch] text-muted">{description}</p> : null}
     </header>
   );

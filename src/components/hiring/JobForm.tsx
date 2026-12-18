@@ -24,7 +24,7 @@ type Initial = {
 
 const BLANK: Initial = {
   title: "", department: "", workMode: "onsite", description: "",
-  criteria: [1, 2, 3, 4].map(() => ({ label: "", must: false })),
+  criteria: [{ label: "", must: false, kind: "technical" as const }, { label: "", must: false, kind: "other" as const }],
 };
 
 export function JobForm({ initial = BLANK, departments }: { initial?: Initial; departments: { id: string; name: string }[] }) {
@@ -40,7 +40,7 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
 
   const payload = () => ({
     title: v.title, department: v.department || undefined, workMode: v.workMode, description: v.description,
-    criteria: v.criteria.map((c) => ({ id: c.id, label: c.label, must: c.must })),
+    criteria: v.criteria.filter((c) => c.label.trim()).map((c) => ({ id: c.id, label: c.label, must: c.must, kind: c.kind ?? "other" })),
   });
 
   const save = () =>

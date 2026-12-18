@@ -1,5 +1,6 @@
 "use client";
-// "Suggest criteria": fills the editor with a draft from the draft-criteria task (FR-M9-02). Owner: Person C.
+// "Suggest criteria": adds drafts from the draft-criteria task to the editor (FR-M9-02). Owner: Person C.
+// Issue #38: what the person already wrote is kept and sent to the model; suggestions are only added.
 // Nothing is saved until the recruiter presses Save. The previous list can be restored with Undo.
 import { Sparkles, Undo2 } from "lucide-react";
 import { useState, useTransition } from "react";
@@ -32,10 +33,14 @@ export function SuggestCriteria({ jobTitle, description, current, onDraft }: Pro
           onClick={() => {
             setMessage(null);
             start(async () => {
-              const r = await suggestCriteriaAction(jobTitle, description);
+              const written = current.filter((c) => c.label.trim());
+              const r = await suggestCriteriaAction(jobTitle, description, written.map((c) => c.label.trim()));
               if (!r.ok) return setMessage({ text: r.error, ai: Boolean(r.aiUnavailable) });
+              const have = new Set(written.map((c) => c.label.trim().toLowerCase()));
+              const added = r.criteria.filter((c) => !have.has(c.label.toLowerCase())).map((c) => ({ label: c.label, must: c.must, kind: c.kind }));
               setDrafted({ version: r.promptVersion, previous: current });
-              onDraft(r.criteria.map((c) => ({ label: c.label, must: c.must })));
+              onDraft([...written, ...added]);
+              setMessage({ text: added.length ? `Added ${added.length} suggestion${added.length === 1 ? "" : "s"} below. Your own ${written.length === 1 ? "criterion was" : "criteria were"} kept.` : "Nothing to add: your criteria already cover the description.", ai: true });
             });
           }}
         >
@@ -64,7 +69,7 @@ export function SuggestCriteria({ jobTitle, description, current, onDraft }: Pro
       </div>
       {drafted ? (
         <p role="status" className="text-[14px] text-muted">
-          This is a draft. Edit it so it describes the work, then save. Nothing is saved until you do.
+          Suggestions are drafts based on your description. Edit or remove them, then save. Nothing is saved until you do.
         </p>
       ) : null}
       {message ? (

@@ -20,6 +20,7 @@
     "tauri:build": "tauri build",
     "demo:setup": "tsx scripts/demo-setup.ts",
     "e2e": "tsx scripts/e2e.ts",
+    "mail:outbox": "tsx --require ./scripts/server-only-stub.cjs scripts/mail-outbox.ts",
     "reset-password": "tsx --require ./scripts/server-only-stub.cjs scripts/reset-password.ts"
   },
   "dependencies": {

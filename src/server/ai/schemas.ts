@@ -6,7 +6,7 @@ export const CriterionIn = z.object({ id: z.string(), label: z.string(), must: z
 
 export const EvaluateIn = z.object({
   jobTitle: z.string(),
-  criteria: z.array(CriterionIn).min(1).max(8),
+  criteria: z.array(CriterionIn).min(1).max(20),
   sources: z
     .array(
       z.object({
@@ -37,10 +37,12 @@ export const EvaluateOut = z.object({
 export const DraftCriteriaIn = z.object({
   jobTitle: z.string(),
   description: z.string().max(6000),
+  /** Criteria the person already wrote. The model must keep them and only add what is missing (issue #38). */
+  existing: z.array(z.string().max(160)).max(20).optional(),
 });
 
 export const DraftCriteriaOut = z.object({
-  criteria: z.array(z.object({ label: z.string().max(120), must: z.boolean() })).min(4).max(8),
+  criteria: z.array(z.object({ label: z.string().max(120), must: z.boolean(), kind: z.enum(["technical", "other"]).default("other") })).min(1).max(12),
 });
 
 export const CompileIn = z.object({

@@ -283,20 +283,20 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
       {split ? (
         <BrandPanel brand={{ name: v.name.trim() || "Orqestra", logoUrl: preview ?? undefined }} className="md:w-[42%] md:min-w-[360px] md:shrink-0">
           <p className="mb-4 text-[14px] font-medium text-white/80">{step === "admin" ? "Last step" : `Step ${index - 1} of ${STEPS.length - 2}`}</p>
-          <h2 className={`break-words font-display font-normal tracking-[-0.015em] ${headlineSize(headline)}`}>{headline}</h2>
+          <h2 className={`break-words font-display font-normal tracking-normal ${headlineSize(headline)}`}>{headline}</h2>
         </BrandPanel>
       ) : null}
 
       <main className={`relative z-10 flex flex-1 items-center py-16 ${split ? "justify-start px-6 md:px-16" : "justify-center px-6"}`}>
         <div key={step} className={`w-full ${step === "hello" || step === "intro" ? "max-w-[640px] text-center" : "max-w-[520px]"} step-${dir}`}>
           {step === "hello" ? (
-            <h1 className="hello font-display text-[88px] font-normal leading-none tracking-[-0.02em] text-ink max-md:text-[64px]">Hello</h1>
+            <h1 className="hello font-display text-[88px] font-normal leading-none tracking-normal text-ink max-md:text-[64px]">Hello</h1>
           ) : null}
 
           {step === "intro" ? (
             <div className="flex flex-col items-center">
               <p className="mb-3 text-[15px] font-medium text-muted">Welcome to Orqestra</p>
-              <h1 className="rise font-display text-[52px] font-normal leading-[60px] tracking-[-0.01em] text-ink max-md:text-[38px] max-md:leading-[46px]">
+              <h1 className="rise font-display text-[52px] font-normal leading-[60px] tracking-normal text-ink max-md:text-[38px] max-md:leading-[46px]">
                 Let&rsquo;s set up your company
               </h1>
               <button type="button" onClick={() => go("name")} autoFocus className={`${primary} rise mt-10`} style={{ animationDelay: "350ms" }}>
@@ -318,7 +318,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
 
           {step === "name" ? (
             <div>
-              <h2 className="rise font-display text-[40px] font-normal leading-[48px] tracking-[-0.01em] text-ink max-md:text-[32px] max-md:leading-[40px]">
+              <h2 className="rise font-display text-[40px] font-normal leading-[48px] tracking-normal text-ink max-md:text-[32px] max-md:leading-[40px]">
                 What&rsquo;s your company called?
               </h2>
               <div className="rise mt-8" style={{ animationDelay: "120ms" }}>
@@ -345,7 +345,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
 
           {step === "about" ? (
             <div>
-              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink max-md:text-[30px]">
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-normal text-ink max-md:text-[30px]">
                 Tell us about {v.name.trim() || "your company"}
               </h2>
 
@@ -389,7 +389,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
 
           {step === "contact" ? (
             <div>
-              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink max-md:text-[30px]">
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-normal text-ink max-md:text-[30px]">
                 How can people reach you?
               </h2>
 
@@ -430,7 +430,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
 
           {step === "logo" ? (
             <div>
-              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink">Add your logo</h2>
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-normal text-ink">Add your logo</h2>
 
               <label
                 className="rise group relative mt-9 flex size-40 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-dashed border-muted/50 bg-tint/60 transition-all duration-base ease-out-soft hover:scale-[1.03] hover:border-brand hover:bg-tint focus-within:border-brand"
@@ -491,7 +491,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
 
           {step === "owner" ? (
             <div>
-              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink">Create your account</h2>
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-normal text-ink">Create your account</h2>
 
               {formError && !Object.keys(errors).some(Boolean) ? (
                 <p role="alert" className="mt-4 text-[14px] text-danger">
@@ -560,7 +560,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
 
           {step === "admin" ? (
             <div>
-              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-[-0.01em] text-ink">Add another administrator?</h2>
+              <h2 className="rise font-display text-[36px] font-normal leading-[44px] tracking-normal text-ink">Add another administrator?</h2>
               <p className="rise mt-3 text-[15px] leading-6 text-muted" style={{ animationDelay: "60ms" }}>
                 A second admin can run the company if you are away. They get an invite to choose their own password. You can do this later too.
               </p>

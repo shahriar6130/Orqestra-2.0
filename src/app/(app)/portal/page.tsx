@@ -5,9 +5,15 @@ import { connection } from "next/server";
 import { CheckInPanel } from "@/components/attendance/CheckInPanel";
 import { fmtDate } from "@/lib/format";
 import { getSignedInUser } from "@/server/current-user";
+import { keepAdminsOutOfPortal } from "@/server/portal-access";
 import { getMyToday } from "@/server/hr/attendance";
 import { getPolicy } from "@/server/hr/policy";
 import { getLocale, getT } from "@/server/i18n";
+import { listAnnouncements } from "@/server/announcements";
+import { unreadMessageCount } from "@/server/messages";
+import { listMyTasks } from "@/server/work-tasks";
+import { TaskRow } from "@/components/tasks/TaskRow";
+import { Megaphone } from "lucide-react";
 
 export const instant = false;
 
@@ -21,10 +27,13 @@ export default async function EmployeePortalPage() {
   await connection();
   const user = await getSignedInUser();
   if (!user) redirect("/");
-  const [t, locale, [today, policy]] = await Promise.all([
+  keepAdminsOutOfPortal(user.role);
+  const [t, locale, [today, policy], work, news, unreadMessages] = await Promise.all([
     getT(), getLocale(),
     user.employee ? Promise.all([getMyToday(), getPolicy()]) : [null, null] as const,
+    listMyTasks(), listAnnouncements(3), unreadMessageCount(user.id),
   ]);
+  const upcoming = [...work.toAnswer, ...work.active].filter((task) => task.dueOn).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!)).slice(0, 5);
 
   return (
     <div className="space-y-8">
@@ -65,6 +74,37 @@ export default async function EmployeePortalPage() {
           </ul>
         </section>
       </div>
+
+      <section aria-labelledby="portal-work" className="space-y-5">
+        <h2 id="portal-work" className="border-b border-line pb-3 text-[19px] font-semibold text-ink">My work</h2>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))] gap-3">
+          {[
+            { label: "To answer", value: work.stats.toAnswer, href: "/portal/tasks" },
+            { label: "In progress", value: work.stats.active, href: "/portal/tasks" },
+            { label: "Due this week", value: work.stats.dueThisWeek, href: "/portal/tasks" },
+            { label: "Overdue", value: work.stats.overdue, href: "/portal/tasks", warn: work.stats.overdue > 0 },
+            { label: "Done this month", value: work.stats.doneThisMonth, href: "/portal/tasks", hint: work.stats.onTimeRate === null ? undefined : `${work.stats.onTimeRate}% on time` },
+            { label: "Unread messages", value: unreadMessages, href: "/inbox" },
+          ].map((s) => (
+            <Link key={s.label} href={s.href} className="rounded-card border border-line bg-surface p-4 hover:bg-tint">
+              <p className="text-[13px] text-muted">{s.label}</p>
+              <p className={`mt-1 text-[28px] font-semibold leading-8 tabular-nums ${s.warn ? "text-danger" : "text-ink"}`}>{s.value}</p>
+              {s.hint ? <p className="mt-1 text-[13px] text-muted">{s.hint}</p> : null}
+            </Link>
+          ))}
+        </div>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="rounded-card border border-line p-5">
+            <div className="flex items-center justify-between gap-3"><h3 className="text-[17px] font-semibold text-ink">Deadlines</h3><Link href="/tasks/new" className="text-[14px] text-brand-strong underline underline-offset-4">Assign a task</Link></div>
+            {upcoming.length ? <ul className="mt-1 divide-y divide-line">{upcoming.map((task) => <TaskRow key={task.id} task={task} viewerId={user.id} />)}</ul> : <p className="mt-3 text-[14px] text-muted">No tasks with a deadline.</p>}
+          </div>
+          <div className="rounded-card border border-line p-5">
+            <div className="flex items-center justify-between gap-3"><h3 className="flex items-center gap-2 text-[17px] font-semibold text-ink"><Megaphone size={17} aria-hidden className="text-brand-strong" />Announcements</h3><Link href="/announcements" className="text-[14px] text-brand-strong underline underline-offset-4">All</Link></div>
+            {news.published.length ? <ul className="mt-1 divide-y divide-line">{news.published.map((a) => (
+              <li key={a.id} className="py-3"><p className="flex items-center gap-2 text-[15px] font-medium text-ink">{a.unread ? <span className="size-2 rounded-full bg-brand" role="img" aria-label="Unread" /> : null}{a.title}</p><p className="line-clamp-2 text-[14px] text-muted">{a.body}</p></li>))}</ul> : <p className="mt-3 text-[14px] text-muted">Nothing announced yet.</p>}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

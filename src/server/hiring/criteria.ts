@@ -1,11 +1,14 @@
 // Job criteria and the protected-term guard (FR-M9-02, FR-M9-03). Pure code, safe to import in the browser.
 import { z } from "zod";
 
-export const MIN_CRITERIA = 4;
-export const MAX_CRITERIA = 8;
+// Issue #38: no forced minimum of 4. A job needs at least one criterion; the list is as long as the job needs.
+export const MIN_CRITERIA = 1;
+export const MAX_CRITERIA = 20;
+export const CRITERION_KINDS = ["technical", "other"] as const;
+export type CriterionKind = (typeof CRITERION_KINDS)[number];
 export const MAX_LABEL = 160;
 
-export type Criterion = { id: string; label: string; must: boolean };
+export type Criterion = { id: string; label: string; must: boolean; kind?: CriterionKind };
 
 // Criteria describe work, not people. English terms match as whole words (a trailing "s" is allowed),
 // so "manager" and "message" do not trip "age" or "sex". Bangla terms match as substrings.
@@ -40,15 +43,16 @@ export const criterionSchema = z.object({
   id: z.string().trim().max(40).optional(),
   label: z.string().trim().min(1, "Every criterion needs a label.").max(MAX_LABEL, `Keep each criterion under ${MAX_LABEL} characters.`),
   must: z.boolean(),
+  kind: z.enum(CRITERION_KINDS).default("other"),
 });
 
 export type CriteriaResult = { ok: true; criteria: Criterion[] } | { ok: false; error: string };
 
-/** Validates and normalises a criteria list: 4 to 8 items, no protected terms, unique ids (c1, c2, ...). */
+/** Validates and normalises a criteria list: 1 to 20 items, no protected terms, unique ids (c1, c2, ...). */
 export function validateCriteria(input: unknown): CriteriaResult {
   if (!Array.isArray(input)) return { ok: false, error: "Criteria must be a list." };
   if (input.length < MIN_CRITERIA || input.length > MAX_CRITERIA) {
-    return { ok: false, error: `Add ${MIN_CRITERIA} to ${MAX_CRITERIA} criteria. You have ${input.length}.` };
+    return { ok: false, error: input.length < MIN_CRITERIA ? "Add at least one criterion." : `Use at most ${MAX_CRITERIA} criteria. You have ${input.length}.` };
   }
   const parsed = z.array(criterionSchema).safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Criteria are not valid." };
@@ -65,7 +69,7 @@ export function validateCriteria(input: unknown): CriteriaResult {
     let id = c.id && !seen.has(c.id) ? c.id : `c${i + 1}`;
     while (seen.has(id)) id = `${id}x`;
     seen.add(id);
-    out.push({ id, label: c.label, must: c.must });
+    out.push({ id, label: c.label, must: c.must, kind: c.kind });
   }
   return { ok: true, criteria: out };
 }

@@ -79,9 +79,9 @@ export async function verifyCriterionAction(applicationId: string, evaluationId:
   });
 }
 
-export async function suggestCriteriaAction(jobTitle: string, description: string): Promise<DraftResult> {
+export async function suggestCriteriaAction(jobTitle: string, description: string, existing: string[] = []): Promise<DraftResult> {
   try {
-    return await draftCriteria(jobTitle, description);
+    return await draftCriteria(jobTitle, description, Array.isArray(existing) ? existing.map(String) : []);
   } catch (e) {
     if (e instanceof Forbidden) return NO_ACCESS;
     console.error("suggest criteria failed", e);

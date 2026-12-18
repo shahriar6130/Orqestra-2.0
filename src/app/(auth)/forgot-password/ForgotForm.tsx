@@ -6,14 +6,14 @@ const field = "h-12 w-full rounded-control border border-line bg-surface px-4 te
 
 export function ForgotForm({ ownerEntrance }: { ownerEntrance: boolean }) {
   const [state, action, pending] = useActionState<ForgotState, FormData>(requestPasswordReset, {});
-  if (state.sent) return <p role="status" className="text-[15px] text-ink">If an active account uses that email, a reset link is on its way. Check your company inbox.</p>;
-  if (state.noMail) return (
+  if (state.outbox) return (
     <div role="status" className="space-y-3 text-[15px] text-ink">
-      <p>This installation has no mail server, so reset links cannot be emailed.</p>
-      <p>Ask your Super Admin to open your record under <strong>Employees</strong> and choose <strong>Send password reset</strong>. They will get a one-time link to give you.</p>
-      {ownerEntrance ? <p>Super Admin with no other admin: on the computer that runs Orqestra, run <code className="font-mono text-[13px]">npm run reset-password -- you@company.com</code> and open the link it prints.</p> : null}
+      <p>This installation has no mail server, so nothing was emailed. If an active account uses that email, its reset link was saved to the local outbox on the computer that runs Orqestra.</p>
+      <p>Open it with <code className="font-mono text-[13px]">npm run mail:outbox</code> on that computer, or ask your Super Admin to find it under <strong>Settings → Company email</strong>.</p>
+      {ownerEntrance ? <p>Super Admin with no other admin: <code className="font-mono text-[13px]">npm run reset-password -- you@company.com</code> prints a link directly.</p> : null}
     </div>
   );
+  if (state.sent) return <p role="status" className="text-[15px] text-ink">If an active account uses that email, a reset link is on its way. Check your company inbox.</p>;
   return (
     <form action={action} className="flex flex-col gap-4">
       <div>

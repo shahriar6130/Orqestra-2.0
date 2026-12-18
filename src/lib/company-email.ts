@@ -33,3 +33,24 @@ export function suggestCompanyEmail(name: string, domain: string | null, taken: 
   for (let n = 2; taken.has(candidate) && n < 100; n++) candidate = `${local}${n}@${domain}`;
   return candidate;
 }
+
+const LEGAL_SUFFIX = /\b(ltd|limited|inc|incorporated|llc|llp|plc|pvt|private|co|company|corp|corporation|gmbh|bv)\b\.?/g;
+
+/** Issue #53: the default company domain resembles the company name, e.g. "Doritos Ltd." → "doritos.com". */
+export function suggestDomainFromName(name: string | null | undefined): string | null {
+  const slug = (name ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/&/g, " and ").replace(LEGAL_SUFFIX, " ").replace(/[^a-z0-9]+/g, "").slice(0, 40);
+  return slug.length >= 2 ? `${slug}.com` : null;
+}
+
+/** A hostname such as "doritos.com" or "corp.doritos.local": lower case, labels of letters, digits and hyphens. */
+export function normalizeDomain(input: string | null | undefined): string | null {
+  const d = (input ?? "").trim().toLowerCase().replace(/^@/, "").replace(/\.$/, "");
+  const label = "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?";
+  return d.length <= 253 && new RegExp(`^${label}(\\.${label})+$`).test(d) ? d : null;
+}
+
+/** The domain used for company sign-in addresses: the saved one, else website, else existing accounts, else the name. */
+export function resolveCompanyDomain(o: { emailDomain?: string | null; website?: string | null; name?: string | null }, accountEmails: string[] = []): string | null {
+  return normalizeDomain(o.emailDomain) ?? domainFromWebsite(o.website) ?? commonCompanyDomain(accountEmails) ?? suggestDomainFromName(o.name);
+}

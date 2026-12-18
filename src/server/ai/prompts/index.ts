@@ -1,5 +1,5 @@
 import { COMPILE_AGENT_PROMPT_VERSION, COMPILE_AGENT_SYSTEM_PROMPT } from "./compile-agent-v1";
-import { DRAFT_CRITERIA_PROMPT_VERSION, DRAFT_CRITERIA_SYSTEM_PROMPT } from "./draft-criteria-v1";
+import { DRAFT_CRITERIA_PROMPT_VERSION, DRAFT_CRITERIA_SYSTEM_PROMPT } from "./draft-criteria-v2";
 import { EVALUATE_PROMPT_VERSION, EVALUATE_SYSTEM_PROMPT } from "./evaluate-v1";
 import type { TaskName } from "../providers/types";
 

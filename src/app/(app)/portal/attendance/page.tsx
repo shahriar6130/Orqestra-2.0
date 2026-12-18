@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { isMonth } from "@/lib/attendance-summary";
 import { localDate } from "@/lib/hr-policy";
 import { getSignedInUser } from "@/server/current-user";
+import { keepAdminsOutOfPortal } from "@/server/portal-access";
 import { db } from "@/server/db";
 import { getMonth, getMyToday } from "@/server/hr/attendance";
 import { getPolicy } from "@/server/hr/policy";
@@ -18,6 +19,7 @@ export default async function PersonalAttendancePage({ searchParams }: { searchP
   await connection();
   const user = await getSignedInUser();
   if (!user) redirect("/");
+  keepAdminsOutOfPortal(user.role);
   const [t, { month }, employee] = await Promise.all([
     getT(),
     searchParams,

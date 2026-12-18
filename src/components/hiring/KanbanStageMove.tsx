@@ -72,8 +72,8 @@ export function KanbanStageMove({ applicationId, jobId, name, options }: { appli
           <label htmlFor={`${id}-why`} className="block text-[12px] font-medium text-ink">Short reason (sent to the candidate in a courteous email)</label>
           <input id={`${id}-why`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} required className={`${inputCls} h-9 text-[13px]`} />
           <div className="flex gap-2">
-            <Button type="submit" disabled={pending}>Reject</Button>
-            <button type="button" className="text-[13px] text-muted underline" onClick={() => setTo("")}>Cancel</button>
+            <Button type="submit" variant="destructive" disabled={pending}>Reject</Button>
+            <Button variant="destructive" onClick={() => setTo("")}>Cancel</Button>
           </div>
         </form>
       ) : null}

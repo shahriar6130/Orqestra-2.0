@@ -64,7 +64,7 @@ export function DataRights() {
                 >
                   Yes, anonymise permanently
                 </Button>
-                <Button variant="secondary" disabled={pending} onClick={() => setConfirming(false)}>Cancel</Button>
+                <Button variant="destructive" disabled={pending} onClick={() => setConfirming(false)}>Cancel</Button>
               </div>
             </div>
           ) : null}

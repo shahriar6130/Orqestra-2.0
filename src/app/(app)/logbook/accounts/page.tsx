@@ -21,7 +21,8 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <PageHeader title="Account directory" />
         <nav aria-label="Logbook sections" className="flex gap-4">
-          <Link href="/logbook" className="text-brand-strong underline">Diagnostic events</Link>
+          <Link href="/logbook" className="text-brand-strong underline">Activity</Link>
+          <Link href="/logbook/system" className="text-brand-strong underline">System diagnostics</Link>
           <Link href="/employees/new" className="text-brand-strong underline">Issue company account</Link>
         </nav>
       </div>

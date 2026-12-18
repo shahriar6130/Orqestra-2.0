@@ -92,7 +92,7 @@ export default async function DashboardPage() {
         {stats.map((s, i) => (
           <div key={s.label} className="rise border-line pl-6 first:pl-0 md:border-l md:first:border-l-0 max-md:odd:pl-0 max-md:even:border-l" style={{ animationDelay: `${120 + i * 80}ms` }}>
             <p className="text-[13px] text-muted">{s.label}</p>
-            <p className="mt-1.5 font-display text-[52px] font-normal leading-none tracking-[-0.02em] text-ink">
+            <p className="mt-1.5 font-display text-[52px] font-normal leading-none tracking-normal text-ink">
               <CountUp value={s.value} />
               {s.suffix ? <span className="ml-1.5 font-sans text-[18px] tracking-normal text-muted">{s.suffix}</span> : null}
             </p>

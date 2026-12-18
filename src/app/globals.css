@@ -8,31 +8,33 @@
 /* Use a wider, readable serif throughout; Noto Sans Bengali supplies Bengali. */
 
 @theme {
-  --color-bg: #edf3f5;
+  /* Sky blue, from the Orqestra launch film: aqua brand on ice white, glass surfaces. */
+  --color-bg: #f3f8fa;
   --color-surface: #ffffff;
-  --color-tint: #e8f5f8;
-  --color-chip: #dce8ec;
-  --color-rail: #edf3f5;
-  --color-sidebar: #faf9f5;
-  --color-sidebar-line: #e9e5da;
-  --color-sidebar-hover: #f1efe7;
-  --color-sidebar-selected: #e9e6db;
-  --color-sidebar-text: #3f3d36;
-  --color-sidebar-muted: #6c675b;
-  --color-line: #dbe6ea;
+  --color-tint: #e6f3f8;
+  --color-chip: #dcebf1;
+  --color-rail: #f3f8fa;
+  --color-sidebar: #f7fbfd;
+  --color-sidebar-line: #dbe8ee;
+  --color-sidebar-hover: #e9f4f8;
+  --color-sidebar-selected: #d9edf5;
+  --color-sidebar-text: #28444e;
+  --color-sidebar-muted: #5c7882;
+  --color-line: #d6e6ec;
   --color-ink: #0e2a33;
-  --color-muted: #52707a;
-  --color-action: #0b5566;
-  --color-action-hover: #094657;
+  --color-muted: #4f6e79;
+  --color-action: #0b6a82;
+  --color-action-hover: #085a70;
   --color-on-action: #ffffff;
-  --color-brand: #0a7f98;
+  --color-brand: #19b5d1;
   --color-brand-strong: #086378;
   --color-brand-panel: #0a7f98;
   --color-accent-soft: #8fd6e2;
-  --color-success: #3f7b4b;
+  --color-success: #1f7a5a;
   --color-warning: #9a5b08;
-  --color-danger: #b03a22;
+  --color-danger: #b4232a;
 
+  /* No rounded corners anywhere. */
   --radius-control: 0px;
   --radius-icon: 0px;
   --radius-card: 0px;
@@ -41,42 +43,38 @@
   --breakpoint-md: 720px;
   --breakpoint-xl: 1100px;
 
-  --duration-fast: 150ms;
-  --duration-base: 220ms;
-  --duration-slow: 300ms;
+  --duration-fast: 130ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 
-  --shadow-float: none;
+  --shadow-float: 0 12px 40px rgba(10, 127, 152, 0.14);
 
-  --font-sans: Georgia, "Noto Sans Bengali", serif;
-  --font-display: Georgia, "Noto Sans Bengali", serif;
-  --font-serif: Georgia, "Noto Sans Bengali", serif;
-  --font-mono: Georgia, "Noto Sans Bengali", serif;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-display: "Iowan Old Style", "Charter", "Palatino Linotype", Georgia, "Noto Serif Bengali", "Noto Sans Bengali", serif;
+  --font-serif: var(--font-display);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, "Noto Sans Bengali", monospace;
 }
 
-/* Super Admin uses a deeper blue; errors retain their semantic red. */
+/* Super Admin: the same sky, a little deeper. */
 [data-role-theme="super-admin"] {
-  --color-bg: #eef2f5;
-  --color-rail: #eef2f5;
-  --color-tint: #e8eff5;
-  --color-chip: #d8e4ed;
-  --color-sidebar-selected: #e0e9f0;
-  --color-line: #d5e0e9;
-  --color-ink: #142f40;
-  --color-muted: #4d687a;
-  --color-action: #103f55;
-  --color-action-hover: #0b3043;
-  --color-brand: #184f6b;
-  --color-brand-strong: #103f55;
-  --color-brand-panel: #103f55;
-  --color-accent-soft: #a2c4d8;
-  --shadow-float: none;
+  --color-action: #0a5a70;
+  --color-action-hover: #084a5d;
+  --color-brand: #0a95b0;
+  --color-brand-strong: #07566a;
+  --color-brand-panel: #0a6f86;
+  --color-sidebar-selected: #cfe6f0;
+  --color-accent-soft: #7cc8d8;
 }
 
 @layer base {
   html {
-    background: var(--color-bg);
+    background:
+      radial-gradient(1100px 620px at 88% -10%, rgba(143, 214, 226, 0.55), transparent 70%),
+      radial-gradient(900px 560px at -6% 108%, rgba(25, 181, 209, 0.16), transparent 70%),
+      var(--color-bg);
+    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -86,12 +84,17 @@
   }
 
   /* Page titles use the regular serif weight. */
+  /* Page titles: a wide, readable serif at normal spacing. Smaller headings stay
+     in the sans so card titles are not cramped. */
   h1 {
     font-family: var(--font-display);
     font-weight: 400;
     font-synthesis-weight: none;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
+    font-size: 2rem;
+    line-height: 1.25;
   }
+  h2, h3 { font-family: var(--font-sans); font-weight: 600; letter-spacing: 0; }
 
   /* The Bengali fallback keeps real weights. */
   :where([lang="bn"]) h1 {
@@ -195,12 +198,113 @@
 .float-slow { animation: float-a 7s ease-in-out infinite; }
 .float-slower { animation: float-a 9s ease-in-out 1s infinite; }
 
-/* Product UI is square and flat, including arbitrary Tailwind radius/shadow
-   utilities in feature pages. Brand artwork and uploaded logos retain their
-   original shape; loading rings are functional rather than UI containers. */
+/* Product UI is square, including arbitrary Tailwind radius utilities. Brand
+   artwork and uploaded logos keep their shape. */
 :where([class*="rounded"]):not(img, [data-brand-art], [data-brand-art] *) {
   border-radius: 0;
 }
 :where([class*="shadow-"]):not([data-brand-art], [data-brand-art] *) {
   box-shadow: none;
 }
+
+/* Glass: translucent white panels over the sky wash, hairline edge. */
+:where(main [class*="bg-surface"][class*="border"]):not(input, select, textarea, button, [data-brand-art]) {
+  background-color: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
+  border-color: rgba(255, 255, 255, 0.9);
+  outline: 1px solid rgba(10, 127, 152, 0.10);
+  outline-offset: -1px;
+  box-shadow: 0 1px 0 #fff inset, 0 10px 30px rgba(10, 127, 152, 0.07);
+}
+aside#workspace-sidebar, [role="dialog"] aside {
+  background-color: rgba(247, 251, 253, 0.72);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+:where(input, select, textarea):not([type="checkbox"], [type="radio"]) { background-color: rgba(255, 255, 255, 0.7); }
+:where(button, a)[class*="bg-action"] { box-shadow: none; }
+
+/* Error toasts slide in from the bottom right (issue #37). */
+@keyframes toast-in { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: translateX(0); } }
+.toast-in { animation: toast-in 220ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .toast-in { animation: none; } }
+
+/* Desktop app (Tauri on macOS): the window itself is vibrant glass, so the page
+   lets it show through instead of painting an opaque canvas. */
+html[data-desktop="macos"], html[data-desktop="macos"] body {
+  background: transparent;
+}
+html[data-desktop="macos"] aside#workspace-sidebar {
+  background-color: rgba(247, 251, 253, 0.35);
+  border-right-color: rgba(10, 127, 152, 0.12);
+}
+html[data-desktop="macos"] main {
+  background: linear-gradient(180deg, rgba(243, 248, 250, 0.55), rgba(243, 248, 250, 0.72));
+}
+
+/* Skeleton loading: a calm light sweep over soft blue blocks. */
+@keyframes sweep { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.skeleton {
+  background: linear-gradient(100deg, rgba(10, 127, 152, 0.07) 30%, rgba(143, 214, 226, 0.34) 50%, rgba(10, 127, 152, 0.07) 70%);
+  background-size: 200% 100%;
+  animation: sweep 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* Page changes: the old page eases out while the new one eases in (View Transitions).
+   Only the content area animates; the sidebar stays still. Compositor-only properties. */
+@keyframes page-in-kf { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: none; } }
+@keyframes page-out-kf { from { opacity: 1; } to { opacity: 0; transform: translate3d(0, -4px, 0); } }
+::view-transition-group(*) { animation-duration: 320ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-old(.page-out) { animation: page-out-kf 140ms cubic-bezier(0.4, 0, 1, 1) both; }
+::view-transition-new(.page-in) { animation: page-in-kf 340ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Buttons respond: a small lift, a soft glow in their own colour, a press. */
+button:where([class*="bg-"], [class*="border"]):not(:disabled, [aria-disabled="true"]),
+a:where([class*="bg-action"], [class*="bg-danger"]) {
+  transition: transform var(--duration-fast) var(--ease-out-soft), box-shadow var(--duration-base) var(--ease-out-soft), background-color var(--duration-fast) var(--ease-standard), filter var(--duration-fast);
+}
+button:where([class*="bg-"], [class*="border"]):not(:disabled, [aria-disabled="true"]):hover,
+a:where([class*="bg-action"], [class*="bg-danger"]):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(10, 127, 152, 0.24);
+}
+button[class*="bg-danger"]:not(:disabled):hover { box-shadow: 0 6px 18px rgba(180, 35, 42, 0.32); }
+button:where([class*="bg-"], [class*="border"]):not(:disabled):active,
+a:where([class*="bg-action"], [class*="bg-danger"]):active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+  transition-duration: 60ms;
+}
+#workspace-sidebar a svg { transition: transform var(--duration-base) var(--ease-out-soft); }
+#workspace-sidebar a:hover svg { transform: scale(1.12); }
+#workspace-sidebar a, #workspace-sidebar a:hover { transition-property: background-color, color, padding; }
+
+/* Hover swaps the colours of every button: background and text trade places (HoverSwap sets
+   --swap-bg and --swap-fg from the button's real colours). */
+[data-swap]:hover {
+  background-color: var(--swap-bg) !important;
+  color: var(--swap-fg) !important;
+  border-color: var(--swap-bg) !important;
+}
+[data-swap]:hover svg { color: var(--swap-fg) !important; }
+[data-swap] { transition: background-color var(--duration-base) var(--ease-out-soft), color var(--duration-base) var(--ease-out-soft), border-color var(--duration-base), transform var(--duration-fast) var(--ease-out-soft), box-shadow var(--duration-base) var(--ease-out-soft); }
+button:where([class*="bg-"], [class*="border"]) { will-change: transform; }
+
+a, button, summary, input, select, textarea, [role="button"] {
+  transition-timing-function: var(--ease-out-soft);
+}
+a:not([class*="bg-action"]), summary { transition: color var(--duration-base) var(--ease-out-soft), background-color var(--duration-base) var(--ease-out-soft), opacity var(--duration-base); }
+input, select, textarea { transition: border-color var(--duration-base) var(--ease-out-soft), box-shadow var(--duration-base) var(--ease-out-soft), background-color var(--duration-base); }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(25, 181, 209, 0.22); }
+
+/* Metro tiles: they turn in one after another, lift on hover and press in on click. */
+@keyframes tile-in { from { opacity: 0; transform: perspective(700px) rotateY(-14deg) translateX(-14px) scale(0.96); } to { opacity: 1; transform: none; } }
+.tile { animation: tile-in 520ms var(--ease-out-soft) both; animation-delay: calc(var(--i, 0) * 45ms); transition: transform var(--duration-fast) var(--ease-out-soft), filter var(--duration-base); }
+.tile:hover { filter: brightness(1.07) saturate(1.05); transform: translateY(-2px); }
+.tile:active { transform: scale(0.97); transition-duration: 60ms; }
+@media (prefers-reduced-motion: reduce) { .tile { animation: none; } }

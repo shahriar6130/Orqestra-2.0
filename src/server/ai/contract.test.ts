@@ -22,7 +22,7 @@ describe("EvaluateIn / EvaluateOut", () => {
   it("accepts a valid input and rejects bad ones", () => {
     expect(EvaluateIn.safeParse(input).success).toBe(true);
     expect(EvaluateIn.safeParse({ ...input, criteria: [] }).success).toBe(false);
-    expect(EvaluateIn.safeParse({ ...input, criteria: Array(9).fill(criterion) }).success).toBe(false);
+    expect(EvaluateIn.safeParse({ ...input, criteria: Array(21).fill(criterion) }).success).toBe(false);
     expect(EvaluateIn.safeParse({ ...input, sources: [] }).success).toBe(false);
     expect(
       EvaluateIn.safeParse({ ...input, sources: [{ id: "d", type: "other", text: "t" }] }).success,
@@ -54,13 +54,15 @@ describe("EvaluateIn / EvaluateOut", () => {
 });
 
 describe("DraftCriteria contracts", () => {
-  it("requires 4 to 8 criteria", () => {
+  it("accepts 1 to 12 criteria, with an optional kind (issue #38)", () => {
     const c = { label: "Does x", must: true };
-    expect(DraftCriteriaOut.safeParse({ criteria: Array(3).fill(c) }).success).toBe(false);
-    expect(DraftCriteriaOut.safeParse({ criteria: Array(4).fill(c) }).success).toBe(true);
-    expect(DraftCriteriaOut.safeParse({ criteria: Array(8).fill(c) }).success).toBe(true);
-    expect(DraftCriteriaOut.safeParse({ criteria: Array(9).fill(c) }).success).toBe(false);
-    expect(DraftCriteriaOut.safeParse({ criteria: [{ label: "x".repeat(121), must: true }, ...Array(3).fill(c)] }).success).toBe(false);
+    expect(DraftCriteriaOut.safeParse({ criteria: [] }).success).toBe(false);
+    expect(DraftCriteriaOut.safeParse({ criteria: [c] }).success).toBe(true);
+    expect(DraftCriteriaOut.safeParse({ criteria: Array(12).fill(c) }).success).toBe(true);
+    expect(DraftCriteriaOut.safeParse({ criteria: Array(13).fill(c) }).success).toBe(false);
+    expect(DraftCriteriaOut.parse({ criteria: [c] }).criteria[0].kind).toBe("other");
+    expect(DraftCriteriaOut.safeParse({ criteria: [{ ...c, kind: "nonsense" }] }).success).toBe(false);
+    expect(DraftCriteriaOut.safeParse({ criteria: [{ label: "x".repeat(121), must: true }] }).success).toBe(false);
   });
   it("input limits the description to 6000 characters", () => {
     expect(DraftCriteriaIn.safeParse({ jobTitle: "t", description: "x".repeat(6000) }).success).toBe(true);

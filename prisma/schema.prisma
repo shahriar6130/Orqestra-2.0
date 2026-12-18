@@ -100,6 +100,8 @@ model Organisation {
   country    String     @default("BD")
   createdAt  DateTime   @default(now())
   aiConnection Json?     // Non-secret provider configuration from first-run setup
+  emailDomain String?    // company sign-in address domain, e.g. doritos.com
+  dnsServer   String?    // optional local DNS server (IP) used by the DNS check
   policy     OrgPolicy?
 }
 
@@ -140,6 +142,13 @@ model User {
   events       Event[]
   sessions     AuthSession[]
   oidcIdentities OidcIdentity[]
+  announcements        Announcement[]     @relation("AnnouncementAuthor")
+  announcementDecisions Announcement[]    @relation("AnnouncementDecider")
+  announcementReads    AnnouncementRead[]
+  conversationMemberships ConversationMember[]
+  messagesSent         Message[]          @relation("MessageSender")
+  tasksAssigned        WorkTask[]         @relation("TaskAssigner")
+  tasksReceived        WorkTask[]         @relation("TaskAssignee")
 }
 
 model AuthSession {
@@ -568,4 +577,115 @@ model LoginToken {
   expiresAt     DateTime
   usedAt        DateTime?
   createdAt     DateTime  @default(now())
+}
+
+// ---------- announcements (issues #40, #50) ----------
+
+enum AnnouncementState {
+  PENDING
+  PUBLISHED
+  REJECTED
+}
+
+model Announcement {
+  id           String            @id @default(cuid())
+  authorId     String
+  author       User              @relation("AnnouncementAuthor", fields: [authorId], references: [id])
+  title        String
+  body         String            @db.Text
+  state        AnnouncementState @default(PENDING)
+  decidedById  String?
+  decidedBy    User?             @relation("AnnouncementDecider", fields: [decidedById], references: [id])
+  decisionNote String?
+  createdAt    DateTime          @default(now())
+  publishedAt  DateTime?
+  reads        AnnouncementRead[]
+
+  @@index([state, publishedAt])
+  @@index([authorId])
+}
+
+model AnnouncementRead {
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  readAt         DateTime     @default(now())
+
+  @@id([announcementId, userId])
+  @@index([userId])
+}
+
+// ---------- direct messages (issue #49) ----------
+
+model Conversation {
+  id            String               @id @default(cuid())
+  pairKey       String               @unique // the two user ids, sorted and joined with ":"
+  createdAt     DateTime             @default(now())
+  lastMessageAt DateTime             @default(now())
+  members       ConversationMember[]
+  messages      Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationMember {
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  lastReadAt     DateTime     @default(now())
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation("MessageSender", fields: [senderId], references: [id])
+  body           String       @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
+}
+
+// ---------- work tasks between people (issue #55) ----------
+
+enum WorkTaskState {
+  PENDING_ACCEPT
+  ACTIVE
+  DECLINED
+  SUBMITTED
+  DONE
+  CANCELLED
+}
+
+model WorkTask {
+  id             String        @id @default(cuid())
+  title          String
+  description    String        @db.Text
+  assignerId     String
+  assigner       User          @relation("TaskAssigner", fields: [assignerId], references: [id])
+  assigneeId     String
+  assignee       User          @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  state          WorkTaskState @default(PENDING_ACCEPT)
+  forced         Boolean       @default(false) // a manager or admin assigned it without needing acceptance
+  priority       String        @default("normal") // low | normal | high
+  dueOn          DateTime?     @db.Date
+  respondedAt    DateTime?
+  declineReason  String?
+  submittedAt    DateTime?
+  submissionNote String?       @db.Text
+  reviewNote     String?
+  completedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([assigneeId, state])
+  @@index([assignerId, state])
+  @@index([state, dueOn])
 }

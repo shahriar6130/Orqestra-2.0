@@ -25,7 +25,7 @@ export function retryAt(now: Date, attempts: number) {
 }
 
 export async function createWebhook(input: unknown) {
-  await requireRole(...rolesFor("agents.manage"));
+  await requireRole(...rolesFor("agents.integrations"));
   const parsed = Input.safeParse(input);
   if (!parsed.success) throw new WebhookError("Enter a URL and choose at least one event.");
   let url: URL;
@@ -40,7 +40,7 @@ export async function createWebhook(input: unknown) {
 }
 
 export async function disableWebhook(id: string) {
-  await requireRole(...rolesFor("agents.manage"));
+  await requireRole(...rolesFor("agents.integrations"));
   await db.webhookEndpoint.updateMany({ where: { id, active: true }, data: { active: false } });
 }
 
