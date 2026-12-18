@@ -88,21 +88,20 @@ enum ProposalState {
 // ---------- organisation, policy, people ----------
 
 model Organisation {
-  id         String     @id @default(cuid())
-  name       String
-  legalName  String?
-  industry   String?
-  sizeBand   String?    // "1-10" | "11-50" | "51-200" | "201-300" | "300+"
-  address    String?
-  phone      String?
-  website    String?
-  logoPath   String?    // relative to the storage folder, e.g. branding/logo.png
-  country    String     @default("BD")
-  createdAt  DateTime   @default(now())
-  aiConnection Json?     // Non-secret provider configuration from first-run setup
-  emailDomain String?    // company sign-in address domain, e.g. doritos.com
-  dnsServer   String?    // optional local DNS server (IP) used by the DNS check
-  policy     OrgPolicy?
+  id           String     @id @default(cuid())
+  name         String
+  legalName    String?
+  industry     String?
+  sizeBand     String? // "1-10" | "11-50" | "51-200" | "201-300" | "300+"
+  address      String?
+  phone        String?
+  website      String?
+  logoPath     String? // relative to the storage folder, e.g. branding/logo.png
+  country      String     @default("BD")
+  createdAt    DateTime   @default(now())
+  aiConnection Json? // Non-secret provider configuration from first-run setup
+  emailDomain  String? // company sign-in address domain, e.g. doritos.com
+  policy       OrgPolicy?
 }
 
 model OrgPolicy {
@@ -125,40 +124,42 @@ model Holiday {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  name         String
+  id                      String                @id @default(cuid())
+  email                   String                @unique
+  name                    String
   passwordHash            String?
-  authVersion             Int       @default(0)
-  onboardingPending       Boolean   @default(false)
+  authVersion             Int                   @default(0)
+  onboardingPending       Boolean               @default(false)
   onboardingEmail         String?
-  onboardingApplicationId String?   @unique
-  role                    Role      @default(EMPLOYEE)
-  active       Boolean   @default(true)
-  locale       String    @default("en")
-  timeZone     String?
-  createdAt    DateTime  @default(now())
-  employee     Employee?
-  events       Event[]
-  sessions     AuthSession[]
-  oidcIdentities OidcIdentity[]
-  announcements        Announcement[]     @relation("AnnouncementAuthor")
-  announcementDecisions Announcement[]    @relation("AnnouncementDecider")
-  announcementReads    AnnouncementRead[]
-  conversationMemberships ConversationMember[]
-  messagesSent         Message[]          @relation("MessageSender")
-  tasksAssigned        WorkTask[]         @relation("TaskAssigner")
-  tasksReceived        WorkTask[]         @relation("TaskAssignee")
+  onboardingApplicationId String?               @unique
+  role                    Role                  @default(EMPLOYEE)
+  active                  Boolean               @default(true)
+  locale                  String                @default("en")
+  timeZone                String?
+  createdAt               DateTime              @default(now())
+  employee                Employee?
+  events                  Event[]
+  sessions                AuthSession[]
+  oidcIdentities          OidcIdentity[]
+  announcements           Announcement[]        @relation("AnnouncementAuthor")
+  announcementDecisions   Announcement[]        @relation("AnnouncementDecider")
+  announcementReads       AnnouncementRead[]
+  mailSent                Mail[]                @relation("MailSender")
+  mailReceived            MailRecipient[]       @relation("MailRecipient")
+  filesUploaded           SharedFile[]          @relation("FileUploader")
+  filesReceived           SharedFileRecipient[] @relation("FileRecipient")
+  tasksAssigned           WorkTask[]            @relation("TaskAssigner")
+  tasksReceived           WorkTask[]            @relation("TaskAssignee")
 }
 
 model AuthSession {
-  tokenHash   String   @id
+  tokenHash   String    @id
   userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   authVersion Int
   expiresAt   DateTime
   revokedAt   DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   @@index([userId])
   @@index([expiresAt])
@@ -177,13 +178,13 @@ model OidcIdentity {
 }
 
 model Department {
-  id             String       @id @default(cuid())
-  name           String       @unique
-  employees      Employee[]
-  mergedIntoId   String?
-  mergedAt       DateTime?
-  mergedInto     Department?  @relation("DepartmentMergers", fields: [mergedIntoId], references: [id], onDelete: Restrict)
-  mergedSources  Department[] @relation("DepartmentMergers")
+  id            String       @id @default(cuid())
+  name          String       @unique
+  employees     Employee[]
+  mergedIntoId  String?
+  mergedAt      DateTime?
+  mergedInto    Department?  @relation("DepartmentMergers", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedSources Department[] @relation("DepartmentMergers")
 
   @@index([mergedIntoId])
 }
@@ -251,16 +252,16 @@ model LeaveRequest {
 }
 
 model ExitCase {
-  id             String     @id @default(cuid())
-  employeeId     String
-  employee       Employee   @relation(fields: [employeeId], references: [id])
-  lastWorkingDay DateTime   @db.Date
-  reasonCode     String // resignation | end_of_contract | other
-  state          TaskState  @default(OPEN)
-  createdAt      DateTime   @default(now())
-  closedAt       DateTime?
+  id                      String     @id @default(cuid())
+  employeeId              String
+  employee                Employee   @relation(fields: [employeeId], references: [id])
+  lastWorkingDay          DateTime   @db.Date
+  reasonCode              String // resignation | end_of_contract | other
+  state                   TaskState  @default(OPEN)
+  createdAt               DateTime   @default(now())
+  closedAt                DateTime?
   legacyRetentionAnchorAt DateTime?
-  tasks          ExitTask[]
+  tasks                   ExitTask[]
 }
 
 model ExitTask {
@@ -588,16 +589,16 @@ enum AnnouncementState {
 }
 
 model Announcement {
-  id           String            @id @default(cuid())
+  id           String             @id @default(cuid())
   authorId     String
-  author       User              @relation("AnnouncementAuthor", fields: [authorId], references: [id])
+  author       User               @relation("AnnouncementAuthor", fields: [authorId], references: [id])
   title        String
-  body         String            @db.Text
-  state        AnnouncementState @default(PENDING)
+  body         String             @db.Text
+  state        AnnouncementState  @default(PENDING)
   decidedById  String?
-  decidedBy    User?             @relation("AnnouncementDecider", fields: [decidedById], references: [id])
+  decidedBy    User?              @relation("AnnouncementDecider", fields: [decidedById], references: [id])
   decisionNote String?
-  createdAt    DateTime          @default(now())
+  createdAt    DateTime           @default(now())
   publishedAt  DateTime?
   reads        AnnouncementRead[]
 
@@ -616,41 +617,75 @@ model AnnouncementRead {
   @@index([userId])
 }
 
-// ---------- direct messages (issue #49) ----------
+// ---------- internal mail (replaces the earlier direct messages) ----------
 
-model Conversation {
-  id            String               @id @default(cuid())
-  pairKey       String               @unique // the two user ids, sorted and joined with ":"
-  createdAt     DateTime             @default(now())
-  lastMessageAt DateTime             @default(now())
-  members       ConversationMember[]
-  messages      Message[]
-
-  @@index([lastMessageAt])
+enum MailFolder {
+  INBOX
+  ARCHIVE
+  TRASH
 }
 
-model ConversationMember {
-  conversationId String
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  userId         String
-  user           User         @relation(fields: [userId], references: [id])
-  lastReadAt     DateTime     @default(now())
-
-  @@id([conversationId, userId])
-  @@index([userId])
+enum MailKind {
+  TO
+  CC
 }
 
-model Message {
-  id             String       @id @default(cuid())
-  conversationId String
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  senderId       String
-  sender         User         @relation("MessageSender", fields: [senderId], references: [id])
-  body           String       @db.Text
-  createdAt      DateTime     @default(now())
+model Mail {
+  id              String          @id @default(cuid())
+  threadId        String // the first mail's id for a whole conversation of replies
+  senderId        String
+  sender          User            @relation("MailSender", fields: [senderId], references: [id])
+  subject         String
+  body            String          @db.Text
+  replyToId       String?
+  createdAt       DateTime        @default(now())
+  senderTrashedAt DateTime? // the sender's copy in Sent was deleted
+  recipients      MailRecipient[]
 
-  @@index([conversationId, createdAt])
+  @@index([threadId, createdAt])
   @@index([senderId, createdAt])
+}
+
+model MailRecipient {
+  mailId String
+  mail   Mail       @relation(fields: [mailId], references: [id], onDelete: Cascade)
+  userId String
+  user   User       @relation("MailRecipient", fields: [userId], references: [id])
+  kind   MailKind   @default(TO)
+  folder MailFolder @default(INBOX)
+  readAt DateTime?
+
+  @@id([mailId, userId])
+  @@index([userId, folder])
+}
+
+// ---------- file sharing through the company FTP server ----------
+
+model SharedFile {
+  id         String                @id @default(cuid())
+  name       String // the name the sender chose, shown to people
+  storedName String // the name on the FTP server
+  size       Int
+  mime       String
+  note       String?
+  uploaderId String
+  uploader   User                  @relation("FileUploader", fields: [uploaderId], references: [id])
+  createdAt  DateTime              @default(now())
+  removedAt  DateTime?
+  recipients SharedFileRecipient[]
+
+  @@index([uploaderId, createdAt])
+}
+
+model SharedFileRecipient {
+  fileId String
+  file   SharedFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  userId String
+  user   User       @relation("FileRecipient", fields: [userId], references: [id])
+  seenAt DateTime?
+
+  @@id([fileId, userId])
+  @@index([userId])
 }
 
 // ---------- work tasks between people (issue #55) ----------

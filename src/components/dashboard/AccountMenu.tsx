@@ -7,7 +7,7 @@ import { signOut } from "@/app/session-actions";
 import { useT } from "@/components/i18n/I18nProvider";
 import type { RoleName } from "@/lib/roles";
 
-export type SidebarAccount = { name: string; email: string; designation?: string; role: RoleName; demo: boolean; unreadAnnouncements?: number; unreadMessages?: number; tasksWaiting?: number };
+export type SidebarAccount = { name: string; email: string; designation?: string; role: RoleName; demo: boolean; unreadAnnouncements?: number; unreadMail?: number; unseenFiles?: number; tasksWaiting?: number };
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
   .map((part) => Array.from(part)[0]?.toUpperCase()).join("");

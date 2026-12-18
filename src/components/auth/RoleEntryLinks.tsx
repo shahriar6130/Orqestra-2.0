@@ -22,7 +22,7 @@ export function RoleEntryLinks() {
         return (
           <li key={role} className={look.span}>
             <Link href={entry.href} aria-label={`Enter as ${entry.label}`} style={{ background: look.color, "--i": i } as CSSProperties}
-              className="tile group flex h-full flex-col justify-between p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+              className="tile group flex h-full flex-col items-center justify-center gap-4 p-5 text-center text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
               <span aria-hidden className="transition-transform duration-base ease-out-soft group-hover:scale-110"><Icon size={40} strokeWidth={1.3} /></span>
               <span className="font-display text-[24px] leading-tight">{entry.label}</span>
             </Link>

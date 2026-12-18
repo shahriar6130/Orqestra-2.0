@@ -13,11 +13,12 @@ export function ActiveMarker({ watch }: { watch: string }) {
     if (!host) return;
     const measure = () => {
       const active = host.querySelector<HTMLElement>('[data-active="true"]');
-      if (!active) { setPos(null); return; }
+      if (!active) { setPos(null); delete host.dataset.marker; return; }
       const a = active.getBoundingClientRect();
       const h = host.getBoundingClientRect();
       if (!a.height) return; // hidden (closed drawer): measure again when it appears
       setPos({ y: a.top - h.top + host.scrollTop, h: a.height });
+      host.dataset.marker = "ready"; // from now on the sliding bar draws the highlight, not the row itself
     };
     measure();
     const frame = requestAnimationFrame(() => setArmed(true)); // no slide on first paint

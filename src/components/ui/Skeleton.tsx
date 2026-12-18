@@ -36,23 +36,33 @@ export function ListBones({ rows = 6 }: { rows?: number }) {
   );
 }
 
-export function ChatSkeleton() {
+export function MailSkeleton() {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading messages" className="flex h-[calc(100dvh-9rem)] min-h-[420px] overflow-hidden border border-line bg-surface/60 md:h-[calc(100dvh-7rem)]">
-      <div className="hidden w-[320px] shrink-0 border-r border-line md:block">
-        <div className="border-b border-line px-4 py-4"><Bone className="h-6 w-32" /></div>
+    <div role="status" aria-busy="true" aria-label="Loading mail" className="flex h-[calc(100dvh-9rem)] min-h-[460px] overflow-hidden border border-line bg-surface/60 md:h-[calc(100dvh-7rem)]">
+      <div className="hidden w-[208px] shrink-0 space-y-3 border-r border-line p-4 md:block">
+        <Bone className="h-11 w-full" />
+        {[0, 1, 2, 3].map((i) => <Bone key={i} className="h-9 w-full" />)}
+      </div>
+      <div className="hidden w-[360px] shrink-0 border-r border-line lg:block">
+        <div className="border-b border-line px-4 py-4"><Bone className="h-6 w-28" /></div>
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="flex items-center gap-3 border-b border-line px-4 py-3"><Bone className="size-10 shrink-0" /><div className="flex-1 space-y-2"><Bone className="h-3.5 w-2/3" /><Bone className="h-3 w-full" /></div></div>
+          <div key={i} className="space-y-2 border-b border-line px-4 py-3"><div className="flex justify-between"><Bone className="h-3.5 w-32" /><Bone className="h-3 w-10" /></div><Bone className="h-3.5 w-3/4" /><Bone className="h-3 w-full" /></div>
         ))}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-3 border-b border-line px-5 py-3"><Bone className="size-9" /><Bone className="h-4 w-40" /></div>
-        <div className="flex flex-1 flex-col gap-4 px-5 py-5">
-          <Bone className="h-12 w-[55%] self-start" /><Bone className="h-10 w-[40%] self-end" /><Bone className="h-16 w-[62%] self-start" /><Bone className="h-10 w-[30%] self-end" />
-        </div>
-        <div className="px-4 pb-4"><Bone className="h-11 w-full" /></div>
-      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 p-6"><Bone className="h-7 w-2/3" /><Bone className="h-10 w-72" /><Bone className="h-32 w-full" /><Bone className="h-24 w-full" /></div>
     </div>
+  );
+}
+
+export function FilesSkeleton() {
+  return (
+    <Frame label="Loading files">
+      <div className="space-y-3"><Bone className="h-9 w-48" /><Bone className="h-4 w-80 max-w-full" /></div>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <div className="space-y-4 border border-line bg-surface/60 p-6"><Bone className="h-6 w-36" /><Bone className="h-36 w-full" /><Bone className="h-9 w-full" /><Bone className="h-9 w-full" /></div>
+        <ListBones rows={5} />
+      </div>
+    </Frame>
   );
 }
 

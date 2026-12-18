@@ -1,5 +1,5 @@
-import { ChatSkeleton } from "@/components/ui/Skeleton";
+import { MailSkeleton } from "@/components/ui/Skeleton";
 
 export default function Loading() {
-  return <ChatSkeleton />;
+  return <MailSkeleton />;
 }

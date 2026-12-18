@@ -10,13 +10,14 @@ import { databaseUrl, describeDatabaseUrl } from "@/server/database-config";
 import { isLocalSetup } from "@/server/office-bootstrap";
 import { CompanyForm } from "@/components/settings/CompanyForm";
 import { MailServerForm } from "@/components/settings/MailServerForm";
-import { MailSetup } from "@/components/settings/MailSetup";
 import { listOutbox, publicMailSettings } from "@/server/mail-settings";
-import { resolveCompanyDomain, suggestDomainFromName } from "@/lib/company-email";
+import { suggestDomainFromName } from "@/lib/company-email";
 import { getCompanyProfile } from "@/server/org/profile";
-import { getEnv } from "@/env";
 import { db } from "@/server/db";
 import { getWorkspace } from "@/server/workspace";
+import { LogoForm } from "@/components/settings/LogoForm";
+import { FtpServerForm } from "@/components/settings/FtpServerForm";
+import { publicFtpSettings } from "@/server/ftp-settings";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { listLeaveTypes } from "@/server/hr/leave";
@@ -29,10 +30,7 @@ export default async function SettingsPage() {
   if (!(await allowed("settings.edit"))) return <NoAccess />;
   const platform = await allowed("data.manage");
   const [policy, holidays, leaveTypes] = await Promise.all([getPolicyForEdit(), listHolidays(), listLeaveTypes()]);
-  // Issues #26, #53: the company domain comes from the saved setting, else the company name.
   const company = platform ? await getCompanyProfile() : null;
-  const emails = platform ? (await db.user.findMany({ select: { email: true } })).map((u) => u.email) : [];
-  const domain = company ? resolveCompanyDomain(company, emails) : null;
   let dbAvailable = false;
   if (platform) { try { await db.$queryRaw`SELECT 1`; dbAvailable = true; } catch { /* shown as unavailable */ } }
   const dbTarget = platform ? describeDatabaseUrl(databaseUrl()) : null;
@@ -53,6 +51,10 @@ export default async function SettingsPage() {
         <LeaveTypes types={leaveTypes.map((t) => ({ id: t.id, name: t.name, annualDays: t.annualDays }))} />
       </Card>
       {platform && company ? <Card>
+        <h2 className="mb-4 text-[17px] font-semibold text-ink">Company logo</h2>
+        <LogoForm hasLogo={Boolean(company.logoPath)} name={company.name} />
+      </Card> : null}
+      {platform && company ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">Company details</h2>
         <CompanyForm company={company} suggestedDomain={suggestDomainFromName(company.name)} />
       </Card> : null}
@@ -71,8 +73,8 @@ export default async function SettingsPage() {
         <MailServerForm settings={publicMailSettings()} envOverride={Boolean(process.env.SMTP_URL)} outbox={listOutbox(20)} />
       </Card> : null}
       {platform ? <Card>
-        <h2 className="mb-3 text-[17px] font-semibold text-ink">Company email and DNS</h2>
-        <MailSetup domain={domain} mailConfigured={Boolean(getEnv().SMTP_URL) || publicMailSettings().mode === "smtp"} />
+        <h2 className="mb-3 text-[17px] font-semibold text-ink">FTP server</h2>
+        <FtpServerForm settings={publicFtpSettings()} />
       </Card> : null}
       {platform ? <Card>
         <h2 className="mb-2 text-[17px] font-semibold text-ink">People and access</h2>

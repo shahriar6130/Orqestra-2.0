@@ -7,7 +7,7 @@ import { useEffect, useRef, useTransition } from "react";
  * never overlapping an earlier refresh, at most one refresh every `min` ms, and an
  * immediate catch-up when the tab becomes visible again.
  */
-export function AutoRefresh({ every = 6000, min = 2500 }: { every?: number; min?: number }) {
+export function AutoRefresh({ every = 15000, min = 5000 }: { every?: number; min?: number }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const busy = useRef(false);

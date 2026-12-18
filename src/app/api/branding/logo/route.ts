@@ -12,6 +12,6 @@ export async function GET() {
   const kind = sniffLogo(bytes);
   if (!kind) return new Response("Not found", { status: 404 });
   return new Response(Buffer.from(bytes), {
-    headers: { "content-type": MIME_FOR[kind], "cache-control": "private, max-age=300" },
+    headers: { "content-type": MIME_FOR[kind], "cache-control": "private, no-cache" },
   });
 }

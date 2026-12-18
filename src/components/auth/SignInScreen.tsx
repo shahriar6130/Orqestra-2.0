@@ -4,6 +4,7 @@ import { signOut } from "@/app/session-actions";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { BrandPanel, headlineSize } from "@/components/auth/BrandPanel";
+import { CompanyHeader } from "@/components/auth/CompanyHeader";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { ROLE_ENTRY } from "@/lib/role-entry";
 import { homeForRole, type RoleName } from "@/lib/roles";
@@ -24,7 +25,6 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
   if (!org) redirect(demo === "unavailable" ? "/setup?demo=unavailable" : "/setup");
   const entry = ROLE_ENTRY[role];
   const formLeft = entry.signInSide === "left";
-  const brand = { name: org.name, logoUrl: org.logoPath ? "/api/branding/logo" : undefined };
 
   return (
     <main
@@ -33,7 +33,7 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
     >
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-8" aria-hidden />
 
-      <BrandPanel brand={brand} side={formLeft ? "right" : "left"} className={formLeft ? "md:order-2" : undefined}>
+      <BrandPanel side={formLeft ? "right" : "left"} className={formLeft ? "md:order-2" : undefined}>
         <h2 className={`font-display font-normal tracking-normal ${headlineSize("Welcome back")}`}>
           Welcome
           <br />
@@ -43,6 +43,7 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
 
       <section className={`flex flex-1 items-center justify-center px-6 py-14 md:px-16 ${formLeft ? "md:order-1" : ""}`}>
         <div className="rise w-full max-w-[400px]">
+          <CompanyHeader name={org.name} hasLogo={Boolean(org.logoPath)} className="mb-10" />
           <Link href="/" aria-label="Back to role chooser" className="mb-4 inline-grid size-11 place-items-center rounded-control text-ink hover:bg-tint focus-visible:outline-2 focus-visible:outline-brand">
             <ArrowLeft size={22} strokeWidth={1.75} aria-hidden />
           </Link>

@@ -10,7 +10,7 @@ export { NO_MAIL_SERVER };
 
 const transporter = () => {
   const t = activeTransport();
-  return t.kind === "smtp" ? nodemailer.createTransport(t.options as never, { connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000 }) : null;
+  return t.kind === "smtp" ? nodemailer.createTransport(t.options as never, { connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000 } as never) : null;
 };
 
 export async function sendMail(to: string, subject: string, text: string, opts: { outbox?: boolean } = {}): Promise<MailResult> {

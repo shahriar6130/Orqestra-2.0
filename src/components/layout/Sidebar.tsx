@@ -1,6 +1,6 @@
 "use client";
 // Role-aware navigation. Owner: Person A.
-import { Building2, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, Inbox, LayoutDashboard, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
+import { Building2, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, FolderOpen, Mail, LayoutDashboard, Menu, Settings, Clock, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
@@ -32,7 +32,8 @@ const GROUPS: Group[] = [
   {
     label: "workspace",
     items: [
-      { key: "inbox", href: "/inbox", section: "inbox", icon: Inbox },
+      { key: "inbox", href: "/inbox", section: "inbox", icon: Mail },
+      { key: "files", href: "/files", section: "files", icon: FolderOpen },
       { key: "announcements", href: "/announcements", section: "announcements", icon: Megaphone },
       { key: "settings", href: "/settings", section: "settings", icon: Settings },
       // Issues #20 and #51: Super Admin and HR Admin run the company and have no personal portal link.
@@ -52,7 +53,8 @@ const EMPLOYEE_GROUPS: Group[] = [
     items: [
       { key: "overview", href: "/portal", section: "portal", icon: LayoutDashboard, exact: true },
       { key: "tasks", href: "/portal/tasks", section: "portal", icon: ClipboardList, relatedPath: "/exit" },
-      { key: "inbox", href: "/inbox", section: "inbox", icon: Inbox },
+      { key: "inbox", href: "/inbox", section: "inbox", icon: Mail },
+      { key: "files", href: "/files", section: "files", icon: FolderOpen },
       { key: "announcements", href: "/announcements", section: "announcements", icon: Megaphone },
     ],
   },
@@ -170,10 +172,10 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                 const onRelatedPage = item.relatedPath && (pathname === item.relatedPath || pathname.startsWith(`${item.relatedPath}/`));
                 const Icon = item.icon;
                 const text = t(`nav.${item.key}`);
-                const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMessages ?? 0) : item.key === "tasks" || item.key === "task_monitor" ? (account.tasksWaiting ?? 0) : 0;
+                const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMail ?? 0) : item.key === "files" ? (account.unseenFiles ?? 0) : item.key === "tasks" || item.key === "task_monitor" ? (account.tasksWaiting ?? 0) : 0;
                 return <li key={item.key}>
                   <Link href={item.href} onClick={() => { setDrawerOpen(false); if (!active) setClicked({ key: item.key, from: pathname }); }} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} data-active={active ? "true" : undefined} title={collapsed ? text : undefined}
-                    className={`relative flex h-9 w-full items-center z-10 font-display text-[14.5px] font-normal transition-[color,padding] duration-[260ms] ease-out-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5 hover:pl-6"} ${active ? "text-white [&_svg]:text-white" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
+                    className={`relative flex h-9 w-full items-center z-10 font-display text-[14.5px] font-normal transition-[color,padding] duration-[260ms] ease-out-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-5 hover:pl-6"} ${active ? "bg-brand-strong text-white shadow-[inset_3px_0_0_var(--color-brand)] [&_svg]:text-white" : "text-sidebar-text hover:bg-sidebar-hover hover:text-ink"}`}>
                     <Icon size={17} strokeWidth={1.5} aria-hidden className={`shrink-0 transition-colors duration-fast ${active ? "text-brand-strong" : "text-sidebar-muted"}`} />
                     <span className={collapsed ? "sr-only" : "min-w-0 truncate"}>{text}</span>
                     {badge > 0 ? <span className={collapsed ? "sr-only" : "ml-auto bg-brand-strong px-1.5 text-[11px] font-medium leading-5 text-white"} aria-label={`${badge} unread`}>{badge}</span> : null}

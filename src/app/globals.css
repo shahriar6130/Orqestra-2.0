@@ -308,3 +308,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(25, 181, 
 .tile:hover { filter: brightness(1.07) saturate(1.05); transform: translateY(-2px); }
 .tile:active { transform: scale(0.97); transition-duration: 60ms; }
 @media (prefers-reduced-motion: reduce) { .tile { animation: none; } }
+
+/* Until the sliding highlight is measured (before the page's scripts run) the active row paints
+   its own background, so the white label is never left on a pale sidebar. */
+[data-marker="ready"] [data-active="true"] { background: transparent !important; box-shadow: none !important; }

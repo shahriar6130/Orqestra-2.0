@@ -10,7 +10,7 @@ import { getMyToday } from "@/server/hr/attendance";
 import { getPolicy } from "@/server/hr/policy";
 import { getLocale, getT } from "@/server/i18n";
 import { listAnnouncements } from "@/server/announcements";
-import { unreadMessageCount } from "@/server/messages";
+import { unreadMailCount } from "@/server/mailbox";
 import { listMyTasks } from "@/server/work-tasks";
 import { TaskRow } from "@/components/tasks/TaskRow";
 import { Megaphone } from "lucide-react";
@@ -31,7 +31,7 @@ export default async function EmployeePortalPage() {
   const [t, locale, [today, policy], work, news, unreadMessages] = await Promise.all([
     getT(), getLocale(),
     user.employee ? Promise.all([getMyToday(), getPolicy()]) : [null, null] as const,
-    listMyTasks(), listAnnouncements(3), unreadMessageCount(user.id),
+    listMyTasks(), listAnnouncements(3), unreadMailCount(user.id),
   ]);
   const upcoming = [...work.toAnswer, ...work.active].filter((task) => task.dueOn).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!)).slice(0, 5);
 
@@ -84,7 +84,7 @@ export default async function EmployeePortalPage() {
             { label: "Due this week", value: work.stats.dueThisWeek, href: "/portal/tasks" },
             { label: "Overdue", value: work.stats.overdue, href: "/portal/tasks", warn: work.stats.overdue > 0 },
             { label: "Done this month", value: work.stats.doneThisMonth, href: "/portal/tasks", hint: work.stats.onTimeRate === null ? undefined : `${work.stats.onTimeRate}% on time` },
-            { label: "Unread messages", value: unreadMessages, href: "/inbox" },
+            { label: "Unread mail", value: unreadMessages, href: "/inbox" },
           ].map((s) => (
             <Link key={s.label} href={s.href} className="rounded-card border border-line bg-surface p-4 hover:bg-tint">
               <p className="text-[13px] text-muted">{s.label}</p>

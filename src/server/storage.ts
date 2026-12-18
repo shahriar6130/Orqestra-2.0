@@ -25,3 +25,9 @@ export async function readStored(key: string): Promise<Uint8Array> {
   // The path is user data under the storage folder, not code: keep the bundler from tracing it.
   return readFile(path.join(/* turbopackIgnore: true */ storageRoot(), safe));
 }
+
+/** Removes the stored company logo, whatever its type. */
+export async function removeLogo(): Promise<void> {
+  const dir = path.join(storageRoot(), "branding");
+  for (const ext of ["png", "jpg", "webp"]) await rm(path.join(dir, `logo.${ext}`), { force: true });
+}
