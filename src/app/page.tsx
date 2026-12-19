@@ -22,6 +22,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   const safeReference = typeof reference === "string" && /^LB-[a-f0-9-]{12,40}$/i.test(reference) ? reference : null;
   const user = await getSignedInUser();
   if (user?.workspace === "demo") redirect(homeForRole(user.role));
+  // The public demo has no real sign-in: the office door signs the visitor straight in. DemoBanner switches role.
+  if (!user && demoSite() && demo !== "unavailable") redirect("/api/demo/enter?as=SUPER_ADMIN");
+  if (user && demoSite()) redirect(homeForRole(user.role));
   const local = await isLocalSetup();
   const org = await getOrganisation("real");
   if (!org) redirect(setupPath());

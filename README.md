@@ -164,6 +164,12 @@ Server Actions (form buttons) are not listed; these are the real HTTP routes in 
 | `GET /api/auth/oidc/start?role=` | Begins OpenID Connect sign-in with the provider set in `OIDC_*`. Sets a short-lived signed cookie, redirects to the provider. |
 | `GET /api/auth/oidc/callback` | The provider returns here. Verifies the response and signs the person in, only if they already have an account. |
 
+### Public demo only
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/demo/enter?as=SUPER_ADMIN\|ADMIN\|EMPLOYEE\|CANDIDATE` | Signs the visitor in as that sample person (no password) and redirects to their home. `/work` and the candidate "Login" use it, and the demo banner's "View as" links switch role. 404 unless `DEMO_SITE=1`. |
+
 ### Scheduled jobs (called by Vercel Cron or any scheduler)
 
 All send `Authorization: Bearer <CRON_SECRET>` (or the header `x-cron-secret`). A wrong or missing secret gets 401.

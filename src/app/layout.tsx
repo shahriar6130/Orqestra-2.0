@@ -10,7 +10,7 @@ import { AlertToaster } from "@/components/layout/AlertToaster";
 import { HoverSwap } from "@/components/layout/HoverSwap";
 
 export const metadata: Metadata = {
-  title: "Orqestra",
+  title: process.env.DEMO_SITE === "1" ? "Orqestra (demo)" : "Orqestra",
   description: "HR and hiring workspace for small firms",
   manifest: undefined,
 };

@@ -17,6 +17,7 @@ import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
 import { emailKey, ipKey, requestIp, signInThrottle } from "@/server/throttle";
 import { demoSite } from "@/lib/demo-site";
+import { demoEnter } from "@/server/demo/enter";
 import { demoDatabaseUrl, demoEnabled, setWorkspace } from "@/server/workspace";
 import { setupPath, staffEntry } from "@/lib/site-hosts";
 
@@ -103,24 +104,14 @@ export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
 
 /** The public demo site: the whole deployment is the sample company, so this is a plain sign-in as a seeded person. */
 async function enterDemoSite(role: unknown): Promise<void> {
-  const wanted: RoleName = typeof role === "string" && Object.hasOwn(DEMO_ACCOUNTS, role) ? (role as RoleName) : "SUPER_ADMIN";
-  let home: string | null = null;
-  try {
-    // Visitors can edit sample data, so put the three demo accounts back as they should be on every entry.
-    const person = await dbForWorkspace("real").user.update({
-      where: { email: DEMO_ACCOUNTS[wanted] }, data: { active: true, onboardingPending: false, role: wanted },
-      select: { id: true, role: true, locale: true, authVersion: true },
-    });
-    await startSession({ id: person.id, role: person.role as RoleName, locale: person.locale, authVersion: person.authVersion });
-    home = homeForRole(person.role as RoleName);
-  } catch { /* the demo data is not there yet */ }
-  redirect(home ?? `${staffEntry()}?demo=unavailable`);
+  redirect(await demoEnter(typeof role === "string" ? role : null));
 }
 
 /** Signs out. Leaving the demo also returns the app to the real company. */
 export async function signOut(): Promise<void> {
   await endSession();
   setWorkspace("real");
+  if (demoSite()) redirect("/jobs"); // the demo would sign the visitor straight back in at the office door
   redirect((await isSetupComplete()) ? staffEntry() : setupPath());
 }
 

@@ -32,7 +32,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     <JobsFrame flush>
       <section className="relative">
         <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pb-12 pt-14 text-center sm:pt-20">
-          <Link href="/#how" className="inline-flex items-center gap-1.5 bg-[#f1f1f8] px-5 py-2 text-[15px] text-ink/80 transition-colors duration-fast hover:bg-[#e8e8f3]" style={{ borderRadius: 999 }}>AI interviews, day or night<ArrowUpRight size={14} aria-hidden className="text-brand-strong" /></Link>
+          <Link href="/#how" className="inline-flex items-center gap-1.5 bg-[#f1f1f8] px-5 py-2 text-[15px] text-ink/80 transition-colors duration-fast hover:bg-[#e8e8f3]" style={{ borderRadius: 999 }}>Interview by voice or text, any time<ArrowUpRight size={14} aria-hidden className="text-brand-strong" /></Link>
           <h1 className="mt-8 text-[44px] font-medium leading-[1.05] tracking-[-0.02em] text-ink sm:text-[56px]">{site.headline}</h1>
           <p className="mt-5 max-w-[46ch] text-[19px] leading-8 text-ink/70">{site.intro}</p>
         </div>
@@ -67,7 +67,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                 <Link href={`/jobs/${j.id}`} className="group flex h-full min-h-[270px] flex-col border border-line bg-white p-6 transition-shadow duration-base hover:shadow-float" style={{ borderRadius: 20 }}>
                   <span className="text-[15px] text-muted">{date(j.postedAt)}</span>
                   <span className="mt-1.5 block text-[22px] font-medium leading-7 tracking-[-0.01em] text-ink">{j.title}</span>
-                  <span className="mt-5 text-[15px] text-muted">About the role</span>
+                  <span className="mt-5 text-[15px] text-muted">Details</span>
                   <span className="mt-2 flex flex-wrap gap-2">
                     {[j.department, MODE[j.workMode] ?? "On-site", j.aiInterview ? "AI interview" : null].flatMap((t) => (t ? [t] : [])).map((t) => <span key={t} className="bg-tint px-3 py-1.5 text-[14px] text-ink" style={{ borderRadius: 8 }}>{t}</span>)}
                   </span>

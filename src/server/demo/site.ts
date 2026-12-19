@@ -7,10 +7,29 @@ import { seedDemo } from "@/server/demo/seed";
 
 /** Seeds an empty database. Safe to run on every deploy: it does nothing once a company exists. */
 export async function ensureDemoSite(client: PrismaClient): Promise<"seeded" | "kept"> {
-  if ((await client.organisation.count()) > 0) return "kept";
-  await seedDemo(client);
-  await seedDemoCandidate(client);
-  return "seeded";
+  const fresh = (await client.organisation.count()) === 0;
+  if (fresh) { await seedDemo(client); await seedDemoCandidate(client); }
+  await brandAsOrqestra(client);
+  return fresh ? "seeded" : "kept";
+}
+
+// What the demo says about itself, in plain words. Applied by title so it also fixes an already-seeded database.
+const JOB_TEXT: Record<string, string> = {
+  "Senior Frontend Engineer": "We build web products for clients across South Asia, and we need someone to own the front end.\n\nWhat you'll do\n- Build interfaces in React and TypeScript, from first prototype to release.\n- Work with designers so the result looks like the design.\n- Review other people's code and help two or three engineers grow.\n\nWhat we offer\n- Hybrid: three days in the Banani office, two at home.\n- A small team and a learning budget.",
+  "Product Designer": "You'll design the products we build for clients, working closely with engineers.\n\nWhat you'll do\n- Talk to clients, then turn what you learn into flows and screens.\n- Keep our design system in Figma up to date.\n- Test designs with real users and fix what doesn't work.\n\nWhat we offer\n- A studio in Banani, Dhaka.\n- Projects in fintech, health and education.",
+  "Sales Executive": "You'll bring in new clients and take them from a first call to a signed proposal.\n\nWhat you'll do\n- Find and qualify leads.\n- Scope projects honestly with our designers and engineers.\n- Keep the pipeline accurate.\n\nWhat we offer\n- Base pay plus commission, with a path to account lead.",
+};
+
+/** On the public demo the sample company is Orqestra itself, and the site says plainly that it is a demo. Safe to repeat. */
+export async function brandAsOrqestra(client: PrismaClient): Promise<void> {
+  await client.organisation.updateMany({ data: {
+    name: "Orqestra", legalName: "Orqestra (demo)", website: "https://orqestra.example",
+    siteHeadline: "Find your next role",
+    siteIntro: "Browse the open roles, apply with your résumé, then answer a few interview questions by voice or in writing. A person on the team reads every answer.",
+    siteAbout: "Orqestra is software for hiring and HR. This site is a demo, so the company and the jobs are invented.\n\nApply to a role to see the candidate side, or use \"View as\" in the top bar to see the office.",
+    siteContact: "hello@orqestra.example",
+  } });
+  for (const [title, description] of Object.entries(JOB_TEXT)) await client.job.updateMany({ where: { title }, data: { description } });
 }
 
 /** One verified candidate who has applied and is invited to the AI interview, so the visitor side can be shown at once. */

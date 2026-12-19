@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOutAction } from "@/app/(public)/jobs/actions";
 import { DemoBanner } from "@/components/DemoBanner";
+import { demoSite } from "@/lib/demo-site";
 import { staffEntry } from "@/lib/site-hosts";
 import { getCandidate } from "@/server/hiring/candidate-auth";
 import { getOrganisation } from "@/server/org/setup";
@@ -41,6 +42,7 @@ export async function JobsFrame({ children, wide = false, medium = false, closed
             <img src="/api/branding/logo" alt="" width={30} height={30} className="size-[30px] object-contain" />
           ) : null}
           <span className="max-w-[46vw] truncate text-[26px] font-bold leading-none tracking-[-0.03em] text-ink md:max-w-none">{name}.</span>
+          {demoSite() ? <span className="bg-[#121212] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white" style={{ borderRadius: 6 }}>Demo</span> : null}
         </Link>
         {closed ? <span /> : (
           <div className="flex items-center justify-end gap-2 justify-self-end">
@@ -62,7 +64,7 @@ export async function JobsFrame({ children, wide = false, medium = false, closed
           <div><p className="text-[14px] text-muted">Company</p><ul className="mt-4 space-y-3.5 text-[16px] font-medium text-ink">{site.about ? <li><Link href="/#about">About us</Link></li> : null}{site.contact ? <li><a href={`mailto:${site.contact}`}>{site.contact}</a></li> : null}<li><Link href={staffEntry()}>Team sign-in</Link></li></ul></div>
           <div><p className="text-[14px] text-muted">Your data</p><p className="mt-4 text-[15px] leading-6 text-ink/80">Answers and documents are used only for hiring, and you can ask us to remove them any time. Voice interviews run in your browser; recordings are never uploaded.</p></div>
         </div>
-        <div className="relative z-10 mx-auto max-w-[1440px] border-t border-line px-6 py-6 text-[14px] text-muted md:px-8">© {new Date().getFullYear()} {name}</div>
+        <div className="relative z-10 mx-auto max-w-[1440px] border-t border-line px-6 py-6 text-[14px] text-muted md:px-8">© {new Date().getFullYear()} {name}{demoSite() ? ". This is a demo site. The people, jobs and company are made up." : ""}</div>
         <div aria-hidden className="pub-mark relative z-0 -mb-[0.12em] mt-6 h-[0.62em] overflow-hidden text-[clamp(90px,21vw,300px)]"><span className="block translate-y-[-0.02em]">{name.toLowerCase()}</span></div>
       </footer>
     </div>

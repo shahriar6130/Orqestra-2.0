@@ -3,7 +3,7 @@
 // point the app at other servers or databases, which would turn a public demo into an open relay.
 export const demoSite = (env: Record<string, string | undefined> = process.env): boolean => env.DEMO_SITE === "1";
 
-export const DEMO_LOCKED = "This is turned off in the public demo.";
+export const DEMO_LOCKED = "This is switched off in the demo.";
 
 /** A message to show instead of doing the work, or null when the action is allowed. */
 export const demoLock = (env: Record<string, string | undefined> = process.env): string | null => (demoSite(env) ? DEMO_LOCKED : null);

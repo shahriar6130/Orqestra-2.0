@@ -16,6 +16,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   await requireOffice();
   const next = safeNext((await searchParams).next);
   if (await getCandidate()) redirect(next);
+  if (demoSite()) redirect(`/api/demo/enter?as=CANDIDATE&to=${encodeURIComponent(next)}`); // the demo has no real sign-in
   return (
     <JobsFrame>
       <h1 className="font-display text-[34px] leading-[42px] text-ink">Sign in</h1>
