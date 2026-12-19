@@ -13,7 +13,7 @@ const base =
 const variants = {
   primary: "bg-action text-on-action hover:bg-action-hover",
   secondary: "border border-line bg-surface text-ink hover:bg-tint",
-  destructive: "border border-danger bg-surface text-danger hover:bg-[#fbeee9]",
+  destructive: "bg-danger text-white hover:bg-[#98201f]",
 } as const;
 
 export function Button({ variant = "primary", leading, className = "", children, ...rest }: ButtonProps) {

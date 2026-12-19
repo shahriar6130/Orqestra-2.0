@@ -11,7 +11,7 @@ it.skipIf(!enabled)("uses square controls throughout and edge-to-edge sidebar st
   try {
     const { ctx, page } = await signedIn(browser, USERS.owner);
     try {
-      for (const route of ["/dashboard", "/employees", "/employees/new", "/departments", "/attendance", "/leave/team", "/exit", "/exit/new", "/hiring", "/hiring/jobs/new", "/agents", "/agents/studio", "/inbox", "/reports", "/audit", "/logbook", "/logbook/accounts", "/settings", "/settings/data", "/settings/database", "/portal", "/portal/attendance", "/portal/leave", "/portal/tasks"]) {
+      for (const route of ["/dashboard", "/employees", "/employees/new", "/departments", "/attendance", "/leave/team", "/exit", "/exit/new", "/hiring", "/pipeline", "/hiring/jobs/new", "/agents", "/agents/studio", "/inbox", "/reports", "/logbook", "/logbook/system", "/logbook/accounts", "/settings", "/settings/data", "/settings/database", "/portal", "/portal/attendance", "/portal/leave", "/portal/tasks"]) {
         await page.goto(`${BASE}${route}`, { waitUntil: "domcontentloaded", timeout: 90000 });
         await page.locator("main").waitFor();
         const rounded = await page.locator('[class*="rounded"]:visible').evaluateAll((elements) => elements.filter((node) => !node.matches('img, [data-brand-art], [data-brand-art] *')).filter((node) => [getComputedStyle(node).borderTopLeftRadius, getComputedStyle(node).borderTopRightRadius, getComputedStyle(node).borderBottomLeftRadius, getComputedStyle(node).borderBottomRightRadius].some((radius) => radius !== "0px")).map((node) => node.outerHTML.slice(0, 200)));

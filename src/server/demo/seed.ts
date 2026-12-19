@@ -89,6 +89,9 @@ export async function seedDemo(client: PrismaClient): Promise<void> {
       address: "House 14, Road 11, Banani, Dhaka",
       phone: "+880 1700 000 000",
       website: "https://brightwave.example",
+      siteHeadline: "Build products people love, with Brightwave",
+      siteAbout: "Brightwave Studio is a 40-person design and engineering studio in Dhaka. We build web and mobile products for brands across South Asia. We keep teams small, give people real ownership and like to ship.",
+      siteContact: "careers@brightwave.example",
     },
   });
   await client.orgPolicy.create({ data: { orgId: org.id, workStart: "09:30", graceMinutes: 15, standardHours: 8, weekendDays: [5, 6] } });
@@ -216,23 +219,16 @@ export async function seedDemo(client: PrismaClient): Promise<void> {
   // Hiring.
   const jobs = await Promise.all(
     [
-      { title: "Senior Frontend Engineer", department: "Engineering", workMode: "hybrid" },
-      { title: "Product Designer", department: "Design", workMode: "onsite" },
-      { title: "Sales Executive", department: "Sales", workMode: "onsite" },
-    ].map((j) =>
-      client.job.create({
-        data: {
-          ...j,
-          description: `${j.title} at Brightwave Studio.`,
-          criteria: [
-            { id: "c1", label: "3+ years of relevant experience", must: true },
-            { id: "c2", label: "Portfolio of shipped work", must: true },
-            { id: "c3", label: "Good written English", must: false },
-          ],
-          status: "OPEN",
-        },
-      }),
-    ),
+      { title: "Senior Frontend Engineer", department: "Engineering", workMode: "hybrid",
+        description: "Brightwave builds web products for brands across South Asia. As a Senior Frontend Engineer you will own the interface of our client projects, from the first prototype to the production release.\n\nWhat you will do\n- Build fast, accessible interfaces in React and TypeScript.\n- Work with designers to turn ideas into polished, reusable components.\n- Review code, mentor two or three engineers and keep quality high.\n\nWhat we offer\n- A hybrid week: three days in our Banani office, two from home.\n- A small team, real ownership and a learning budget.",
+        criteria: [{ id: "c1", label: "5+ years building production interfaces with React and TypeScript", must: true }, { id: "c2", label: "Shipped accessible, responsive web applications", must: true }, { id: "c3", label: "Mentors or reviews the work of other engineers", must: false }] },
+      { title: "Product Designer", department: "Design", workMode: "onsite",
+        description: "Join our design studio and shape the look and feel of the products we build with clients.\n\nWhat you will do\n- Run discovery with clients and turn it into flows, wireframes and high-fidelity designs.\n- Maintain our design system together with the engineers.\n- Test designs with real users and improve them.\n\nWhat we offer\n- A friendly studio in Banani, Dhaka.\n- Projects across fintech, health and education.",
+        criteria: [{ id: "c1", label: "A portfolio of shipped product design work", must: true }, { id: "c2", label: "Experience with a design system in Figma", must: true }, { id: "c3", label: "Has run user research or usability tests", must: false }] },
+      { title: "Sales Executive", department: "Sales", workMode: "onsite",
+        description: "Help growing companies discover how Brightwave can build their next product.\n\nWhat you will do\n- Find and qualify new clients, then take them from first call to signed proposal.\n- Work with our designers and engineers to scope projects honestly.\n- Keep our pipeline accurate and share what you learn from the market.\n\nWhat we offer\n- Base pay plus commission, with a clear path to account lead.",
+        criteria: [{ id: "c1", label: "2+ years of business-to-business sales experience", must: true }, { id: "c2", label: "Has closed deals with a written proposal", must: true }, { id: "c3", label: "Confident in English and Bangla, written and spoken", must: false }] },
+    ].map((j) => client.job.create({ data: { ...j, criteria: j.criteria, status: "OPEN" } })),
   );
   const cands: [string, number, "APPLIED" | "SCREEN" | "INTERVIEW" | "OFFER"][] = [
     ["Mahin Alam", 0, "INTERVIEW"], ["Priyanka Das", 0, "SCREEN"], ["Rakib Hossain", 0, "APPLIED"], ["Sabrina Kabir", 0, "APPLIED"],

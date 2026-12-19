@@ -7,13 +7,14 @@ type Point = { label: string; full: string; present: number; late: number; pct: 
 
 const W = 640;
 const H = 300;
-const PAD = { l: 36, r: 14, t: 16, b: 30 };
+const PAD = { l: 69, r: 14, t: 20, b: 42 };
 
 export function AttendanceChart({ series }: { series: Point[] }) {
   const gid = useId();
   const [active, setActive] = useState<number | null>(null);
   const n = series.length;
-  const x = (i: number) => PAD.l + (n <= 1 ? 0 : (i * (W - PAD.l - PAD.r)) / (n - 1));
+  const step = (W - PAD.l - PAD.r) / Math.max(1, n - 1);
+  const x = (i: number) => PAD.l + i * step;
   const y = (pct: number) => PAD.t + ((100 - pct) / 100) * (H - PAD.t - PAD.b);
 
   const { has, line, area } = useMemo(() => {
@@ -36,7 +37,7 @@ export function AttendanceChart({ series }: { series: Point[] }) {
   const a = active !== null ? series[active] : null;
 
   return (
-    <div className="relative">
+    <div className="attendance-chart relative">
       <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="group" aria-label="Attendance for the last working days">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
@@ -48,14 +49,14 @@ export function AttendanceChart({ series }: { series: Point[] }) {
         {[0, 50, 100].map((g) => (
           <g key={g}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(g)} y2={y(g)} stroke="var(--color-line)" strokeDasharray={g === 0 ? undefined : "3 5"} />
-            <text x={PAD.l - 8} y={y(g) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted)">
+            <text x={PAD.l - 8} y={y(g) + 4} textAnchor="end" fontSize="13" fill="var(--color-muted)">
               {g}%
             </text>
           </g>
         ))}
 
         {series.map((s, i) => (
-          <text key={s.label} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill={active === i ? "var(--color-ink)" : "var(--color-muted)"}>
+          <text className={i % 3 === 0 || i === n - 1 ? undefined : "attendance-extra-date"} key={s.label} x={x(i)} y={H - 6} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize="13" fill={active === i ? "var(--color-ink)" : "var(--color-muted)"}>
             {s.label}
           </text>
         ))}
@@ -77,9 +78,9 @@ export function AttendanceChart({ series }: { series: Point[] }) {
         {series.map((_, i) => (
           <rect
             key={i}
-            x={x(i) - (W - PAD.l - PAD.r) / Math.max(1, n - 1) / 2}
+            x={Math.max(PAD.l, x(i) - step / 2)}
             y={PAD.t}
-            width={(W - PAD.l - PAD.r) / Math.max(1, n - 1)}
+            width={n > 1 && (i === 0 || i === n - 1) ? step / 2 : step}
             height={H - PAD.t - PAD.b}
             fill="transparent"
             onMouseEnter={() => setActive(i)}

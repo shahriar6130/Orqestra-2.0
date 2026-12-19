@@ -18,13 +18,15 @@ type Initial = {
   department: string;
   workMode: string;
   description: string;
+  aiInterview?: boolean;
+  aiInterviewQuestions?: number;
   criteria: EditableCriterion[];
   status?: string;
 };
 
 const BLANK: Initial = {
-  title: "", department: "", workMode: "onsite", description: "",
-  criteria: [1, 2, 3, 4].map(() => ({ label: "", must: false })),
+  title: "", department: "", workMode: "onsite", description: "", aiInterview: true, aiInterviewQuestions: 5,
+  criteria: [{ label: "", must: false, kind: "technical" as const }, { label: "", must: false, kind: "other" as const }],
 };
 
 export function JobForm({ initial = BLANK, departments }: { initial?: Initial; departments: { id: string; name: string }[] }) {
@@ -39,8 +41,8 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
   const hasWarning = v.criteria.some((c) => protectedWarning(c.label));
 
   const payload = () => ({
-    title: v.title, department: v.department || undefined, workMode: v.workMode, description: v.description,
-    criteria: v.criteria.map((c) => ({ id: c.id, label: c.label, must: c.must })),
+    title: v.title, department: v.department || undefined, workMode: v.workMode, description: v.description, aiInterview: v.aiInterview ?? true, aiInterviewQuestions: v.aiInterviewQuestions ?? 5,
+    criteria: v.criteria.filter((c) => c.label.trim()).map((c) => ({ id: c.id, label: c.label, must: c.must, kind: c.kind ?? "other" })),
   });
 
   const save = () =>
@@ -99,6 +101,10 @@ export function JobForm({ initial = BLANK, departments }: { initial?: Initial; d
         <div className="sm:col-span-2">
           <label className={labelCls} htmlFor="description">Description</label>
           <textarea id="description" rows={5} className={textareaCls} value={v.description} required disabled={closed} onChange={(e) => setV({ ...v, description: e.target.value })} />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:col-span-2">
+          <label className="flex items-center gap-2 text-[15px] text-ink"><input type="checkbox" checked={v.aiInterview ?? true} disabled={closed} onChange={(e) => setV({ ...v, aiInterview: e.target.checked })} />Invite people who apply on the Jobs page to a written AI interview</label>
+          {(v.aiInterview ?? true) ? <label className="flex items-center gap-2 text-[15px] text-ink">Questions<input type="number" min={3} max={10} value={v.aiInterviewQuestions ?? 5} disabled={closed} onChange={(e) => setV({ ...v, aiInterviewQuestions: Number(e.target.value) })} className={`${inputCls} !w-20`} aria-label="Number of interview questions" /></label> : null}
         </div>
       </div>
 

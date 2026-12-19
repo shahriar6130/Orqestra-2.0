@@ -1,129 +1,60 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { NoAccess } from "@/components/ui/NoAccess";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { AuditTabs } from "@/components/platform/AuditTabs";
-import { StatusPill } from "@/components/ui/Status";
-import { Forbidden } from "@/server/guard";
 import { allowed } from "@/server/page-access";
-import {
-  listLogbook, LOGBOOK_RETENTION_DAYS, LOGBOOK_SEVERITIES, LOGBOOK_SUBSYSTEMS, type LogbookSearchParams,
-} from "@/server/platform/logbook";
+import { Card } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { LogbookTabs } from "@/components/platform/LogbookTabs";
+import { ACTIVITY_CATEGORIES } from "@/lib/activity-labels";
+import { fmtDateTime } from "@/lib/format";
+import { listAudit } from "@/server/audit";
 
 export const instant = false;
 
-const control = "min-w-0 w-full h-10 rounded-control border border-line bg-surface px-3 text-[15px] text-ink";
-const link = "text-brand-strong underline underline-offset-4";
-const tone = { info: "neutral", warning: "warning", error: "danger" } as const;
-const formatUtc = new Intl.DateTimeFormat("en", {
-  timeZone: "UTC", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-});
+type SP = { category?: string; actor?: string; from?: string; to?: string; page?: string };
 
-export default async function LogbookPage({ searchParams }: { searchParams: Promise<LogbookSearchParams> }) {
+// Issue #43: one Logbook. Activity (this page) reads as sentences; System diagnostics are the second tab.
+export default async function LogbookPage({ searchParams }: { searchParams: Promise<SP> }) {
   await connection();
-  if (!(await allowed("logbook.view"))) return <NoAccess />;
-  const params = await searchParams;
-  let data;
-  try {
-    data = await listLogbook(params);
-  } catch (error) {
-    if (error instanceof Forbidden) return <NoAccess />;
-    return (
-      <div>
-        <PageHeader title="Logbook" />
-        <Card><p>Logbook unavailable. Try again later.</p></Card>
-      </div>
-    );
-  }
-
-  const { filters, rows, page, hasOlder, invalid } = data;
-  function href(nextPage: number) {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
-    if (nextPage > 1) query.set("page", String(nextPage));
-    return query.size ? `/logbook?${query}` : "/logbook";
-  }
+  if (!(await allowed("audit.view"))) return <NoAccess />;
+  const sp = await searchParams;
+  const data = await listAudit({ category: sp.category, actor: sp.actor, from: sp.from, to: sp.to, page: Number(sp.page) || 1 });
+  const qs = (page: number) => new URLSearchParams({ ...Object.fromEntries(Object.entries(sp).filter(([, v]) => v)), page: String(page) }).toString();
+  const sel = "h-11 rounded-control border border-line bg-surface px-3 text-[15px] text-ink outline-none focus:border-brand";
+  const filtered = Boolean(sp.category || sp.actor || sp.from || sp.to);
 
   return (
-    <div>
+    <div className="flex flex-col">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <PageHeader title="Logbook" />
-        <Link href="/logbook/accounts" className={link}>Account directory</Link>
+        <Link href="/logbook/accounts" className="text-brand-strong underline underline-offset-4">Account directory</Link>
       </div>
-      <AuditTabs current="/logbook" />
-      <Card className="min-w-0">
-        <form method="get" aria-label="Filter diagnostic events" className="mb-5 flex flex-wrap items-end gap-3">
-          <label className="grid w-full gap-1 text-[13px] text-muted sm:w-auto">
-            Subsystem
-            <select name="subsystem" defaultValue={filters.subsystem ?? ""} className={control}>
-              <option value="">All subsystems</option>
-              {Object.entries(LOGBOOK_SUBSYSTEMS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <label className="grid w-full gap-1 text-[13px] text-muted sm:w-auto">
-            Severity
-            <select name="severity" defaultValue={filters.severity ?? ""} className={control}>
-              <option value="">All severities</option>
-              {Object.entries(LOGBOOK_SEVERITIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <label className="grid w-full gap-1 text-[13px] text-muted sm:w-auto">
-            From (UTC)
-            <input type="date" name="from" defaultValue={filters.from} className={control} />
-          </label>
-          <label className="grid w-full gap-1 text-[13px] text-muted sm:w-auto">
-            To (UTC)
-            <input type="date" name="to" defaultValue={filters.to} className={control} />
-          </label>
-          <label className="grid w-full gap-1 text-[13px] text-muted sm:w-auto">
-            Reference ID
-            <input name="reference" type="text" defaultValue={filters.reference} maxLength={64} autoComplete="off" spellCheck={false} placeholder="LB-…" className={control} />
-          </label>
-          <div className="flex items-center gap-3">
-            <Button variant="secondary" type="submit">Filter</Button>
-            <Link href="/logbook" className={`${link} text-[15px]`} prefetch={false}>Clear</Link>
-          </div>
+      <LogbookTabs current="/logbook" />
+      <Card>
+        <form className="mb-5 flex flex-wrap items-end gap-3">
+          <select name="category" defaultValue={sp.category ?? ""} aria-label="Type of activity" className={sel}><option value="">All activity</option>{Object.entries(ACTIVITY_CATEGORIES).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+          <select name="actor" defaultValue={sp.actor ?? ""} aria-label="Person" className={sel}><option value="">Everyone</option>{data.actors.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+          <input name="from" type="date" defaultValue={sp.from} aria-label="From" className={sel} />
+          <input name="to" type="date" defaultValue={sp.to} aria-label="To" className={sel} />
+          <button type="submit" className="inline-flex h-11 items-center rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint">Filter</button>
+          {filtered ? <Link href="/logbook" className="inline-flex h-11 items-center text-[15px] text-brand-strong underline underline-offset-4">Clear</Link> : null}
         </form>
-
-        {invalid ? <p role="alert" className="text-danger">Check the date range, severity, subsystem, or reference ID and try again.</p>
-          : rows.length === 0 ? <p className="text-muted">No diagnostic events match these filters.</p>
-          : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[15px]">
-                <caption className="sr-only">Diagnostic events, newest first</caption>
-                <thead className="text-[13px] text-muted">
-                  <tr>
-                    {['When (UTC)', 'Subsystem', 'Event code', 'Severity', 'Outcome', 'Reference ID'].map((label) => (
-                      <th key={label} scope="col" className="whitespace-nowrap pb-2 pr-4 font-medium">{label}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {rows.map((row) => (
-                    <tr key={row.reference}>
-                      <td className="whitespace-nowrap py-2.5 pr-4 tabular-nums text-muted"><time dateTime={row.at}>{formatUtc.format(new Date(row.at))}</time></td>
-                      <td className="py-2.5 pr-4 text-ink">{LOGBOOK_SUBSYSTEMS[row.subsystem]}</td>
-                      <td className="py-2.5 pr-4 text-ink"><code className="text-[13px]">{row.code}</code></td>
-                      <td className="py-2.5 pr-4"><StatusPill tone={tone[row.severity]}>{LOGBOOK_SEVERITIES[row.severity]}</StatusPill></td>
-                      <td className="py-2.5 pr-4 text-ink">{row.outcome}</td>
-                      <td className="whitespace-nowrap py-2.5 text-ink"><code className="text-[13px]">{row.reference}</code></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted">
-          <p>Last {LOGBOOK_RETENTION_DAYS} days{page > 1 || hasOlder ? ` · Page ${page}` : ""}</p>
-          {page > 1 || hasOlder ? (
-            <nav aria-label="Logbook pages" className="flex gap-4">
-              {page > 1 && <Link href={href(page - 1)} className={link} prefetch={false}>Newer</Link>}
-              {hasOlder && <Link href={href(page + 1)} className={link} prefetch={false}>Older</Link>}
-            </nav>
-          ) : null}
+        {data.rows.length === 0 ? <p className="text-muted">{filtered ? "Nothing matches those filters." : "No activity yet."}</p> : (
+          <ul className="divide-y divide-line">
+            {data.rows.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
+                <p className="min-w-0 text-[15px] text-ink"><span className="font-medium">{r.actor}</span> {r.action} <span className="text-muted">· {r.about}</span></p>
+                <time dateTime={r.at} className="shrink-0 text-[13px] tabular-nums text-muted">{fmtDateTime(r.at)}</time>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-4 flex items-center justify-between text-[13px] text-muted">
+          <span className="tabular-nums">{data.total} {data.total === 1 ? "entry" : "entries"} · page {data.page} of {data.pages}</span>
+          <span className="flex gap-4">
+            {data.page > 1 ? <Link href={`/logbook?${qs(data.page - 1)}`} className="text-brand-strong">Newer</Link> : null}
+            {data.page < data.pages ? <Link href={`/logbook?${qs(data.page + 1)}`} className="text-brand-strong">Older</Link> : null}
+          </span>
         </div>
       </Card>
     </div>

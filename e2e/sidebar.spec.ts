@@ -20,7 +20,7 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       const active = sidebar.locator('[aria-current="page"]');
       await active.waitFor();
       expect(await active.count()).toBe(1);
-      expect(await active.innerText()).toBe("Database");
+      expect(await active.innerText()).toBe("Settings");
       const footer = sidebar.locator("[data-sidebar-account]");
       const account = footer.getByRole("button", { name: "Account menu" });
       for (const [label, weight] of [["Amina Rahman", "400"], ["Managing Director", "700"]]) {
@@ -36,7 +36,7 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       expect(await page.getByRole("button", { name: "Log out", exact: true }).count()).toBe(1);
       expect(await footer.evaluate((node) => Math.abs(node.getBoundingClientRect().bottom - innerHeight))).toBeLessThanOrEqual(1);
       expect(await sidebar.getByRole("button", { name: "Collapse sidebar" }).innerText()).toBe("");
-      await sidebar.getByRole("link", { name: "Audit log" }).hover();
+      await sidebar.getByRole("link", { name: "Logbook" }).hover();
       await capture("desktop");
       await sidebar.getByRole("button", { name: "Collapse sidebar" }).click();
       await sidebar.getByRole("button", { name: "Expand sidebar" }).waitFor();

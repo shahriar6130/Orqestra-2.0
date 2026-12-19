@@ -31,14 +31,12 @@ export function Greeting({ name, dateLabel }: { name: string; dateLabel: string 
   const live = tick !== 0 ? parts(tick * 15000) : null;
   const word = live ? (live.hour < 12 ? "Good morning" : live.hour < 18 ? "Good afternoon" : "Good evening") : "Welcome";
   return (
-    <div>
+    <div className="office-banner">
+      <h1>{word}, {name}</h1>
       <p className="text-[14px] text-muted">
         {dateLabel}
         {live ? <span className="tabular-nums"> · {live.time}</span> : null}
       </p>
-      <h1 className="rise mt-1 font-display text-[44px] font-normal leading-[52px] tracking-[-0.01em] text-ink max-md:text-[34px] max-md:leading-[42px]">
-        {word}, {name}
-      </h1>
     </div>
   );
 }

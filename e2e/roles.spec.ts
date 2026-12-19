@@ -37,9 +37,9 @@ describe.skipIf(!enabled)("roles matrix in the browser", () => {
     await admin.page.goto(`${BASE}/leave`);
     await admin.page.getByRole("heading", { name: "Team leave" }).waitFor();
     expect(await admin.page.getByRole("button", { name: "Request leave" }).count()).toBe(0);
-    await admin.page.getByRole("navigation").getByRole("link", { name: "Employee portal" }).filter({ visible: true }).click();
-    await admin.page.getByRole("heading", { name: "Employee portal" }).waitFor();
-    await admin.page.getByRole("link", { name: "Management dashboard" }).filter({ visible: true }).click();
+    // Issue #51: HR admins have no employee portal link, and its pages send them back to the dashboard.
+    expect(await admin.page.getByRole("navigation").getByRole("link", { name: "Employee portal" }).count()).toBe(0);
+    await admin.page.goto(`${BASE}/portal`);
     await admin.page.waitForURL("**/dashboard");
     await admin.ctx.close();
 

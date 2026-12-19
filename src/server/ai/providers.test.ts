@@ -184,11 +184,24 @@ describe("mock evaluate", () => {
 });
 
 describe("mock draft-criteria", () => {
-  it("returns five neutral work-based criteria", () => {
-    const out = mockDraftCriteria("Accountant");
+  it("builds criteria from the description, split into technical and other (issue #38)", () => {
+    const out = mockDraftCriteria("Accountant", "Prepare monthly tax filings in Excel. Must handle supplier calls politely.");
     expect(DraftCriteriaOut.safeParse(out).success).toBe(true);
-    expect(out.criteria).toHaveLength(5);
+    expect(out.criteria).toEqual([
+      { label: "Prepare monthly tax filings in Excel", must: false, kind: "technical" },
+      { label: "Must handle supplier calls politely", must: true, kind: "other" },
+    ]);
     expect(JSON.stringify(out)).not.toMatch(/\b(age|gender|religion|marital|nationality|photo)\b/i);
+  });
+
+  it("does not repeat what the person already wrote, and does not pad", () => {
+    const out = mockDraftCriteria("Accountant", "Prepare monthly tax filings in Excel.", ["Prepare monthly tax filings in Excel"]);
+    expect(out.criteria).toEqual([]);
+  });
+
+  it("falls back to one title-based criterion only when there is nothing else", () => {
+    expect(mockDraftCriteria("Cook", "").criteria).toHaveLength(1);
+    expect(mockDraftCriteria("Cook", "", ["Cooks for 40 people"]).criteria).toHaveLength(0);
   });
 });
 

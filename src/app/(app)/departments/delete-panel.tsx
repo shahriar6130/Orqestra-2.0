@@ -8,10 +8,8 @@ export function DeleteDepartmentPanel({ department }: { department: { id: string
   return (
     <div className="flex max-w-[520px] flex-col gap-3 text-sm text-ink">
       <p>
-        Departments can&rsquo;t be deleted outright, so no employee, job or history record is left without one.
-        To remove this department, merge it into another department:{" "}
-        {people > 0 ? `its ${people} ${people === 1 ? "employee moves" : "employees move"} with it, ` : "it has no employees, "}
-        its jobs move too, and it leaves the list (it stays only in merger history).
+        A department is removed by merging it into another.{" "}
+        {people > 0 ? `Its ${people} ${people === 1 ? "employee moves" : "employees move"} too.` : "It has no employees."}
       </p>
       <Link href={`/departments?merge=${encodeURIComponent(department.id)}#merge-departments`} scroll
         className="inline-flex h-10 w-fit items-center rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint">

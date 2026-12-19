@@ -6,8 +6,7 @@ working offline and looks the same on macOS, Windows and Linux.
 
 | Family | Package | Used for |
 |---|---|---|
-| Inter (variable, 100–900) | `@fontsource-variable/inter` | Interface and body text, labels, tables, buttons |
-| Instrument Serif (400) | `@fontsource/instrument-serif` | Every heading (sign-in and super-admin headlines, page and section titles) |
+| Outfit (variable, 100–900) | `@fontsource-variable/outfit` | Interface, headings, labels and body text |
 | Noto Sans Bengali (400/600/700) | `@fontsource/noto-sans-bengali` | Bangla text, headings included |
 
 The families are wired up in `src/app/globals.css` (`--font-sans`,

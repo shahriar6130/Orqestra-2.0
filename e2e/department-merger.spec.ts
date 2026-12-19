@@ -8,14 +8,15 @@ it.skipIf(!enabled)("places creation first and lets HR rename but not merge or d
   const db = createClient(process.env.DATABASE_URL!);
   try {
     await page.goto(`${BASE}/departments`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("link", { name: "Add department", exact: true }).click();
+    await page.waitForURL("**/departments/new");
     const add = page.getByRole("region", { name: "Add department", exact: true });
-    const list = page.getByRole("region", { name: "Department list", exact: true });
-    expect((await add.boundingBox())!.y).toBeLessThan((await list.boundingBox())!.y);
     const name = `Customer Care ${Date.now()}`;
     await add.getByLabel("Department name").fill(name);
     await add.getByLabel("Your password").fill(PASSWORD);
     await add.getByRole("button", { name: "Add department", exact: true }).click();
-    await page.getByRole("status").filter({ hasText: "Department added." }).waitFor();
+    await page.waitForURL(`${BASE}/departments`);
+    await page.getByRole("region", { name: "Department list" }).getByText(name, { exact: true }).waitFor();
     const job = await db.job.create({ data: { title: "Department rename fixture", department: name, workMode: "onsite", description: "Verify job labels remain linked after renaming.", criteria: [] } });
     await page.getByLabel(`Rename ${name}`, { exact: true }).click();
     const edit = page.locator("details[open]");

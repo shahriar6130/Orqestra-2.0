@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-remote",
-  "description": "The Orqestra window may load the local app only, with the default core permissions. No file, shell or network plugins are granted.",
+  "description": "The local Orqestra app has default core permissions and may drag the main window from its custom title bar.",
   "windows": [
     "main"
   ],
@@ -11,6 +11,7 @@
     ]
   },
   "permissions": [
-    "core:default"
+    "core:default",
+    "core:window:allow-start-dragging"
   ]
 }

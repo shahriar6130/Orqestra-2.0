@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import LogbookPage from "@/app/(app)/logbook/page";
+import LogbookPage from "@/app/(app)/logbook/system/page";
 
 const { findMany, getSignedInUser } = vi.hoisted(() => ({ findMany: vi.fn(), getSignedInUser: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -11,7 +11,7 @@ vi.mock("@/components/ui/NoAccess", () => ({ NoAccess: () => "No access" }));
 
 beforeEach(() => vi.resetAllMocks());
 
-describe("/logbook", () => {
+describe("/logbook/system", () => {
   it.each([undefined, "EMPLOYEE", "ADMIN"])("shows no access to %s on direct navigation", async (role) => {
     getSignedInUser.mockResolvedValue(role ? { id: "viewer", role, locale: "en" } : null);
     const screen = await LogbookPage({ searchParams: Promise.resolve({}) });

@@ -7,7 +7,7 @@ import { signOut } from "@/app/session-actions";
 import { useT } from "@/components/i18n/I18nProvider";
 import type { RoleName } from "@/lib/roles";
 
-export type SidebarAccount = { name: string; email: string; designation?: string; role: RoleName; demo: boolean };
+export type SidebarAccount = { name: string; email: string; designation?: string; role: RoleName; demo: boolean; unreadAnnouncements?: number; unreadMail?: number; unseenFiles?: number; tasksWaiting?: number };
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
   .map((part) => Array.from(part)[0]?.toUpperCase()).join("");
@@ -49,7 +49,7 @@ export function AccountMenu({ account, collapsed, onNavigate }: { account: Sideb
         <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-chip text-[11px] font-semibold text-ink">{initials(name)}</span>{" "}
         {collapsed ? null : <>
           <span className="min-w-0 flex-1 leading-tight">
-            <span className="line-clamp-2 break-words text-[13px] font-normal text-ink" title={name}>{name}</span>{" "}
+            <span className="line-clamp-2 break-words font-display text-[15px] font-normal text-ink" title={name}>{name}</span>{" "}
             <span className="mt-0.5 line-clamp-2 break-words text-[12px] font-bold text-sidebar-text" title={title}>{title}</span>
           </span>
           <ChevronsUpDown size={14} aria-hidden className="shrink-0 text-sidebar-muted" />
@@ -69,7 +69,7 @@ export function AccountMenu({ account, collapsed, onNavigate }: { account: Sideb
       </div>
       <form action={signOut} className="mt-0.5">
         <button type="submit" aria-label={logout} title={collapsed ? logout : undefined}
-          className={`flex h-8 w-full items-center rounded-[7px] text-[13px] text-sidebar-text transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-2.5"}`}>
+          className={`flex h-8 w-full items-center rounded-[7px] font-display text-[15px] text-sidebar-text transition-colors duration-fast hover:bg-sidebar-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-2.5 px-2.5"}`}>
           <LogOut size={16} strokeWidth={1.7} aria-hidden className="shrink-0 text-sidebar-muted" />{collapsed ? null : logout}
         </button>
       </form>

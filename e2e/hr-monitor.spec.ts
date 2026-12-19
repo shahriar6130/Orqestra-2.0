@@ -32,17 +32,15 @@ it.skipIf(!enabled)("HR can select a department, save it, and search attendance 
         await page.getByRole("searchbox", { name: "Search employees" }).fill("rafiq.hasan");
         await page.getByRole("status").filter({ hasText: "1 of 1 employees" }).waitFor();
         await page.getByRole("link", { name: "Rafiq Hasan", exact: true }).click();
-        await page.getByRole("heading", { name: "Rafiq Hasan · Attendance history", exact: true }).waitFor();
+        await page.waitForURL(/\/employees\/c\w+$/);
+        await page.getByRole("heading", { name: "Rafiq Hasan", exact: true }).waitFor();
         if (email === USERS.admin) {
           await page.screenshot({ path: `${process.env.HOME}/.hermes/cache/scratch/orq-attendance-desktop.png`, animations: "disabled" });
           await page.setViewportSize({ width: 390, height: 844 });
           await page.screenshot({ path: `${process.env.HOME}/.hermes/cache/scratch/orq-attendance-mobile.png`, animations: "disabled" });
           await page.setViewportSize({ width: 1280, height: 800 });
         }
-        await page.getByLabel("History month").fill("2026-11");
-        await page.getByRole("button", { name: "Show history" }).click();
-        await page.waitForURL(/month=2026-11/);
-        await page.getByRole("table", { name: "Monthly attendance history" }).waitFor();
+        await page.getByRole("heading", { name: "Recent leave requests" }).waitFor();
       } finally { await ctx.close(); }
     }
     const { ctx, page } = await signedIn(browser, USERS.engineer);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AlertTriangle, FileText } from "lucide-react";
+import { AiInterviewPanel } from "@/components/hiring/AiInterviewPanel";
 import { EvidencePanel } from "@/components/hiring/EvidencePanel";
 import { InterviewForm } from "@/components/hiring/InterviewForm";
 import { RetryInterviewEmail } from "@/components/hiring/RetryInterviewEmail";
@@ -16,6 +17,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/Status";
 import { getSignedInUser } from "@/server/current-user";
 import { getLatestEvaluation, hasActiveConsent, EVIDENCE_MSG } from "@/server/evidence";
+import { interviewForRecruiter } from "@/server/hiring/ai-interview";
 import { orRedirect } from "@/server/hiring/access";
 import { getApplication } from "@/server/hiring/documents";
 import { formatDhaka } from "@/server/hiring/format";
@@ -36,12 +38,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const user = await getSignedInUser();
   const role = user?.role;
   const canEdit = role === "ADMIN" || role === "SUPER_ADMIN";
-  const [evaluation, interviews, scorecards, people, offer] = await Promise.all([
+  const [evaluation, interviews, scorecards, people, offer, aiInterview] = await Promise.all([
     getLatestEvaluation(id),
     listInterviews(id),
     listScorecards(id),
     canEdit ? interviewerLoad() : Promise.resolve([]),
     getOffer(id),
+    interviewForRecruiter(id),
   ]);
   const moves = canEdit ? allowedMoves(app.stage as Stage).map((s) => ({ value: s, label: STAGE_LABEL[s] })) : [];
   const critLabel = Object.fromEntries(scorecards.criteria.map((c) => [c.id, c.label]));
@@ -109,6 +112,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         canEdit={canEdit}
         canRun={canRun}
       />
+
+      {aiInterview ? <AiInterviewPanel interview={aiInterview} when={aiInterview.completedAt ? formatDhaka(new Date(aiInterview.completedAt), true) : null} /> : null}
 
       <Card>
         <h2 className="mb-3 text-[18px] font-semibold text-ink">Interviews</h2>

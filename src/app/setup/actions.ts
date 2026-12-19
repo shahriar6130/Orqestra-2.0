@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { SetupSchema } from "@/lib/setup-schema";
 import { completeSetup, isSetupComplete, SetupError } from "@/server/org/setup";
 import { startSession } from "@/server/session";
+import { setupGate } from "@/server/setup-gate";
 import { setWorkspace } from "@/server/workspace";
 
 type SetupState = { error?: string; fieldErrors?: Record<string, string> };
@@ -27,6 +28,7 @@ export async function submitSetup(previous: SetupState, formData: FormData): Pro
 async function performSetup(_prev: SetupState, formData: FormData): Promise<SetupState> {
   // A company already exists (another tab, or an earlier submit that failed after commit): go to sign-in, not an error loop.
   if (await isSetupComplete()) redirect(ALREADY_SET_UP);
+  if ((await setupGate()) !== "open") return { error: "Setup is locked. Reload the page and enter the setup key." };
 
   const raw = Object.fromEntries(
     [...formData.entries()].filter(([k, v]) => k !== "logo" && typeof v === "string"),

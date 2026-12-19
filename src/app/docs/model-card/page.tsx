@@ -68,7 +68,7 @@ export default async function ModelCardPage() {
           caption="Model tasks"
           head={["Task", "Prompt version", "What the model sees", "What it returns"]}
           rows={[
-            ["Draft criteria", PROMPTS["draft-criteria"].version, "Job title and description", "4 to 8 draft criteria"],
+            ["Draft criteria", PROMPTS["draft-criteria"].version, "Job title and description", "Draft criteria based on the description, tagged technical or other"],
             ["Evidence check", PROMPTS.evaluate.version, "Criteria and résumé text with name, email, phone, links and personal lines removed", "Per criterion: supported or not, one quote, its source"],
             ["Compile agent", PROMPTS["compile-agent"].version, "The admin's sentence and a catalog of allowed fields. No record text", "A rule for review, or a refusal"],
           ]}

@@ -72,7 +72,7 @@ describe("runTask success path", () => {
   it("works end to end with the default mock provider and no env", async () => {
     const { store, rows } = fakeStore();
     const out = await runTask<{ criteria: unknown[] }>("draft-criteria", { jobTitle: "Cook", description: "" }, { store, env: {} });
-    expect(out.criteria).toHaveLength(5);
+    expect(out.criteria).toHaveLength(1);
     expect(rows[0].model).toBe("mock");
   });
 });

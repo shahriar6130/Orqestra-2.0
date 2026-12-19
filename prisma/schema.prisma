@@ -88,19 +88,26 @@ enum ProposalState {
 // ---------- organisation, policy, people ----------
 
 model Organisation {
-  id         String     @id @default(cuid())
-  name       String
-  legalName  String?
-  industry   String?
-  sizeBand   String?    // "1-10" | "11-50" | "51-200" | "201-300" | "300+"
-  address    String?
-  phone      String?
-  website    String?
-  logoPath   String?    // relative to the storage folder, e.g. branding/logo.png
-  country    String     @default("BD")
-  createdAt  DateTime   @default(now())
-  aiConnection Json?     // Non-secret provider configuration from first-run setup
-  policy     OrgPolicy?
+  id           String     @id @default(cuid())
+  name         String
+  legalName    String?
+  industry     String?
+  sizeBand     String? // "1-10" | "11-50" | "51-200" | "201-300" | "300+"
+  address      String?
+  phone        String?
+  website      String?
+  logoPath     String? // relative to the storage folder, e.g. branding/logo.png
+  country      String     @default("BD")
+  createdAt    DateTime   @default(now())
+  aiConnection Json? // Non-secret provider configuration from first-run setup
+  emailDomain  String? // company sign-in address domain, e.g. doritos.com
+  /// The public jobs website (/jobs): a Super Admin can switch it off and edit its small pieces of text.
+  siteActive   Boolean    @default(true)
+  siteHeadline String?
+  siteIntro    String?
+  siteAbout    String?    @db.Text
+  siteContact  String?
+  policy       OrgPolicy?
 }
 
 model OrgPolicy {
@@ -123,33 +130,42 @@ model Holiday {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  name         String
+  id                      String                @id @default(cuid())
+  email                   String                @unique
+  name                    String
   passwordHash            String?
-  authVersion             Int       @default(0)
-  onboardingPending       Boolean   @default(false)
+  authVersion             Int                   @default(0)
+  onboardingPending       Boolean               @default(false)
   onboardingEmail         String?
-  onboardingApplicationId String?   @unique
-  role                    Role      @default(EMPLOYEE)
-  active       Boolean   @default(true)
-  locale       String    @default("en")
-  timeZone     String?
-  createdAt    DateTime  @default(now())
-  employee     Employee?
-  events       Event[]
-  sessions     AuthSession[]
-  oidcIdentities OidcIdentity[]
+  onboardingApplicationId String?               @unique
+  role                    Role                  @default(EMPLOYEE)
+  active                  Boolean               @default(true)
+  locale                  String                @default("en")
+  timeZone                String?
+  createdAt               DateTime              @default(now())
+  employee                Employee?
+  events                  Event[]
+  sessions                AuthSession[]
+  oidcIdentities          OidcIdentity[]
+  announcements           Announcement[]        @relation("AnnouncementAuthor")
+  announcementDecisions   Announcement[]        @relation("AnnouncementDecider")
+  announcementReads       AnnouncementRead[]
+  mailSent                Mail[]                @relation("MailSender")
+  mailReceived            MailRecipient[]       @relation("MailRecipient")
+  filesUploaded           SharedFile[]          @relation("FileUploader")
+  filesReceived           SharedFileRecipient[] @relation("FileRecipient")
+  tasksAssigned           WorkTask[]            @relation("TaskAssigner")
+  tasksReceived           WorkTask[]            @relation("TaskAssignee")
 }
 
 model AuthSession {
-  tokenHash   String   @id
+  tokenHash   String    @id
   userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   authVersion Int
   expiresAt   DateTime
   revokedAt   DateTime?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
 
   @@index([userId])
   @@index([expiresAt])
@@ -168,13 +184,13 @@ model OidcIdentity {
 }
 
 model Department {
-  id             String       @id @default(cuid())
-  name           String       @unique
-  employees      Employee[]
-  mergedIntoId   String?
-  mergedAt       DateTime?
-  mergedInto     Department?  @relation("DepartmentMergers", fields: [mergedIntoId], references: [id], onDelete: Restrict)
-  mergedSources  Department[] @relation("DepartmentMergers")
+  id            String       @id @default(cuid())
+  name          String       @unique
+  employees     Employee[]
+  mergedIntoId  String?
+  mergedAt      DateTime?
+  mergedInto    Department?  @relation("DepartmentMergers", fields: [mergedIntoId], references: [id], onDelete: Restrict)
+  mergedSources Department[] @relation("DepartmentMergers")
 
   @@index([mergedIntoId])
 }
@@ -242,16 +258,16 @@ model LeaveRequest {
 }
 
 model ExitCase {
-  id             String     @id @default(cuid())
-  employeeId     String
-  employee       Employee   @relation(fields: [employeeId], references: [id])
-  lastWorkingDay DateTime   @db.Date
-  reasonCode     String // resignation | end_of_contract | other
-  state          TaskState  @default(OPEN)
-  createdAt      DateTime   @default(now())
-  closedAt       DateTime?
+  id                      String     @id @default(cuid())
+  employeeId              String
+  employee                Employee   @relation(fields: [employeeId], references: [id])
+  lastWorkingDay          DateTime   @db.Date
+  reasonCode              String // resignation | end_of_contract | other
+  state                   TaskState  @default(OPEN)
+  createdAt               DateTime   @default(now())
+  closedAt                DateTime?
   legacyRetentionAnchorAt DateTime?
-  tasks          ExitTask[]
+  tasks                   ExitTask[]
 }
 
 model ExitTask {
@@ -274,24 +290,78 @@ model ExitTask {
 // ---------- hiring, evidence ----------
 
 model Job {
-  id           String        @id @default(cuid())
-  title        String
-  department   String?
-  workMode     String        @default("onsite") // onsite | hybrid | remote
-  description  String        @db.Text
-  criteria     Json // [{ id, label, must }]
-  status       JobStatus     @default(DRAFT)
-  createdAt    DateTime      @default(now())
-  applications Application[]
+  id                   String        @id @default(cuid())
+  title                String
+  department           String?
+  workMode             String        @default("onsite") // onsite | hybrid | remote
+  description          String        @db.Text
+  criteria             Json // [{ id, label, must }]
+  status               JobStatus     @default(DRAFT)
+  createdAt            DateTime      @default(now())
+  /// Candidates who apply through /jobs are invited to a written AI interview.
+  aiInterview          Boolean       @default(true)
+  aiInterviewQuestions Int           @default(5)
+  applications         Application[]
 }
 
 model Candidate {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  name         String
-  phone        String?
-  createdAt    DateTime      @default(now())
-  applications Application[]
+  id              String             @id @default(cuid())
+  email           String             @unique
+  name            String
+  phone           String?
+  createdAt       DateTime           @default(now())
+  /// /jobs account: set when the person verifies their email and chooses a password.
+  passwordHash    String?
+  emailVerifiedAt DateTime?
+  sessions        CandidateSession[]
+  applications    Application[]
+}
+
+/// A signed-in /jobs visitor. Only a hash of the random session id is stored, so a session can be revoked.
+model CandidateSession {
+  tokenHash   String    @id
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([candidateId])
+  @@index([expiresAt])
+}
+
+enum AiInterviewState {
+  INVITED
+  IN_PROGRESS
+  COMPLETED
+}
+
+/// One written AI interview for one application. The AI asks, the candidate answers; the result is advisory.
+model AiInterview {
+  id            String            @id @default(cuid())
+  applicationId String            @unique
+  application   Application       @relation(fields: [applicationId], references: [id])
+  state         AiInterviewState  @default(INVITED)
+  questionCount Int               @default(5)
+  startedAt     DateTime?
+  completedAt   DateTime?
+  /// { summary, criteria: [{id, label, evidenced, quote}], followUps[] } or null when the AI was unavailable.
+  assessment    Json?
+  model         String?
+  createdAt     DateTime          @default(now())
+  turns         AiInterviewTurn[]
+}
+
+model AiInterviewTurn {
+  id          String      @id @default(cuid())
+  interviewId String
+  interview   AiInterview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  ord         Int
+  role        String // AI | CANDIDATE
+  text        String      @db.Text
+  createdAt   DateTime    @default(now())
+
+  @@unique([interviewId, ord])
 }
 
 model Application {
@@ -310,6 +380,7 @@ model Application {
   consents        ConsentRecord[]
   scorecards      Scorecard[]
   interviews      Interview[]
+  aiInterview     AiInterview?
   offer           Offer?
 
   @@unique([jobId, candidateId])
@@ -564,8 +635,162 @@ model LoginToken {
   kind          String // INVITE | RESET | PORTAL
   userId        String?
   applicationId String?
+  candidateId   String? // CANDIDATE: verify email / reset password on /jobs
   tokenHash     String    @unique
   expiresAt     DateTime
   usedAt        DateTime?
   createdAt     DateTime  @default(now())
+}
+
+// ---------- announcements (issues #40, #50) ----------
+
+enum AnnouncementState {
+  PENDING
+  PUBLISHED
+  REJECTED
+}
+
+model Announcement {
+  id           String             @id @default(cuid())
+  authorId     String
+  author       User               @relation("AnnouncementAuthor", fields: [authorId], references: [id])
+  title        String
+  body         String             @db.Text
+  state        AnnouncementState  @default(PENDING)
+  decidedById  String?
+  decidedBy    User?              @relation("AnnouncementDecider", fields: [decidedById], references: [id])
+  decisionNote String?
+  createdAt    DateTime           @default(now())
+  publishedAt  DateTime?
+  reads        AnnouncementRead[]
+
+  @@index([state, publishedAt])
+  @@index([authorId])
+}
+
+model AnnouncementRead {
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  readAt         DateTime     @default(now())
+
+  @@id([announcementId, userId])
+  @@index([userId])
+}
+
+// ---------- internal mail (replaces the earlier direct messages) ----------
+
+enum MailFolder {
+  INBOX
+  ARCHIVE
+  TRASH
+}
+
+enum MailKind {
+  TO
+  CC
+}
+
+model Mail {
+  id              String          @id @default(cuid())
+  threadId        String // the first mail's id for a whole conversation of replies
+  senderId        String
+  sender          User            @relation("MailSender", fields: [senderId], references: [id])
+  subject         String
+  body            String          @db.Text
+  replyToId       String?
+  createdAt       DateTime        @default(now())
+  senderTrashedAt DateTime? // the sender's copy in Sent was deleted
+  recipients      MailRecipient[]
+
+  @@index([threadId, createdAt])
+  @@index([senderId, createdAt])
+}
+
+model MailRecipient {
+  mailId String
+  mail   Mail       @relation(fields: [mailId], references: [id], onDelete: Cascade)
+  userId String
+  user   User       @relation("MailRecipient", fields: [userId], references: [id])
+  kind   MailKind   @default(TO)
+  folder MailFolder @default(INBOX)
+  readAt DateTime?
+
+  @@id([mailId, userId])
+  @@index([userId, folder])
+}
+
+// ---------- file sharing through the company FTP server ----------
+
+model SharedFile {
+  id         String                @id @default(cuid())
+  name       String // the name the sender chose, shown to people
+  storedName String // the name on the FTP server
+  size       Int
+  mime       String
+  note       String?
+  uploaderId String
+  uploader   User                  @relation("FileUploader", fields: [uploaderId], references: [id])
+  createdAt  DateTime              @default(now())
+  removedAt  DateTime?
+  recipients SharedFileRecipient[]
+
+  @@index([uploaderId, createdAt])
+}
+
+model SharedFileRecipient {
+  fileId String
+  file   SharedFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  userId String
+  user   User       @relation("FileRecipient", fields: [userId], references: [id])
+  seenAt DateTime?
+
+  @@id([fileId, userId])
+  @@index([userId])
+}
+
+// ---------- work tasks between people (issue #55) ----------
+
+enum WorkTaskState {
+  PENDING_ACCEPT
+  ACTIVE
+  DECLINED
+  SUBMITTED
+  DONE
+  CANCELLED
+}
+
+model WorkTask {
+  id             String        @id @default(cuid())
+  title          String
+  description    String        @db.Text
+  assignerId     String
+  assigner       User          @relation("TaskAssigner", fields: [assignerId], references: [id])
+  assigneeId     String
+  assignee       User          @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  state          WorkTaskState @default(PENDING_ACCEPT)
+  forced         Boolean       @default(false) // a manager or admin assigned it without needing acceptance
+  priority       String        @default("normal") // low | normal | high
+  dueOn          DateTime?     @db.Date
+  respondedAt    DateTime?
+  declineReason  String?
+  submittedAt    DateTime?
+  submissionNote String?       @db.Text
+  reviewNote     String?
+  completedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([assigneeId, state])
+  @@index([assignerId, state])
+  @@index([state, dueOn])
+}
+
+/// Files and settings kept in the database instead of on disk (STORAGE_DRIVER=db). Used on hosts such as
+/// Vercel whose disk is read-only or thrown away between requests.
+model StoredBlob {
+  key       String   @id
+  data      Bytes
+  updatedAt DateTime @updatedAt
 }

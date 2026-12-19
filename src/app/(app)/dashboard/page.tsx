@@ -1,4 +1,4 @@
-import { ArrowUpRight, Briefcase, CalendarClock, ChevronRight } from "lucide-react";
+import { ArrowUpRight, Briefcase, CalendarClock, ChevronRight, Clock3, UsersRound, Sun, Inbox } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -7,6 +7,7 @@ import { CountUp } from "@/components/dashboard/CountUp";
 import { Greeting } from "@/components/dashboard/Greeting";
 import { getSignedInUser } from "@/server/current-user";
 import { getDashboard } from "@/server/dashboard";
+import { staffEntry } from "@/lib/site-hosts";
 
 // Gated on the database, so the route is rendered per request.
 export const instant = false;
@@ -24,11 +25,11 @@ function Avatar({ name }: { name: string }) {
 
 function Panel({ title, aside, href, children, className = "", delay = 0 }: { title: string; aside?: string; href?: string; children: React.ReactNode; className?: string; delay?: number }) {
   return (
-    <section className={`rise rounded-card border border-line bg-surface p-6 ${className}`} style={{ animationDelay: `${delay}ms` }}>
-      <div className="mb-5 flex items-baseline justify-between gap-3">
+    <section className={`rise rounded-card border border-line bg-surface p-5 sm:p-6 ${className}`} style={{ animationDelay: `${delay}ms` }}>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-[17px] font-semibold text-ink">{title}</h2>
         {href ? (
-          <Link href={href} className="group inline-flex items-center gap-0.5 text-[13px] text-muted transition-colors duration-fast hover:text-brand-strong">
+          <Link href={href} className="group inline-flex min-h-9 items-center gap-0.5 rounded-control px-2 text-[13px] font-medium text-brand-strong transition-colors duration-fast hover:bg-tint">
             {aside ?? "View all"}
             <ChevronRight size={14} aria-hidden className="transition-transform duration-fast group-hover:translate-x-0.5" />
           </Link>
@@ -70,43 +71,76 @@ function sentence(a: { verb: string; actor: string; meta: Record<string, unknown
 export default async function DashboardPage() {
   await connection();
   const user = await getSignedInUser();
-  if (!user) redirect("/");
+  if (!user) redirect(staffEntry());
   if (user.role === "EMPLOYEE") redirect("/portal");
   const d = await getDashboard(user.id);
   const first = d.me.name.split(" ")[0];
   const maxDept = Math.max(1, ...d.departments.map((x) => x.count));
 
+  const indicators = [UsersRound, Clock3, Sun, Inbox];
   const stats = [
     { label: "Present today", value: d.present, suffix: d.headcount ? `/ ${d.headcount}` : "", note: d.weekend ? "Weekend" : d.headcount ? `${Math.round((d.present / d.headcount) * 100)}% of the team` : "No employees yet" },
     { label: "Late arrivals", value: d.late, suffix: "", note: d.late ? "After the grace period" : "Everyone on time" },
     { label: "On leave", value: d.onLeave.length, suffix: "", note: d.onLeave.length ? d.onLeave.map((l) => l.name.split(" ")[0]).slice(0, 2).join(", ") : "Nobody away" },
-    { label: "Awaiting decision", value: d.pendingCount, suffix: "", note: d.pendingCount ? "Leave requests" : "All caught up" },
+    { label: "Pending", value: d.pendingCount, suffix: "", note: d.pendingCount ? "Leave requests" : "All caught up" },
   ];
 
   return (
-    <div className="flex flex-col gap-8 pb-6">
-      <Greeting name={first} dateLabel={d.todayLabel} />
+    <div className="grid grid-cols-1 gap-4 pb-6 md:gap-5 xl:grid-cols-12">
+      <div className="xl:col-span-full"><Greeting name={first} dateLabel={d.todayLabel} /></div>
 
-      {/* Today at a glance: figures, not boxes. */}
-      <section aria-label="Today" className="grid grid-cols-2 gap-y-8 md:grid-cols-4">
-        {stats.map((s, i) => (
-          <div key={s.label} className="rise border-line pl-6 first:pl-0 md:border-l md:first:border-l-0 max-md:odd:pl-0 max-md:even:border-l" style={{ animationDelay: `${120 + i * 80}ms` }}>
-            <p className="text-[13px] text-muted">{s.label}</p>
-            <p className="mt-1.5 font-display text-[52px] font-normal leading-none tracking-[-0.02em] text-ink">
-              <CountUp value={s.value} />
+      <section aria-label="Today" className="office-summary grid grid-cols-2 overflow-hidden rounded-card border md:grid-cols-4 xl:col-span-full">
+        {stats.map((s, i) => {
+          const Icon = indicators[i];
+          return (
+          <div key={s.label} className="min-w-0 border-line p-4 even:border-l max-md:nth-[n+3]:border-t md:not-first:border-l xl:px-6 xl:py-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] font-medium">
+              {s.label}
+              <span className="hidden size-7 place-items-center rounded-icon border border-white/15 bg-white/10 text-sky-100 min-[365px]:grid md:max-xl:hidden">
+                <Icon size={17} aria-hidden />
+              </span>
+            </div>
+            <p className="mt-1 text-[29px] font-semibold leading-none tracking-tight">
+              <CountUp value={s.value} ms={360} />
               {s.suffix ? <span className="ml-1.5 font-sans text-[18px] tracking-normal text-muted">{s.suffix}</span> : null}
             </p>
-            <p className="mt-2 text-[13px] text-muted">{s.note}</p>
+            <p className="mt-1 break-words text-[13px] text-muted">{s.note}</p>
           </div>
-        ))}
+          );
+        })}
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Panel title="Attendance" aside={d.series.some((s) => s.present) ? `${d.averagePct}% average, last ${d.series.length} working days` : undefined} className="xl:col-span-2" delay={300}>
-          <AttendanceChart series={d.series} />
+      <div className="grid grid-cols-1 gap-[inherit] xl:col-span-full xl:grid-cols-subgrid">
+        <Panel title="Leave requests" href="/leave/team" aside={d.pendingCount ? `Review (${d.pendingCount})` : "View all"} className="min-w-0 xl:col-span-5" delay={80}>
+          {d.pending.length === 0 ? (
+            <Empty>Nothing needs a decision.</Empty>
+          ) : (
+            <ul className="-mx-2 flex flex-col divide-y divide-line">
+              {d.pending.map((p) => (
+                <li key={p.id}>
+                  <Link href="/leave/team" className="group flex items-center gap-3 rounded-control px-2 py-2.5 transition-colors duration-fast hover:bg-tint">
+                    <Avatar name={p.name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] font-medium text-ink">{p.name}</p>
+                      <p className="truncate text-[12px] text-muted">
+                        {p.type} · {p.range} · {p.days} {p.days === 1 ? "day" : "days"}
+                      </p>
+                    </div>
+                    <ArrowUpRight size={16} aria-hidden className="text-muted transition-transform duration-fast group-hover:translate-x-0.5" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
 
-        <Panel title="In today" href="/attendance" delay={380}>
+        <Panel title="Attendance" aside={d.series.some((s) => s.present) ? `${d.averagePct}% average, last ${d.series.length} working days` : undefined} className="min-w-0 xl:col-span-7" delay={120}>
+          <AttendanceChart series={d.series} />
+        </Panel>
+      </div>
+
+      <div className="grid gap-[inherit] xl:col-span-full xl:grid-cols-3">
+        <Panel title="In today" href="/attendance" className="min-w-0" delay={150}>
           {d.weekend ? (
             <Empty>It&rsquo;s the weekend.</Empty>
           ) : d.checkIns.length === 0 ? (
@@ -129,33 +163,8 @@ export default async function DashboardPage() {
             </ul>
           )}
         </Panel>
-      </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Panel title="Waiting for you" href="/leave/team" delay={440}>
-          {d.pending.length === 0 ? (
-            <Empty>Nothing needs a decision.</Empty>
-          ) : (
-            <ul className="-mx-2 flex flex-col">
-              {d.pending.map((p) => (
-                <li key={p.id}>
-                  <Link href="/leave/team" className="group flex items-center gap-3 rounded-control px-2 py-2.5 transition-colors duration-fast hover:bg-tint">
-                    <Avatar name={p.name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-medium text-ink">{p.name}</p>
-                      <p className="truncate text-[12px] text-muted">
-                        {p.type} · {p.range} · {p.days} {p.days === 1 ? "day" : "days"}
-                      </p>
-                    </div>
-                    <ArrowUpRight size={16} aria-hidden className="text-muted opacity-0 transition-all duration-fast group-hover:translate-x-0.5 group-hover:opacity-100" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel title="Teams" aside={d.headcount ? `${d.headcount} people` : undefined} href="/employees" delay={500}>
+        <Panel title="Teams" aside={d.headcount ? `${d.headcount} people` : undefined} href="/employees" delay={160}>
           {d.departments.length === 0 ? (
             <Empty>No teams yet.</Empty>
           ) : (
@@ -176,7 +185,7 @@ export default async function DashboardPage() {
           {d.onNotice ? <p className="mt-5 border-t border-line pt-4 text-[13px] text-muted">{d.onNotice} on notice, handover in progress</p> : null}
         </Panel>
 
-        <Panel title="Hiring" href="/hiring" delay={560}>
+        <Panel title="Hiring" href="/hiring" delay={170}>
           {d.jobs.length === 0 ? (
             <Empty>No open roles.</Empty>
           ) : (
@@ -205,7 +214,7 @@ export default async function DashboardPage() {
         </Panel>
       </div>
 
-      <Panel title="Recent activity" aside={d.activity.length ? undefined : ""} delay={620}>
+      <Panel title="Recent activity" aside={d.activity.length ? undefined : ""} className="min-w-0 xl:col-span-full" delay={180}>
         {d.activity.length === 0 ? (
           <Empty>Activity will show up here.</Empty>
         ) : (

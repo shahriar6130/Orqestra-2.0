@@ -39,10 +39,13 @@ describe("forgot password (issue #10)", () => {
     expect(deps.mail).not.toHaveBeenCalled();
   });
 
-  it("without a mail server explains the alternatives and looks nothing up", async () => {
+  it("without an SMTP server stores the link in the local outbox and still answers the same way (issue #32)", async () => {
     vi.stubEnv("SMTP_URL", "");
-    expect(await requestPasswordReset({}, form("member@company.test"))).toEqual({ noMail: true });
-    expect(deps.find).not.toHaveBeenCalled();
+    vi.stubEnv("STORAGE_DIR", "/nonexistent-orqestra-test");
+    deps.find.mockResolvedValue({ id: "u1", active: true, onboardingPending: false, passwordHash: "h" });
+    deps.mail.mockResolvedValue({ sent: false, stored: true, reason: "No mail server is configured." });
+    expect(await requestPasswordReset({}, form("member@company.test"))).toEqual({ sent: true, outbox: true });
+    expect(deps.mail.mock.calls[0][3]).toEqual({ outbox: true });
   });
 
   it("rejects malformed input and throttles repeated requests", async () => {

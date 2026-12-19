@@ -11,6 +11,7 @@ import { createLoginToken, LoginTokenUnavailable, TOKEN_HOURS, type TokenKind } 
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
 import { sendMail } from "@/server/mail";
+import { NO_MAIL_SERVER } from "@/server/mail-settings";
 import { recordLogbookEvent } from "@/server/platform/logbook";
 
 export class EmployeeError extends Error {}
@@ -199,12 +200,12 @@ async function deliverCompanyLink(actorId: string, userId: string, kind: TokenKi
     const role = (await db.user.findUnique({ where: { id: userId }, select: { role: true } }))?.role;
     const signIn = isRole(role) ? `${getEnv().APP_URL.replace(/\/$/, "")}${ROLE_ENTRY[role].href}` : null;
     const mail = await sendMail(recipient, invite ? "Activate your Orqestra account" : "Reset your Orqestra password",
-      `Your Orqestra sign-in address is ${companyEmail}.\n\n${invite ? "Activate your account and choose a password" : "Reset your password"} using this one-time link. It expires in ${TOKEN_HOURS[kind]} hours:\n${link}\n${signIn ? `\nAfterwards, sign in at ${signIn} with ${companyEmail} and your password.\n` : ""}`);
+      `Your Orqestra sign-in address is ${companyEmail}.\n\n${invite ? "Activate your account and choose a password" : "Reset your password"} using this one-time link. It expires in ${TOKEN_HOURS[kind]} hours:\n${link}\n${signIn ? `\nAfterwards, sign in at ${signIn} with ${companyEmail} and your password.\n` : ""}`, { outbox: true });
     const reference = await recordLogbookEvent(mail.sent ? "invite.delivered" : "invite.delivery_failed");
     if (mail.sent) return { emailed: true };
     // Desktop installs without SMTP: show the one-time link so the admin can pass it on (issues #23, #28).
     // It is single-use, expires (TOKEN_HOURS) and its creation is already audited above.
-    if (mail.reason === "No mail server is configured.") return { emailed: false, link };
+    if (mail.reason === NO_MAIL_SERVER) return { emailed: false, link };
     return { emailed: false, error: withReference("Email was not delivered. Check mail settings and resend the link.", reference) };
   } catch (error) {
     const reference = await recordLogbookEvent("invite.delivery_failed");

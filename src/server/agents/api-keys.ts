@@ -17,7 +17,7 @@ export class ApiKeyError extends Error {}
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export async function createApiKey(input: unknown) {
-  const actor = await requireRole(...rolesFor("agents.manage"));
+  const actor = await requireRole(...rolesFor("agents.integrations"));
   const parsed = KeyInput.safeParse(input);
   if (!parsed.success) throw new ApiKeyError("Give the key a name and choose at least one scope.");
   const random = randomBytes(24).toString("base64url");
@@ -31,7 +31,7 @@ export async function createApiKey(input: unknown) {
 }
 
 export async function revokeApiKey(id: string) {
-  await requireRole(...rolesFor("agents.manage"));
+  await requireRole(...rolesFor("agents.integrations"));
   await db.apiKey.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date() } });
 }
 

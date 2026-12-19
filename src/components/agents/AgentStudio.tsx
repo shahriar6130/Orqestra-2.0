@@ -22,12 +22,15 @@ export function AgentStudio({ examples, agentId, initialRequest = "", locale = "
   const ready = useHydrated();
   return (
     <div className="space-y-6">
-      <ol aria-label={tr("Studio progress")} className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-        {["Describe", "Dry run", "Review", "Published"].map((step, index) => (
-          <li key={step} aria-current={index === (compiled.preview ? 1 : 0) ? "step" : undefined} className="aria-[current=step]:font-semibold aria-[current=step]:text-brand-strong">
-            {tr(step)}
-          </li>
-        ))}
+      <ol aria-label={tr("Studio progress")} className="flex flex-wrap gap-2 text-sm">
+        {["Describe", "Dry run", "Review", "Published"].map((step, index) => {
+          const current = index === (compiled.preview ? 1 : 0);
+          return (
+            <li key={step} aria-current={current ? "step" : undefined} className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-muted aria-[current=step]:border-transparent aria-[current=step]:bg-action aria-[current=step]:text-on-action">
+              <span aria-hidden className="tabular-nums">{index + 1}</span>{tr(step)}
+            </li>
+          );
+        })}
       </ol>
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <form action={compile}>
@@ -43,7 +46,7 @@ export function AgentStudio({ examples, agentId, initialRequest = "", locale = "
             <h2 className="mb-2 text-sm font-semibold">{tr("Example requests")}</h2>
             <ul className="space-y-2">
               {examples.map((example) => <li key={example}>
-                <button type="button" onClick={() => setRequest(tr(example))} className="rounded-control border border-line px-3 py-2 text-left text-sm text-brand-strong hover:bg-tint">{tr(example)}</button>
+                <button type="button" onClick={() => setRequest(tr(example))} className="rounded-control border border-line bg-surface px-3 py-2.5 text-left text-sm text-ink hover:border-brand hover:bg-tint">{tr(example)}</button>
               </li>)}
             </ul>
           </div>

@@ -29,7 +29,7 @@ export function DecideRow({ id }: { id: string }) {
       ) : (
         <div className="flex gap-2">
           <Button disabled={pending} onClick={() => run("APPROVED")} leading={<Check size={16} aria-hidden />}>{t("leave.approve")}</Button>
-          <Button variant="secondary" disabled={pending} onClick={() => setDeclining(true)} leading={<X size={16} aria-hidden />}>{t("leave.decline")}</Button>
+          <Button variant="destructive" disabled={pending} onClick={() => setDeclining(true)} leading={<X size={16} aria-hidden />}>{t("leave.decline")}</Button>
         </div>
       )}
       {error ? <p role="alert" className="text-[13px] text-danger">{error}</p> : null}

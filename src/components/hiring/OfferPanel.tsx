@@ -143,14 +143,14 @@ export function OfferPanel({ applicationId, offer, steps, canCreate, createHint 
             <label className={labelCls} htmlFor="of-note">Why are you rejecting it?</label>
             <textarea id="of-note" name="note" rows={3} maxLength={1000} required className={textareaCls} />
             <div className="flex gap-3">
-              <Button type="submit" disabled={pending}>Reject offer</Button>
-              <button type="button" className="text-[14px] text-muted underline" onClick={() => setRejecting(false)}>Cancel</button>
+              <Button type="submit" variant="destructive" disabled={pending}>Reject offer</Button>
+              <Button variant="destructive" onClick={() => setRejecting(false)}>Cancel</Button>
             </div>
           </form>
         ) : (
           <div className="flex flex-wrap gap-3">
             <Button type="button" disabled={pending} onClick={() => run({ kind: "decide", offerId: offer.id, decision: "APPROVED" })}>Approve</Button>
-            <button type="button" disabled={pending} className="h-10 rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint" onClick={() => setRejecting(true)}>Reject</button>
+            <button type="button" disabled={pending} className="h-10 rounded-control bg-danger px-4 text-[15px] text-white hover:bg-[#98201f]" onClick={() => setRejecting(true)}>Reject</button>
           </div>
         )
       ) : null}
@@ -161,7 +161,7 @@ export function OfferPanel({ applicationId, offer, steps, canCreate, createHint 
       {offer.canManage && offer.state === "SENT" ? (
         <div className="flex flex-wrap gap-3">
           <Button type="button" disabled={pending} onClick={() => run({ kind: "accepted", offerId: offer.id })}>Mark as accepted</Button>
-          <button type="button" disabled={pending} className="h-10 rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint" onClick={() => run({ kind: "declined", offerId: offer.id })}>Mark as declined</button>
+          <button type="button" disabled={pending} className="h-10 rounded-control bg-danger px-4 text-[15px] text-white hover:bg-[#98201f]" onClick={() => run({ kind: "declined", offerId: offer.id })}>Mark as declined</button>
         </div>
       ) : null}
       {offer.state === "SENT" || offer.state === "APPROVED" ? <p className="text-[13px] text-muted">Send the offer letter yourself; Orqestra records the steps but does not write the letter.</p> : null}

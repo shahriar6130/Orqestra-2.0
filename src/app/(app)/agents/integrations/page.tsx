@@ -19,7 +19,7 @@ export default async function IntegrationsPage() {
   await connection();
   let locale = "en";
   try {
-    locale = (await requireRole(...rolesFor("agents.manage"))).locale;
+    locale = (await requireRole(...rolesFor("agents.integrations"))).locale;
   } catch (error) {
     if (error instanceof Forbidden) return <NoAccess />;
     throw error;

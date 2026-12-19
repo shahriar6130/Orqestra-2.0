@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { isWebsiteActive } from "@/server/org/website";
 import { CareersFrame } from "@/components/hiring/CareersFrame";
 import { tc } from "@/lib/careers-text";
 import { listOpenJobs, localeOf } from "@/server/hiring/careers";
@@ -12,6 +14,7 @@ export const metadata: Metadata = { title: "Careers" };
 
 export default async function CareersPage({ searchParams }: { searchParams: Promise<{ lang?: string }> }) {
   await connection();
+  if (!(await isWebsiteActive())) redirect("/jobs/closed");
   const lang = localeOf((await searchParams).lang);
   const [org, jobs] = await Promise.all([getOrganisation(), listOpenJobs()]);
   const name = org?.name ?? "Orqestra";

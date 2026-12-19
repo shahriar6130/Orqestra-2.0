@@ -34,18 +34,22 @@ describe("protected-term guard", () => {
 });
 
 describe("validateCriteria", () => {
-  it("accepts 4 to 8 items and assigns ids", () => {
-    for (const n of [4, 6, 8]) {
+  it("accepts 1 to 20 items and assigns ids (issue #38: no forced four)", () => {
+    for (const n of [1, 2, 4, 8, 20]) {
       const r = validateCriteria(ok(n).map(({ label, must }) => ({ label, must })));
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.criteria.map((c) => c.id)).toEqual(Array.from({ length: n }, (_, i) => `c${i + 1}`));
     }
   });
 
-  it("refuses 3 and 9 items", () => {
-    expect(validateCriteria(ok(3)).ok).toBe(false);
-    expect(validateCriteria(ok(9)).ok).toBe(false);
-    expect(validateCriteria(ok(0)).ok).toBe(false);
+  it("refuses none and more than 20", () => {
+    expect(validateCriteria(ok(0))).toEqual({ ok: false, error: "Add at least one criterion." });
+    expect(validateCriteria(ok(21)).ok).toBe(false);
+  });
+
+  it("keeps the technical/other kind and defaults old criteria to other", () => {
+    const r = validateCriteria([{ label: "Writes SQL", must: true, kind: "technical" }, { label: "Works with clients", must: false }]);
+    expect(r.ok && r.criteria.map((c) => c.kind)).toEqual(["technical", "other"]);
   });
 
   it("refuses blank labels, repeats and non-lists", () => {

@@ -1,4 +1,5 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DepartmentForm } from "./department-form";
 import { DeleteDepartmentPanel } from "./delete-panel";
@@ -10,13 +11,9 @@ export function DepartmentsScreen({ departments, canMerge = false, mergeSource }
   const active = departments.filter((department) => !department.mergedIntoId);
   const merged = departments.filter((department) => department.mergedIntoId);
   return <div className="space-y-7">
-    <PageHeader title="Departments" />
-    <section aria-label="Add department" className="border-b border-line pb-6">
-      <h2 className="mb-3 text-lg font-semibold">Add a department</h2>
-      <DepartmentForm />
-    </section>
+    <PageHeader title="Departments" action={<Link href="/departments/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover"><Plus size={16} aria-hidden />Add department</Link>} />
     <section aria-label="Department list">
-      <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-semibold">Departments</h2><span className="text-sm text-muted">{active.length} active</span></div>
+      <div className="mb-3 flex items-center justify-between"><h2 className="sr-only">Departments</h2><span className="text-sm text-muted">{active.length} active</span></div>
       <ul className="divide-y divide-line border-y border-line">
         {active.map((department) => <li key={department.id} className="flex flex-wrap items-start gap-3 py-4">
           <div className="min-w-0 flex-1"><p className="break-words text-base text-ink">{department.name}</p><p className="text-sm text-muted">{department._count.employees} {department._count.employees === 1 ? "employee" : "employees"}</p></div>

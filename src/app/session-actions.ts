@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { matchesEntry, ROLE_ENTRY } from "@/lib/role-entry";
 import { homeForRole, type RoleName } from "@/lib/roles";
 import { createClient, dbForWorkspace } from "@/server/db";
-import { databaseUrl } from "@/server/database-config";
+import { databaseUrl, forgetOfficeDatabase } from "@/server/database-config";
+import { isLocalSetup } from "@/server/office-bootstrap";
 import { verifyDemoDatabases } from "@/server/demo/database-safety";
 import { ensureDemoData } from "@/server/demo/ensure";
 import { DEMO_OWNER_EMAIL } from "@/server/demo/seed";
@@ -15,7 +16,10 @@ import { recordLogbookEvent } from "@/server/platform/logbook";
 import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
 import { emailKey, ipKey, requestIp, signInThrottle } from "@/server/throttle";
+import { demoSite } from "@/lib/demo-site";
+import { demoEnter } from "@/server/demo/enter";
 import { demoDatabaseUrl, demoEnabled, setWorkspace } from "@/server/workspace";
+import { setupPath, staffEntry } from "@/lib/site-hosts";
 
 export type SignInState = { error?: string; email?: string };
 
@@ -65,7 +69,8 @@ const DEMO_ACCOUNTS: Record<RoleName, string> = {
 
 /** Opens the demo company as the chosen role (the owner by default). The demo has its own database and its own data. */
 export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
-  if (!demoEnabled()) redirect("/");
+  if (demoSite()) return enterDemoSite(role);
+  if (!demoEnabled()) redirect(staffEntry());
   const email = typeof role === "string" && Object.hasOwn(DEMO_ACCOUNTS, role) ? DEMO_ACCOUNTS[role as RoleName] : DEMO_OWNER_EMAIL;
   let home = "/dashboard";
   let ok = false;
@@ -92,14 +97,29 @@ export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
   }
   if (!ok) {
     setWorkspace("real");
-    redirect("/?demo=unavailable");
+    redirect(`${staffEntry()}?demo=unavailable`);
   }
   redirect(home);
+}
+
+/** The public demo site: the whole deployment is the sample company, so this is a plain sign-in as a seeded person. */
+async function enterDemoSite(role: unknown): Promise<void> {
+  redirect(await demoEnter(typeof role === "string" ? role : null));
 }
 
 /** Signs out. Leaving the demo also returns the app to the real company. */
 export async function signOut(): Promise<void> {
   await endSession();
   setWorkspace("real");
-  redirect((await isSetupComplete()) ? "/" : "/setup");
+  if (demoSite()) redirect("/jobs"); // the demo would sign the visitor straight back in at the office door
+  redirect((await isSetupComplete()) ? staffEntry() : setupPath());
+}
+
+/** "Not your company?" Signs out and returns to setup. Only on a local installation. */
+export async function leaveCompany(): Promise<void> {
+  if (!(await isLocalSetup())) redirect(staffEntry());
+  await endSession().catch(() => {});
+  setWorkspace("real");
+  forgetOfficeDatabase();
+  redirect("/setup");
 }

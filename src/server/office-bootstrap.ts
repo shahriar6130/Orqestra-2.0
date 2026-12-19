@@ -78,3 +78,21 @@ export async function verifyExistingOfficeDatabase(url: string) {
   } finally { await probe.end().catch(() => {}); }
   await deployMigrations(url);
 }
+
+export type OfficeProbe = { reachable: boolean; database: string; hasCompany: boolean; hasTables: boolean };
+
+/** Issue #42: checks a database without changing anything (no migrations, no writes). */
+export async function probeOfficeDatabase(url: string): Promise<OfficeProbe> {
+  const database = decodeURIComponent(new URL(url).pathname.slice(1));
+  const probe = new pg.Client({ connectionString: url, connectionTimeoutMillis: 4000, statement_timeout: 4000 });
+  try {
+    await probe.connect();
+    const { rows } = await probe.query<{ tablename: string }>("SELECT tablename FROM pg_tables WHERE schemaname = 'public'");
+    const tables = new Set(rows.map((row) => row.tablename));
+    const hasTables = tables.has("_prisma_migrations") && tables.has("Organisation");
+    const hasCompany = hasTables && Boolean((await probe.query('SELECT 1 FROM "Organisation" LIMIT 1')).rowCount);
+    return { reachable: true, database, hasCompany, hasTables };
+  } catch {
+    return { reachable: false, database, hasCompany: false, hasTables: false };
+  } finally { await probe.end().catch(() => {}); }
+}

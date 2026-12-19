@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { Forbidden } from "@/server/guard";
 import { confirmPassword } from "@/server/confirm-password";
 import { createDepartment, DepartmentError, renameDepartment, mergeDepartments } from "@/server/hr/departments";
@@ -28,7 +29,9 @@ async function submit(form: FormData, id?: FormDataEntryValue | null): Promise<D
 }
 
 export async function createDepartmentAction(_previous: DepartmentFormState, form: FormData): Promise<DepartmentFormState> {
-  return submit(form);
+  const result = await submit(form);
+  if (result.success) redirect("/departments");
+  return result;
 }
 
 export async function renameDepartmentAction(_previous: DepartmentFormState, form: FormData): Promise<DepartmentFormState> {

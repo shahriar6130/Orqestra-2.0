@@ -11,7 +11,7 @@ import { ScrollableTable } from "@/components/ui/ScrollableTable";
 const field = "h-10 min-w-0 rounded-control border border-line bg-surface px-3 text-sm text-ink";
 const states = ["on_time", "late", "absent", "on_leave", "weekend", "holiday", "upcoming"];
 
-export function TeamMonitor({ team, timezone, day }: { team: TeamLine[]; timezone: string; day: string }) {
+export function TeamMonitor({ team, timezone }: { team: TeamLine[]; timezone: string; day?: string }) {
   const t = useT();
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("");
@@ -43,7 +43,7 @@ export function TeamMonitor({ team, timezone, day }: { team: TeamLine[]; timezon
       <caption className="sr-only">Employee attendance</caption>
       <thead><tr>{["Employee", "Department", "Check in", "Check out", "Hours", "Status"].map((label) => <th key={label} className="whitespace-nowrap pb-3 pr-5 font-semibold">{label}</th>)}</tr></thead>
       <tbody className="divide-y divide-line">{rows.map((person) => <tr key={person.employeeId}>
-        <td className="py-3 pr-5"><Link className="font-bold text-brand-strong hover:underline" href={`/attendance?employee=${person.employeeId}&date=${day}`}>{person.name}</Link><div className="text-xs text-muted">{person.title}</div><div className="text-xs text-muted">{person.email}</div></td>
+        <td className="py-3 pr-5"><Link className="font-bold text-brand-strong hover:underline" href={`/employees/${person.employeeId}`}>{person.name}</Link><div className="text-xs text-muted">{person.title}</div><div className="text-xs text-muted">{person.email}</div></td>
         <td className="pr-5">{person.department || "—"}</td><td className="whitespace-nowrap pr-5">{fmtTime(person.checkIn, timezone)}</td><td className="whitespace-nowrap pr-5">{fmtTime(person.checkOut, timezone)}</td><td className="pr-5 tabular-nums">{person.hours}</td><td><DayStatusChip status={person.status} /></td>
       </tr>)}</tbody>
     </table></ScrollableTable>

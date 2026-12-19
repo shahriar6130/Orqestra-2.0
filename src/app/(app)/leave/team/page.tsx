@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/Card";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { fmtDate } from "@/lib/format";
-import { listTeamLeave, whoIsAway } from "@/server/hr/leave";
+import { LeaveAnalytics } from "@/components/leave/LeaveAnalytics";
+import { getLeaveAnalytics, listTeamLeave, whoIsAway } from "@/server/hr/leave";
 import { allowed } from "@/server/page-access";
 import { getLocale, getT } from "@/server/i18n";
 import type { Locale } from "@/lib/i18n";
@@ -25,7 +26,7 @@ export default async function TeamLeavePage() {
   const locale = await getLocale();
   if (!(await allowed("leave.decide"))) return <NoAccess />;
   const seen = Number((await cookies()).get("orq_leave_seen")?.value ?? 0);
-  const [rows, away] = await Promise.all([listTeamLeave(), whoIsAway(14)]);
+  const [rows, away, analytics] = await Promise.all([listTeamLeave(), whoIsAway(14), getLeaveAnalytics()]);
   const pending = rows.filter((r) => r.state === "PENDING");
   const rest = rows.filter((r) => r.state !== "PENDING");
 
@@ -33,6 +34,7 @@ export default async function TeamLeavePage() {
     <div className="flex flex-col gap-6">
       <MarkSeen />
       <PageHeader title={t("leave.team_title")} />
+      <LeaveAnalytics data={analytics} />
       <Card>
         <h2 className="mb-4 text-[17px] font-semibold text-ink">{t("leave.waiting_title")} <span className="font-normal text-muted tabular-nums">({pending.length})</span></h2>
         {pending.length === 0 ? <p className="text-muted">{t("leave.nothing_waiting")}</p> : (

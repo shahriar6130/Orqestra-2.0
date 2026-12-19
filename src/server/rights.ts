@@ -2,14 +2,14 @@
 // Rules are in rights-core.ts and src/lib/retention.ts; this file connects them to Prisma and storage.
 // Public functions need a signed-in Owner/Admin (data.manage) OR { system: true }, which only the cron route
 // and the candidate portal pass. The *Internal functions have no guard and are used inside this file only.
-import { unlink } from "node:fs/promises";
+import { Prisma } from "@prisma/client";
 import path from "node:path";
 import { rolesFor } from "@/lib/roles";
 import { decideRetention, isAnonymisedEmail, RETENTION_MONTHS, type DueReason, type RetentionApplication } from "@/lib/retention";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
-import { storageRoot } from "@/server/storage";
+import { delBlob } from "@/server/blobstore";
 import { purgeExpiredExitCases } from "@/server/hr/exit-retention";
 import {
   anonymiseWithStore, buildExportBundle, FileDeletionPending, runRetentionWithStore,
@@ -32,11 +32,7 @@ async function actor(options?: RightsOptions): Promise<string | null> {
 async function deleteStoredFile(key: string): Promise<void> {
   const safe = path.normalize(key);
   if (path.isAbsolute(safe) || safe.startsWith("..")) throw new Error("Invalid pending file key");
-  try {
-    await unlink(path.join(/* turbopackIgnore: true */ storageRoot(), safe));
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-  }
+  await delBlob(safe); // a file that is already gone is not an error
 }
 
 async function deletePendingFiles(candidateId: string): Promise<number> {
@@ -173,6 +169,11 @@ function dbAnonymisationStore(reason: string): AnonymisationStore {
         await tx.scorecard.updateMany({ where: { id: { in: p.scorecardIds } }, data: { notes: null } });
         await tx.interview.updateMany({ where: { id: { in: p.interviewIds } }, data: { notes: null, meetingDetails: null } });
         await tx.offer.updateMany({ where: { id: { in: p.offerIds } }, data: { amount: null } });
+        // The /jobs account and the written AI interview are personal data too: remove them with the rest.
+        await tx.aiInterviewTurn.deleteMany({ where: { interview: { applicationId: { in: p.applicationIds } } } });
+        await tx.aiInterview.updateMany({ where: { applicationId: { in: p.applicationIds } }, data: { assessment: Prisma.DbNull } });
+        await tx.candidateSession.deleteMany({ where: { candidateId: p.candidateId } });
+        await tx.candidate.update({ where: { id: p.candidateId }, data: { passwordHash: null, emailVerifiedAt: null } });
         // Last: once the email is a placeholder the candidate counts as anonymised.
         await tx.candidate.update({ where: { id: p.candidateId }, data: p.candidate });
         return true;

@@ -13,9 +13,11 @@ export const jobFieldsSchema = z.object({
   department: z.string().trim().max(80).optional().or(z.literal("").transform(() => undefined)),
   workMode: z.enum(WORK_MODES, { error: "Choose on site, hybrid or remote." }),
   description: z.string().trim().min(10, "Describe the job in a few lines.").max(10000, "The description is too long."),
+  aiInterview: z.boolean().default(true),
+  aiInterviewQuestions: z.number().int().min(3, "Ask between 3 and 10 interview questions.").max(10, "Ask between 3 and 10 interview questions.").default(5),
 });
 
-export type JobInput = { title: string; department?: string; workMode: string; description: string; criteria: unknown };
+export type JobInput = { title: string; department?: string; workMode: string; description: string; criteria: unknown; aiInterview?: boolean; aiInterviewQuestions?: number };
 export type JobResult = { ok: true; id: string } | { ok: false; error: string };
 
 function parseJob(input: JobInput): { ok: true; fields: z.infer<typeof jobFieldsSchema>; criteria: Criterion[] } | { ok: false; error: string } {

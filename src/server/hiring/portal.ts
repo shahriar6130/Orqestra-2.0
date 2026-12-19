@@ -4,6 +4,7 @@
 // applicationId, so one candidate's link can never read another application.
 // The candidate sees the job title, the stage in plain words and the date of the last change, never evidence,
 // scores, scorecards or notes.
+import { siteBase } from "@/lib/site-hosts";
 import { db } from "@/server/db";
 import { hashToken, newToken } from "@/server/auth-tokens";
 import { exportApplicationData, startAnonymisation } from "@/server/rights";
@@ -100,7 +101,7 @@ export function checkPortalToken(row: PortalTokenRow | null, now = new Date()): 
 }
 
 function baseUrl(): string {
-  return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  return siteBase("public"); // candidates open this from an email, so it is the public address
 }
 
 /** A new 7-day link for one application. Only the hash is stored; the raw value lives in the link. */
