@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    // Piper's WebAssembly loader mentions Node's fs/path behind an environment check; the browser never takes that branch.
+    resolveAlias: { fs: { browser: "./src/lib/voice/empty.ts" }, path: { browser: "./src/lib/voice/empty.ts" } },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

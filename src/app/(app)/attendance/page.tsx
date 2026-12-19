@@ -12,6 +12,7 @@ import { getSignedInUser } from "@/server/current-user";
 import { getTeamToday } from "@/server/hr/attendance";
 import { getPolicy } from "@/server/hr/policy";
 import { getLocale, getT } from "@/server/i18n";
+import { staffEntry } from "@/lib/site-hosts";
 
 export const instant = false;
 
@@ -21,7 +22,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const locale = await getLocale();
   const sp = await searchParams;
   const user = await getSignedInUser();
-  if (!user) redirect("/");
+  if (!user) redirect(staffEntry());
   if (!can("attendance.view_team", user.role)) {
     const month = sp.month ? `?month=${encodeURIComponent(sp.month)}` : "";
     redirect(`/portal/attendance${month}`);

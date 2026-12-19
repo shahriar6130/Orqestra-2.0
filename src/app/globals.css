@@ -312,3 +312,68 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(25, 181, 
 /* Until the sliding highlight is measured (before the page's scripts run) the active row paints
    its own background, so the white label is never left on a pale sidebar. */
 [data-marker="ready"] [data-active="true"] { background: transparent !important; box-shadow: none !important; }
+
+/* Mail fills the whole space beside the sidebar: no page padding, no width cap, no box. */
+main:has([data-fullbleed]) { padding: 0 !important; overflow: hidden; }
+main:has([data-fullbleed]) [data-page-width] { max-width: none; height: 100%; }
+main:has([data-fullbleed]) .page-transition, main:has([data-fullbleed]) [data-page-width] > [data-fullbleed] { height: 100%; }
+
+/* ---- Jobs site: drifting wash, interview orb ---- */
+.jobs-wash { position: absolute; left: 50%; top: -200px; width: min(1900px, 220vw); height: 640px; translate: -50% 0; pointer-events: none; z-index: 0; filter: blur(40px);
+  background:
+    radial-gradient(17% 40% at 50% 30%, rgb(244 168 196 / 0.75), transparent 100%),
+    radial-gradient(15% 38% at 58% 38%, rgb(176 150 244 / 0.65), transparent 100%),
+    radial-gradient(15% 36% at 42% 36%, rgb(255 205 160 / 0.7), transparent 100%),
+    radial-gradient(18% 36% at 68% 28%, rgb(150 196 250 / 0.55), transparent 100%),
+    radial-gradient(18% 36% at 32% 26%, rgb(160 205 245 / 0.5), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%); mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  animation: jobs-drift 18s ease-in-out infinite alternate; }
+@keyframes jobs-drift { from { transform: translate3d(-2%, 0, 0) scale(1); } to { transform: translate3d(2%, 3%, 0) scale(1.06); } }
+
+.iv-orb { position: relative; display: grid; place-items: center; width: 132px; height: 132px; color: #fff; --level: 0; }
+.iv-orb > svg { position: relative; z-index: 3; }
+.iv-orb[data-size="sm"] { width: 84px; height: 84px; } .iv-orb[data-size="sm"]::before, .iv-orb[data-size="sm"] > span { inset: 14px; }
+.iv-orb::before { content: ""; position: absolute; inset: 22px; z-index: 2; background: linear-gradient(145deg, var(--color-brand), var(--color-brand-strong)); box-shadow: 0 10px 34px rgb(10 127 152 / 0.35); }
+.iv-orb > span { position: absolute; inset: 22px; z-index: 1; border: 1.5px solid var(--color-brand); opacity: 0; }
+.iv-orb[data-state="speaking"] > span { animation: iv-ring 2.1s ease-out infinite; }
+.iv-orb[data-state="speaking"] > span:nth-child(2) { animation-delay: .7s; }
+.iv-orb[data-state="speaking"] > span:nth-child(3) { animation-delay: 1.4s; }
+.iv-orb[data-state="listening"]::before { background: linear-gradient(145deg, #d6454c, var(--color-danger)); transform: scale(calc(1 + var(--level) * 0.16)); transition: transform 90ms linear; }
+.iv-orb[data-state="listening"] > span { border-color: var(--color-danger); opacity: calc(0.15 + var(--level) * 0.6); transform: scale(calc(1.15 + var(--level) * 0.35)); transition: transform 90ms linear, opacity 90ms linear; }
+.iv-orb[data-state="thinking"]::before { animation: iv-breathe 1.4s ease-in-out infinite; }
+.iv-orb[data-state="idle"]::before { animation: iv-breathe 4s ease-in-out infinite; }
+@keyframes iv-ring { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes iv-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+
+.wave-bars { display: inline-flex; align-items: center; gap: 3px; height: 28px; }
+.wave-bars i { display: block; width: 3px; height: 8px; background: var(--color-brand-strong); animation: wave 1.1s ease-in-out infinite; }
+.wave-bars i:nth-child(2n) { animation-delay: .15s; } .wave-bars i:nth-child(3n) { animation-delay: .3s; } .wave-bars i:nth-child(5n) { animation-delay: .45s; }
+@keyframes wave { 0%, 100% { height: 6px; } 50% { height: 26px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .jobs-wash, .iv-orb::before, .iv-orb > span, .wave-bars i { animation: none !important; }
+}
+
+/* ---- The public jobs site is its own product look: white, Outfit, soft rounded corners. The office keeps its own. ---- */
+.pub {
+  --font-sans: "Outfit Variable", Outfit, Arial, sans-serif; --font-display: var(--font-sans);
+  --color-bg: #ffffff; --color-surface: #ffffff; --color-tint: #f4f4f9; --color-chip: #eeeef6; --color-line: #e8e8f0;
+  --color-ink: #121212; --color-muted: #6a6a7a; --color-action: #121212; --color-action-hover: #34343c; --color-on-action: #ffffff;
+  --color-brand: #8a7cf5; --color-brand-strong: #4d3fc4; --color-brand-panel: #121212;
+  --radius-control: 12px; --radius-icon: 12px; --radius-card: 20px; --radius-frame: 20px;
+  --shadow-float: 0 12px 40px rgb(80 70 140 / 0.10);
+  background: #fff; color: var(--color-ink); font-family: var(--font-sans);
+}
+@layer base {
+  .pub :where([class*="border-line"]:not([class*="border-t"]):not([class*="border-b"]):not(details)) { border-radius: 16px; }
+  .pub :where([class*="bg-action"], [class*="bg-tint"], [class*="bg-surface"], [class*="bg-white"]) { border-radius: 12px; }
+  .pub :where(details[class*="border-line"]) { border-radius: 16px; }
+  .pub :where(.font-display) { font-weight: 500; letter-spacing: -0.015em; }
+  .pub :where(textarea, input:not([type="checkbox"]):not([type="radio"]), select) { border-radius: 12px; }
+}
+.pub .iv-orb::before, .pub .iv-orb > span { border-radius: 50%; }
+.pub .iv-orb::before { background: linear-gradient(145deg, #a99bff, #5b4bd6); box-shadow: 0 10px 34px rgb(91 75 214 / 0.35); }
+.pub .iv-orb > span { border-color: #8a7cf5; }
+.pub-search { background: linear-gradient(90deg, #f6c3d2, #c7b6f6, #b4d3f6, #f6d9b4); padding: 6px; border-radius: 22px; box-shadow: 0 14px 40px rgb(120 100 200 / 0.14); }
+.pub-mark { padding: 0 2rem; text-align: left; font-weight: 700; letter-spacing: -0.04em; line-height: .8; white-space: nowrap; pointer-events: none; user-select: none;
+  background: linear-gradient(180deg, rgb(201 196 244 / 0.0), rgb(176 170 238 / 0.55)); -webkit-background-clip: text; background-clip: text; color: transparent; }

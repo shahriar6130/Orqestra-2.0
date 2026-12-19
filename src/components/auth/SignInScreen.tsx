@@ -11,6 +11,7 @@ import { homeForRole, type RoleName } from "@/lib/roles";
 import { getSignedInUser } from "@/server/current-user";
 import { oidcButtonLabel, oidcEnabled } from "@/server/oidc";
 import { getOrganisation } from "@/server/org/setup";
+import { staffEntry } from "@/lib/site-hosts";
 
 // Role-specific sign-in entrance (/super-admin, /admin, /employee).
 // Gated on the database (first-run check), so the route is rendered per request.
@@ -44,7 +45,7 @@ export async function SignInScreen({ searchParams, role }: { searchParams: Promi
       <section className={`flex flex-1 items-center justify-center px-6 py-14 md:px-16 ${formLeft ? "md:order-1" : ""}`}>
         <div className="rise w-full max-w-[400px]">
           <CompanyHeader name={org.name} hasLogo={Boolean(org.logoPath)} className="mb-10" />
-          <Link href="/" aria-label="Back to role chooser" className="mb-4 inline-grid size-11 place-items-center rounded-control text-ink hover:bg-tint focus-visible:outline-2 focus-visible:outline-brand">
+          <Link href={staffEntry()} aria-label="Back to role chooser" className="mb-4 inline-grid size-11 place-items-center rounded-control text-ink hover:bg-tint focus-visible:outline-2 focus-visible:outline-brand">
             <ArrowLeft size={22} strokeWidth={1.75} aria-hidden />
           </Link>
           <h1 className="font-display text-[34px] font-normal leading-tight tracking-normal text-ink md:text-[38px]">{user ? "You’re signed in" : `${entry.label} sign in`}</h1>

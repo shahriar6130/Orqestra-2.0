@@ -101,6 +101,12 @@ model Organisation {
   createdAt    DateTime   @default(now())
   aiConnection Json? // Non-secret provider configuration from first-run setup
   emailDomain  String? // company sign-in address domain, e.g. doritos.com
+  /// The public jobs website (/jobs): a Super Admin can switch it off and edit its small pieces of text.
+  siteActive   Boolean    @default(true)
+  siteHeadline String?
+  siteIntro    String?
+  siteAbout    String?    @db.Text
+  siteContact  String?
   policy       OrgPolicy?
 }
 
@@ -284,24 +290,78 @@ model ExitTask {
 // ---------- hiring, evidence ----------
 
 model Job {
-  id           String        @id @default(cuid())
-  title        String
-  department   String?
-  workMode     String        @default("onsite") // onsite | hybrid | remote
-  description  String        @db.Text
-  criteria     Json // [{ id, label, must }]
-  status       JobStatus     @default(DRAFT)
-  createdAt    DateTime      @default(now())
-  applications Application[]
+  id                   String        @id @default(cuid())
+  title                String
+  department           String?
+  workMode             String        @default("onsite") // onsite | hybrid | remote
+  description          String        @db.Text
+  criteria             Json // [{ id, label, must }]
+  status               JobStatus     @default(DRAFT)
+  createdAt            DateTime      @default(now())
+  /// Candidates who apply through /jobs are invited to a written AI interview.
+  aiInterview          Boolean       @default(true)
+  aiInterviewQuestions Int           @default(5)
+  applications         Application[]
 }
 
 model Candidate {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  name         String
-  phone        String?
-  createdAt    DateTime      @default(now())
-  applications Application[]
+  id              String             @id @default(cuid())
+  email           String             @unique
+  name            String
+  phone           String?
+  createdAt       DateTime           @default(now())
+  /// /jobs account: set when the person verifies their email and chooses a password.
+  passwordHash    String?
+  emailVerifiedAt DateTime?
+  sessions        CandidateSession[]
+  applications    Application[]
+}
+
+/// A signed-in /jobs visitor. Only a hash of the random session id is stored, so a session can be revoked.
+model CandidateSession {
+  tokenHash   String    @id
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([candidateId])
+  @@index([expiresAt])
+}
+
+enum AiInterviewState {
+  INVITED
+  IN_PROGRESS
+  COMPLETED
+}
+
+/// One written AI interview for one application. The AI asks, the candidate answers; the result is advisory.
+model AiInterview {
+  id            String            @id @default(cuid())
+  applicationId String            @unique
+  application   Application       @relation(fields: [applicationId], references: [id])
+  state         AiInterviewState  @default(INVITED)
+  questionCount Int               @default(5)
+  startedAt     DateTime?
+  completedAt   DateTime?
+  /// { summary, criteria: [{id, label, evidenced, quote}], followUps[] } or null when the AI was unavailable.
+  assessment    Json?
+  model         String?
+  createdAt     DateTime          @default(now())
+  turns         AiInterviewTurn[]
+}
+
+model AiInterviewTurn {
+  id          String      @id @default(cuid())
+  interviewId String
+  interview   AiInterview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  ord         Int
+  role        String // AI | CANDIDATE
+  text        String      @db.Text
+  createdAt   DateTime    @default(now())
+
+  @@unique([interviewId, ord])
 }
 
 model Application {
@@ -320,6 +380,7 @@ model Application {
   consents        ConsentRecord[]
   scorecards      Scorecard[]
   interviews      Interview[]
+  aiInterview     AiInterview?
   offer           Offer?
 
   @@unique([jobId, candidateId])
@@ -574,6 +635,7 @@ model LoginToken {
   kind          String // INVITE | RESET | PORTAL
   userId        String?
   applicationId String?
+  candidateId   String? // CANDIDATE: verify email / reset password on /jobs
   tokenHash     String    @unique
   expiresAt     DateTime
   usedAt        DateTime?
@@ -723,4 +785,12 @@ model WorkTask {
   @@index([assigneeId, state])
   @@index([assignerId, state])
   @@index([state, dueOn])
+}
+
+/// Files and settings kept in the database instead of on disk (STORAGE_DRIVER=db). Used on hosts such as
+/// Vercel whose disk is read-only or thrown away between requests.
+model StoredBlob {
+  key       String   @id
+  data      Bytes
+  updatedAt DateTime @updatedAt
 }

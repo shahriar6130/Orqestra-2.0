@@ -2,15 +2,12 @@
 // Settings live in the storage folder (mode 0600) because they can hold an SMTP password.
 // Without an SMTP server, mail goes to a local outbox on the computer that runs Orqestra,
 // so password resets and invitations still work on a LAN or a single machine.
-import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import { z } from "zod";
+import { delBlob, getBlob, listBlobs, putBlob, readSetting, writeSetting } from "@/server/blobstore";
 
 export const NO_MAIL_SERVER = "No mail server is configured.";
 
-const storageRoot = () => process.env.STORAGE_DIR ?? path.join(/* turbopackIgnore: true */ process.cwd(), "storage");
-const settingsFile = () => path.join(/* turbopackIgnore: true */ storageRoot(), ".mail-settings.json");
-const outboxDir = () => path.join(/* turbopackIgnore: true */ storageRoot(), "outbox");
+const NAME = ".mail-settings.json";
 
 const HOST = /^[a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?$/;
 
@@ -29,18 +26,14 @@ export type MailSettings = z.infer<typeof MailSettingsSchema>;
 
 export function readMailSettings(): MailSettings {
   try {
-    const parsed = MailSettingsSchema.safeParse(JSON.parse(readFileSync(settingsFile(), "utf8")));
+    const parsed = MailSettingsSchema.safeParse(JSON.parse(readSetting(NAME) ?? "null"));
     if (parsed.success) return parsed.data.mode === "smtp" && !parsed.data.smtp ? { ...parsed.data, mode: "outbox" } : parsed.data;
   } catch { /* none saved yet */ }
   return { mode: "outbox" };
 }
 
-export function saveMailSettings(next: MailSettings): void {
-  const value = MailSettingsSchema.parse(next);
-  const file = settingsFile();
-  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  writeFileSync(`${file}.pending`, JSON.stringify(value), { mode: 0o600 });
-  renameSync(`${file}.pending`, file);
+export async function saveMailSettings(next: MailSettings): Promise<void> {
+  await writeSetting(NAME, JSON.stringify(MailSettingsSchema.parse(next)));
 }
 
 /** The settings with the password removed: safe to send to the browser. */
@@ -67,19 +60,19 @@ export const fromAddress = (env: Record<string, string | undefined> = process.en
 
 export type OutboxMessage = { id: string; to: string; subject: string; text: string; at: string };
 
-export function writeOutbox(to: string, subject: string, text: string): string {
-  const dir = outboxDir();
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
+export async function writeOutbox(to: string, subject: string, text: string): Promise<string> {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ to, subject, text, at: new Date().toISOString() }), { mode: 0o600 });
+  await putBlob(`outbox/${id}.json`, Buffer.from(JSON.stringify({ to, subject, text, at: new Date().toISOString() })), { private: true });
   return id;
 }
 
-export function listOutbox(limit = 20): OutboxMessage[] {
+export async function listOutbox(limit = 20): Promise<OutboxMessage[]> {
   try {
-    return readdirSync(outboxDir()).filter((f) => f.endsWith(".json")).sort().reverse().slice(0, limit).flatMap((f) => {
-      try { return [{ id: f.slice(0, -5), ...JSON.parse(readFileSync(path.join(outboxDir(), f), "utf8")) } as OutboxMessage]; }
-      catch { return []; }
-    });
+    const keys = (await listBlobs("outbox")).map((b) => b.key).filter((k) => k.endsWith(".json")).sort().reverse().slice(0, limit);
+    return (await Promise.all(keys.map(async (k) => {
+      try { return { id: k.slice("outbox/".length, -5), ...JSON.parse(Buffer.from(await getBlob(k)).toString("utf8")) } as OutboxMessage; } catch { return null; }
+    }))).filter((m): m is OutboxMessage => m !== null);
   } catch { return []; }
 }
+
+export const deleteOutboxMessage = (id: string) => delBlob(`outbox/${id}.json`);

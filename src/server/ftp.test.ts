@@ -14,19 +14,19 @@ beforeEach(() => { vi.resetAllMocks(); dir = mkdtempSync(path.join(tmpdir(), "or
 afterEach(() => { vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true }); });
 
 describe("FTP settings", () => {
-  it("saves privately, never exposes the password, and starts empty", () => {
+  it("saves privately, never exposes the password, and starts empty", async () => {
     expect(readFtpSettings()).toBeNull();
-    saveFtpSettings({ host: "ftp.lan", port: 21, user: "me", pass: "s3cret", folder: "/exports", secure: "explicit" });
+    await saveFtpSettings({ host: "ftp.lan", port: 21, user: "me", pass: "s3cret", folder: "/exports", secure: "explicit" });
     expect(statSync(path.join(dir, ".ftp-settings.json")).mode & 0o777).toBe(0o600);
     expect(JSON.stringify(publicFtpSettings())).not.toContain("s3cret");
     expect(publicFtpSettings()).toMatchObject({ host: "ftp.lan", port: 21, user: "me", folder: "/exports", secure: "explicit", hasPassword: true });
   });
 
-  it("rejects odd hosts, bad ports and folders that climb out", () => {
+  it("rejects odd hosts, bad ports and folders that climb out", async () => {
     const ok = { host: "ftp.lan", port: 21, folder: "/", secure: "no" as const };
-    expect(() => saveFtpSettings({ ...ok, host: "bad host;rm" })).toThrow();
-    expect(() => saveFtpSettings({ ...ok, port: 70000 })).toThrow();
-    expect(() => saveFtpSettings({ ...ok, folder: "/../etc" })).toThrow();
+    await expect(saveFtpSettings({ ...ok, host: "bad host;rm" })).rejects.toThrow();
+    await expect(saveFtpSettings({ ...ok, port: 70000 })).rejects.toThrow();
+    await expect(saveFtpSettings({ ...ok, folder: "/../etc" })).rejects.toThrow();
   });
 });
 

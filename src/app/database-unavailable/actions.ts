@@ -4,6 +4,7 @@
 import { redirect } from "next/navigation";
 import { forgetOfficeDatabase, saveOfficeDatabase } from "@/server/database-config";
 import { isLocalSetup, OfficeDatabaseError, parseLocalDatabase, verifyExistingOfficeDatabase } from "@/server/office-bootstrap";
+import { staffEntry } from "@/lib/site-hosts";
 
 export type ReconnectState = { error?: string };
 
@@ -19,7 +20,7 @@ export async function reconnectOfficeDatabase(_prev: ReconnectState, formData: F
   }
   forgetOfficeDatabase();
   saveOfficeDatabase(url);
-  redirect("/");
+  redirect(staffEntry());
 }
 
 export async function forgetSavedDatabase(): Promise<void> {

@@ -1,7 +1,7 @@
 // Provider interface (Plan 8.3, AI-03). A provider turns one prepared call into text.
 // It never parses or validates: client.ts does that for every provider the same way.
 
-export type TaskName = "draft-criteria" | "compile-agent" | "evaluate";
+export type TaskName = "draft-criteria" | "compile-agent" | "evaluate" | "interview-turn" | "interview-assess";
 
 export type ProviderCall = {
   task: TaskName;

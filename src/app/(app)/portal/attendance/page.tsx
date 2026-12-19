@@ -12,13 +12,14 @@ import { db } from "@/server/db";
 import { getMonth, getMyToday } from "@/server/hr/attendance";
 import { getPolicy } from "@/server/hr/policy";
 import { getT } from "@/server/i18n";
+import { staffEntry } from "@/lib/site-hosts";
 
 export const instant = false;
 
 export default async function PersonalAttendancePage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   await connection();
   const user = await getSignedInUser();
-  if (!user) redirect("/");
+  if (!user) redirect(staffEntry());
   keepAdminsOutOfPortal(user.role);
   const [t, { month }, employee] = await Promise.all([
     getT(),

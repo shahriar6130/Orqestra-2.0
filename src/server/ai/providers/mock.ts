@@ -1,6 +1,6 @@
 // Deterministic, keyword-driven mock provider (Plan 8.12, AI-07). Needs no env and no network,
 // so tests, CI and the offline demo behave the same every time.
-import type { CompileOut, DraftCriteriaOut, EvaluateIn, EvaluateOut } from "../schemas";
+import type { CompileOut, DraftCriteriaOut, EvaluateIn, EvaluateOut, InterviewAssessIn, InterviewAssessOut, InterviewTurnIn, InterviewTurnOut } from "../schemas";
 import { ABSENCE_SPEC, HANDOVER_SPEC, LATE_SPEC, LEAVE_CHASER_SPEC, MISSED_CHECKOUT_SPEC, OVERDUE_EXIT_TASK_SPEC, STALE_APPLICATION_SPEC, UPCOMING_LEAVE_SPEC } from "./fixtures";
 import type { Provider } from "./types";
 
@@ -128,6 +128,35 @@ export function mockDraftCriteria(jobTitle: string, description = "", existing: 
   return { criteria };
 }
 
+const STOP = new Set(["with", "have", "that", "this", "from", "your", "work", "able", "experience", "knowledge", "skills", "ability", "years", "strong", "good", "hands", "doing", "role"]);
+const keywords = (label: string) => label.toLowerCase().split(/[^a-z0-9+#.]+/).filter((w) => w.length >= 4 && !STOP.has(w));
+
+/** Offline interviewer: an opening question, then one criterion at a time that earlier answers did not cover. */
+export function mockInterviewTurn(input: InterviewTurnIn): InterviewTurnOut {
+  if (input.asked === 0) return { question: `Thanks for joining. Tell me a little about your background and what draws you to the ${input.jobTitle.slice(0, 60)} role.` };
+  const said = input.transcript.filter((t) => t.role === "CANDIDATE").map((t) => t.text.toLowerCase()).join(" ");
+  const asked = input.transcript.filter((t) => t.role === "AI").map((t) => t.text.toLowerCase());
+  const ordered = [...input.criteria].sort((a, b) => Number(b.must) - Number(a.must)).filter((c) => !asked.some((q) => q.includes(c.label.toLowerCase().replace(/[.\s]+$/, ""))));
+  const next = ordered.find((c) => !keywords(c.label).some((k) => said.includes(k))) ?? ordered[0]; // never ask the same thing twice
+  return { question: next ? `Can you describe a specific time you showed this in practice: ${next.label.replace(/[.\s]+$/, "")}? What did you do, and what was the result?` : "Tell me about a piece of work you are proud of and what your part in it was." };
+}
+
+export function mockInterviewAssess(input: InterviewAssessIn): InterviewAssessOut {
+  const answers = input.transcript.filter((t) => t.role === "CANDIDATE").map((t) => t.text);
+  const sentences = answers.flatMap((a) => a.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean));
+  const criteria = input.criteria.map((c) => {
+    const ks = keywords(c.label);
+    const hit = ks.length ? sentences.find((s) => ks.some((k) => s.toLowerCase().includes(k))) : undefined;
+    return { id: c.id, evidenced: Boolean(hit), quote: hit ? hit.split(/\s+/).slice(0, 40).join(" ") : null };
+  });
+  const covered = criteria.filter((c) => c.evidenced).length;
+  return {
+    summary: `The candidate answered ${answers.length} question${answers.length === 1 ? "" : "s"} for the ${input.jobTitle.slice(0, 60)} role. Their answers gave evidence for ${covered} of ${criteria.length} criteria. This is a reading aid for a person, not a decision.`,
+    criteria,
+    followUps: input.criteria.filter((c, i) => !criteria[i].evidenced).slice(0, 4).map((c) => `Ask for a concrete example of: ${c.label}`),
+  };
+}
+
 export const mockProvider: Provider = async (call) => {
   const input = JSON.parse(call.user) as Record<string, unknown>;
   let out: unknown;
@@ -137,6 +166,12 @@ export const mockProvider: Provider = async (call) => {
       break;
     case "evaluate":
       out = mockEvaluate(input as unknown as EvaluateIn);
+      break;
+    case "interview-turn":
+      out = mockInterviewTurn(input as unknown as InterviewTurnIn);
+      break;
+    case "interview-assess":
+      out = mockInterviewAssess(input as unknown as InterviewAssessIn);
       break;
     case "draft-criteria":
       out = mockDraftCriteria(String(input.jobTitle ?? ""), String(input.description ?? ""), Array.isArray(input.existing) ? input.existing.map(String) : []);

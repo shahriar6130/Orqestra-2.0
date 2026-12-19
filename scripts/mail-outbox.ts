@@ -2,7 +2,7 @@
 // Use it when no mail server is set up: sign-in and password-reset links end up here.
 import { listOutbox } from "../src/server/mail-settings";
 
-const messages = listOutbox(Number(process.argv[2]) || 10);
+const messages = await listOutbox(Number(process.argv[2]) || 10);
 if (!messages.length) console.log("The local outbox is empty.");
 for (const m of messages) {
   console.log(`\n── ${m.at}  to ${m.to}\n   ${m.subject}\n`);

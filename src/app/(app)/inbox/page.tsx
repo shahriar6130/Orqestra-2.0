@@ -56,7 +56,7 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
   const reading = Boolean(view);
 
   return (
-    <div className="flex h-[calc(100dvh-9rem)] min-h-[460px] overflow-hidden border border-line bg-surface/70 md:h-[calc(100dvh-7rem)]">
+    <div data-fullbleed className="flex h-full min-h-[460px] overflow-hidden pt-8 md:pt-7">
       <AutoRefresh />
       <aside aria-label="Mail folders" className="hidden w-[208px] shrink-0 flex-col border-r border-line md:flex">
         <div className="p-4">

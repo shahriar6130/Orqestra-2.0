@@ -4,6 +4,8 @@
 import { db } from "@/server/db";
 import { aiEnvironment, SetupConnectionsSchema } from "@/lib/setup-connections";
 import { ZodError } from "zod";
+import { aiSettingsEnv } from "@/server/ai-settings";
+import { primeSettings } from "@/server/blobstore";
 import { DEFAULT_DAILY_CAP, DEFAULT_TIMEZONE, dbStore, hashInput, startOfLocalDay, type AiStore } from "./log";
 import { PROMPTS } from "./prompts";
 import { providerFor, providerName } from "./providers";
@@ -70,6 +72,8 @@ const MODEL_VAR: Record<TaskName, string> = {
   "compile-agent": "AI_MODEL_COMPILE",
   evaluate: "AI_MODEL_EVALUATE",
   "draft-criteria": "AI_MODEL_CRITERIA",
+  "interview-turn": "AI_MODEL_EVALUATE",
+  "interview-assess": "AI_MODEL_EVALUATE",
 };
 
 /** Model per task from the environment (AI-01). Only the mock may run without one. */
@@ -138,6 +142,9 @@ export async function isOverDailyCap(store: AiStore = dbStore, now: () => number
 
 /** The environment AI calls use: the server settings, overridden by the AI service chosen at setup. */
 async function effectiveEnv(env: Env = process.env): Promise<Env> {
+  await primeSettings();
+  const fromSettings = aiSettingsEnv(env); // a Super Admin's saved AI connection wins
+  if (fromSettings) return fromSettings;
   const saved = await db.organisation.findFirst({ select: { aiConnection: true } });
   const config = SetupConnectionsSchema.safeParse(saved?.aiConnection);
   return config.success ? aiEnvironment(config.data, env) : env;

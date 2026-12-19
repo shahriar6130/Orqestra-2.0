@@ -19,7 +19,7 @@ export function RecipientPicker({ name, label, people, initial = [] }: { name: "
   return (
     <div className="relative">
       <div className="flex items-start gap-3">
-        <span className="w-10 shrink-0 pt-2.5 text-[14px] text-muted">{label}</span>
+        <span className="w-14 shrink-0 pt-2.5 text-[14px] text-muted">{label}</span>
         <div className="min-w-0 flex-1 border-b border-line focus-within:border-brand" onClick={() => input.current?.focus()}>
           <div className="flex flex-wrap items-center gap-1.5 py-1.5">
             {chosen.map((id) => (
@@ -43,7 +43,7 @@ export function RecipientPicker({ name, label, people, initial = [] }: { name: "
         </div>
       </div>
       {open && matches.length > 0 ? (
-        <ul id={list} role="listbox" className="absolute left-[52px] right-0 z-20 mt-1 max-h-60 overflow-auto border border-line bg-surface shadow-float">
+        <ul id={list} role="listbox" className="absolute left-[68px] right-0 z-20 mt-1 max-h-60 overflow-auto border border-line bg-surface shadow-float">
           {matches.map((p) => (
             <li key={p.id} role="option" aria-selected={false}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => add(p.id)} className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-[14px] hover:bg-tint">

@@ -1,12 +1,10 @@
 // The company's FTP server: where Orqestra can drop exports (for example the employee list).
 // Settings live in the storage folder (mode 0600) because they hold a password, which is never
 // sent back to the browser.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import { z } from "zod";
+import { readSetting, writeSetting } from "@/server/blobstore";
 
-const storageRoot = () => process.env.STORAGE_DIR ?? path.join(/* turbopackIgnore: true */ process.cwd(), "storage");
-const settingsFile = () => path.join(/* turbopackIgnore: true */ storageRoot(), ".ftp-settings.json");
+const NAME = ".ftp-settings.json";
 
 const HOST = /^[a-zA-Z0-9]([a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?$/;
 // A folder on the server: letters, digits and a few separators; no "..", no control characters.
@@ -24,17 +22,13 @@ export type FtpSettings = z.infer<typeof FtpSettingsSchema>;
 
 export function readFtpSettings(): FtpSettings | null {
   try {
-    const parsed = FtpSettingsSchema.safeParse(JSON.parse(readFileSync(settingsFile(), "utf8")));
+    const parsed = FtpSettingsSchema.safeParse(JSON.parse(readSetting(NAME) ?? "null"));
     return parsed.success ? parsed.data : null;
   } catch { return null; }
 }
 
-export function saveFtpSettings(next: FtpSettings): void {
-  const value = FtpSettingsSchema.parse(next);
-  const file = settingsFile();
-  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-  writeFileSync(`${file}.pending`, JSON.stringify(value), { mode: 0o600 });
-  renameSync(`${file}.pending`, file);
+export async function saveFtpSettings(next: FtpSettings): Promise<void> {
+  await writeSetting(NAME, JSON.stringify(FtpSettingsSchema.parse(next)));
 }
 
 /** The settings with the password removed: safe to send to the browser. */

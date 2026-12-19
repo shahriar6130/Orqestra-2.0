@@ -25,7 +25,7 @@ export default async function ComposePage({ searchParams }: { searchParams: Prom
     };
   }
   return (
-    <div className="flex h-[calc(100dvh-7rem)] min-h-[480px] flex-col overflow-hidden border border-line bg-surface/70">
+    <div data-fullbleed className="flex h-full min-h-[480px] flex-col overflow-hidden pt-7">
       <header className="border-b border-line px-6 py-4"><h1 className="text-[26px]">{original ? "Reply" : "New mail"}</h1></header>
       <ComposeForm people={people} replyToId={original ? original.selected.id : null} initial={initial} />
     </div>

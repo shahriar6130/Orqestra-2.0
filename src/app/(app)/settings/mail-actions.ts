@@ -1,4 +1,5 @@
 "use server";
+import { demoLock } from "@/lib/demo-site";
 // Issues #54 and #32: Super Admin sets up the mail server from Settings. Saving needs the
 // person's password again; the SMTP password is stored server-side and never sent back.
 import { revalidatePath } from "next/cache";
@@ -13,6 +14,7 @@ import { getSignedInUser } from "@/server/current-user";
 export type MailFormState = { error?: string; ok?: string };
 
 export async function saveMailAction(_prev: MailFormState, form: FormData): Promise<MailFormState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try {
     const actor = await requireRole(...rolesFor("data.manage"));
     const check = await confirmPassword(form.get("password"));
@@ -21,12 +23,12 @@ export async function saveMailAction(_prev: MailFormState, form: FormData): Prom
     const mode = form.get("mode") === "smtp" ? "smtp" : "outbox";
     const from = String(form.get("from") ?? "").trim() || undefined;
     if (mode === "outbox") {
-      saveMailSettings({ mode, from });
+      await saveMailSettings({ mode, from });
     } else {
       const port = Number(form.get("port"));
       const typedPass = String(form.get("smtpPassword") ?? "");
       const user = String(form.get("smtpUser") ?? "").trim() || undefined;
-      saveMailSettings({
+      await saveMailSettings({
         mode, from,
         smtp: { host: String(form.get("host") ?? ""), port, secure: form.get("secure") === "on", user, pass: user ? (typedPass || old.smtp?.pass) : undefined },
       });
@@ -42,12 +44,14 @@ export async function saveMailAction(_prev: MailFormState, form: FormData): Prom
 }
 
 export async function testMailAction(): Promise<MailFormState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try { await requireRole(...rolesFor("data.manage")); } catch { return { error: "Only a Super Admin can test mail." }; }
   const r = await checkMailServer();
   return r.ok ? { ok: r.detail } : { error: r.detail };
 }
 
 export async function sendTestMailAction(): Promise<MailFormState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try { await requireRole(...rolesFor("data.manage")); } catch { return { error: "Only a Super Admin can test mail." }; }
   const user = await getSignedInUser();
   if (!user) return { error: "Sign in again to continue." };

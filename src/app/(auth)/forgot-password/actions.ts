@@ -6,6 +6,7 @@ import { createLoginToken, LoginTokenUnavailable, TOKEN_HOURS } from "@/server/a
 import { dbForWorkspace } from "@/server/db";
 import { emit } from "@/server/events";
 import { sendMail } from "@/server/mail";
+import { primeSettings } from "@/server/blobstore";
 import { activeTransport } from "@/server/mail-settings";
 import { isSetupComplete } from "@/server/org/setup";
 import { recordLogbookEvent } from "@/server/platform/logbook";
@@ -18,6 +19,7 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
   if (!(await isSetupComplete())) redirect("/setup");
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) return { error: "Enter the email you sign in with." };
+  await primeSettings();
   const outbox = activeTransport().kind !== "smtp";
   if (!heavyActionThrottle.hit(ipKey(await actionIp())).allowed || !heavyActionThrottle.hit(emailKey(email)).allowed) {
     return { error: "Too many requests. Wait a few minutes and try again." };

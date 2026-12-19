@@ -9,7 +9,7 @@ import { demoDatabaseUrl, getWorkspace, type Workspace } from "@/server/workspac
 const globalForDb = globalThis as unknown as { __orqDbs?: Partial<Record<Workspace, { url: string; client: PrismaClient }>> };
 
 export function createClient(url: string): PrismaClient {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+  return new PrismaClient({ adapter: new PrismaPg({ connectionString: url, ...(process.env.VERCEL ? { max: 3 } : {}) }) /* serverless: many small instances share the database */ });
 }
 
 export function dbForWorkspace(ws: Workspace): PrismaClient {

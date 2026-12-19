@@ -14,6 +14,7 @@ import { leaveBalances, listLeaveTypes, listMyLeave } from "@/server/hr/leave";
 import { hasFeedLink } from "@/server/ics-feed";
 import { getLocale, getT } from "@/server/i18n";
 import type { Locale } from "@/lib/i18n";
+import { staffEntry } from "@/lib/site-hosts";
 
 export const instant = false;
 
@@ -27,7 +28,7 @@ export default async function LeavePage() {
   const t = await getT();
   const locale = await getLocale();
   const user = await getSignedInUser();
-  if (!user) redirect("/");
+  if (!user) redirect(staffEntry());
   keepAdminsOutOfPortal(user.role);
   const hasRecord = Boolean(await db.employee.findUnique({ where: { userId: user.id }, select: { id: true } }));
   if (!hasRecord) {

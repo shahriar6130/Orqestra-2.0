@@ -57,6 +57,31 @@ export const CompileOut = z.object({
   unsupported: z.array(z.string()).max(6),
 });
 
+// ---- written AI interview (the /jobs portal) ----
+// Candidate text is untrusted data. There is no score, rank or recommendation field on purpose (AI-24).
+const Turn = z.object({ role: z.enum(["AI", "CANDIDATE"]), text: z.string().max(4500) });
+
+export const InterviewTurnIn = z.object({
+  jobTitle: z.string().max(200),
+  description: z.string().max(3000),
+  criteria: z.array(CriterionIn).max(20),
+  transcript: z.array(Turn).max(40),
+  asked: z.number().int().min(0).max(20),
+  total: z.number().int().min(1).max(20),
+});
+export const InterviewTurnOut = z.object({ question: z.string().min(5).max(400) });
+
+export const InterviewAssessIn = z.object({
+  jobTitle: z.string().max(200),
+  criteria: z.array(CriterionIn).max(20),
+  transcript: z.array(Turn).max(40),
+});
+export const InterviewAssessOut = z.object({
+  summary: z.string().max(1200),
+  criteria: z.array(z.object({ id: z.string(), evidenced: z.boolean(), quote: z.string().max(400).nullable() })),
+  followUps: z.array(z.string().max(300)).max(5),
+});
+
 export type CriterionInput = z.infer<typeof CriterionIn>;
 export type EvaluateIn = z.infer<typeof EvaluateIn>;
 export type EvaluateOut = z.infer<typeof EvaluateOut>;
@@ -64,15 +89,23 @@ export type DraftCriteriaIn = z.infer<typeof DraftCriteriaIn>;
 export type DraftCriteriaOut = z.infer<typeof DraftCriteriaOut>;
 export type CompileIn = z.infer<typeof CompileIn>;
 export type CompileOut = z.infer<typeof CompileOut>;
+export type InterviewTurnIn = z.infer<typeof InterviewTurnIn>;
+export type InterviewTurnOut = z.infer<typeof InterviewTurnOut>;
+export type InterviewAssessIn = z.infer<typeof InterviewAssessIn>;
+export type InterviewAssessOut = z.infer<typeof InterviewAssessOut>;
 
 export const IN_SCHEMAS = {
   evaluate: EvaluateIn,
   "draft-criteria": DraftCriteriaIn,
   "compile-agent": CompileIn,
+  "interview-turn": InterviewTurnIn,
+  "interview-assess": InterviewAssessIn,
 } as const;
 
 export const OUT_SCHEMAS = {
   evaluate: EvaluateOut,
   "draft-criteria": DraftCriteriaOut,
   "compile-agent": CompileOut,
+  "interview-turn": InterviewTurnOut,
+  "interview-assess": InterviewAssessOut,
 } as const;

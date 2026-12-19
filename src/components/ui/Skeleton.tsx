@@ -38,7 +38,7 @@ export function ListBones({ rows = 6 }: { rows?: number }) {
 
 export function MailSkeleton() {
   return (
-    <div role="status" aria-busy="true" aria-label="Loading mail" className="flex h-[calc(100dvh-9rem)] min-h-[460px] overflow-hidden border border-line bg-surface/60 md:h-[calc(100dvh-7rem)]">
+    <div role="status" aria-busy="true" aria-label="Loading mail" data-fullbleed className="flex h-full min-h-[460px] overflow-hidden pt-8 md:pt-7">
       <div className="hidden w-[208px] shrink-0 space-y-3 border-r border-line p-4 md:block">
         <Bone className="h-11 w-full" />
         {[0, 1, 2, 3].map((i) => <Bone key={i} className="h-9 w-full" />)}

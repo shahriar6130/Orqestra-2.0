@@ -104,9 +104,9 @@ export function toPublicResult(result: IntakeResult, lang: Locale): PublicResult
 }
 
 export async function publicIntakeWith(
-  deps: IntakeDeps, input: IntakeInput, lang: Locale, onCreated?: (applicationId: string) => Promise<unknown>,
+  deps: IntakeDeps, input: IntakeInput, lang: Locale, onCreated?: (applicationId: string) => Promise<unknown>, source: string = PUBLIC_SOURCE,
 ): Promise<PublicResult> {
-  const fields = { ...input.fields, source: PUBLIC_SOURCE };
+  const fields = { ...input.fields, source };
   const result = await processIntake({ ...deps, store: openJobsOnly(deps.store) }, { ...input, fields });
   if (result.ok && !result.duplicate && onCreated) await onCreated(result.applicationId).catch(() => {});
   return toPublicResult(result, lang);
@@ -131,4 +131,19 @@ export async function submitPublicApplication(input: IntakeInput, lang: Locale):
   };
   // The candidate gets a "received" email with their portal link (FR-M16-01).
   return publicIntakeWith(deps, input, lang, async (id) => (await import("./mail")).sendStageEmail(id, "APPLIED"));
+}
+
+export const JOBS_SOURCE = "jobs portal";
+
+/** A signed-in /jobs candidate applies. Name and email come from the account, never from the form. */
+export async function submitJobsApplication(input: IntakeInput, lang: Locale): Promise<PublicResult> {
+  const deps: IntakeDeps = {
+    store: prismaIntakeStore(),
+    limiter: publicLimiter(),
+    saveFile: saveResume,
+    removeFile: removeResume,
+    extract: extractText,
+    emit: (verb, type, id, meta) => emit(null, verb, type, id, { ...meta, source: JOBS_SOURCE }),
+  };
+  return publicIntakeWith(deps, input, lang, async (id) => (await import("./mail")).sendStageEmail(id, "APPLIED"), JOBS_SOURCE);
 }

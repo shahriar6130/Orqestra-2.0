@@ -9,6 +9,7 @@ import { can } from "@/lib/roles";
 import { STATE_LABEL } from "@/lib/work-tasks";
 import { getSignedInUser } from "@/server/current-user";
 import { listAllTasks } from "@/server/work-tasks";
+import { staffEntry } from "@/lib/site-hosts";
 
 export const instant = false;
 
@@ -16,7 +17,7 @@ export const instant = false;
 export default async function TaskMonitorPage({ searchParams }: { searchParams: Promise<{ state?: string; person?: string }> }) {
   await connection();
   const me = await getSignedInUser();
-  if (!me) redirect("/");
+  if (!me) redirect(staffEntry());
   if (!can("tasks.monitor", me.role)) redirect("/portal/tasks");
   const sp = await searchParams;
   const { tasks, stats, people } = await listAllTasks({ state: sp.state, person: sp.person });

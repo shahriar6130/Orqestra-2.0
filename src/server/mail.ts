@@ -3,6 +3,7 @@
 // emailed. Messages that carry sign-in links can also be kept in a local outbox (issues #54, #32),
 // so a computer or LAN without a mail server can still pass them on.
 import nodemailer from "nodemailer";
+import { primeSettings } from "@/server/blobstore";
 import { activeTransport, fromAddress, NO_MAIL_SERVER, writeOutbox } from "./mail-settings";
 
 export type MailResult = { sent: boolean; reason?: string; stored?: boolean };
@@ -14,9 +15,10 @@ const transporter = () => {
 };
 
 export async function sendMail(to: string, subject: string, text: string, opts: { outbox?: boolean } = {}): Promise<MailResult> {
+  await primeSettings();
   const transport = transporter();
   if (!transport) {
-    const stored = opts.outbox ? Boolean(writeOutboxSafely(to, subject, text)) : false;
+    const stored = opts.outbox ? Boolean(await writeOutboxSafely(to, subject, text)) : false;
     return { sent: false, reason: NO_MAIL_SERVER, ...(stored ? { stored } : {}) };
   }
   try {
@@ -27,15 +29,16 @@ export async function sendMail(to: string, subject: string, text: string, opts: 
   }
 }
 
-function writeOutboxSafely(to: string, subject: string, text: string): string | null {
-  try { return writeOutbox(to, subject, text); } catch { return null; }
+async function writeOutboxSafely(to: string, subject: string, text: string): Promise<string | null> {
+  try { return await writeOutbox(to, subject, text); } catch { return null; }
 }
 
 /** Checks the active transport: an SMTP login, or that the local outbox can be written. */
 export async function checkMailServer(): Promise<{ ok: boolean; detail: string }> {
+  await primeSettings();
   const transport = transporter();
   if (!transport) {
-    try { writeOutbox("check@orqestra.local", "Outbox check", "The local outbox is writable."); return { ok: true, detail: "Local outbox is working. Messages are saved on this computer, not emailed." }; }
+    try { await writeOutbox("check@orqestra.local", "Outbox check", "The local outbox is writable."); return { ok: true, detail: "Local outbox is working. Messages are saved on this computer, not emailed." }; }
     catch { return { ok: false, detail: "The local outbox could not be written. Check the storage folder permissions." }; }
   }
   try { await transport.verify(); return { ok: true, detail: "Connected to the mail server and it accepted the login." }; }

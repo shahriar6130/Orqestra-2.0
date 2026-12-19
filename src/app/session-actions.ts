@@ -16,7 +16,9 @@ import { recordLogbookEvent } from "@/server/platform/logbook";
 import { isSetupComplete } from "@/server/org/setup";
 import { endSession, startSession } from "@/server/session";
 import { emailKey, ipKey, requestIp, signInThrottle } from "@/server/throttle";
+import { demoSite } from "@/lib/demo-site";
 import { demoDatabaseUrl, demoEnabled, setWorkspace } from "@/server/workspace";
+import { setupPath, staffEntry } from "@/lib/site-hosts";
 
 export type SignInState = { error?: string; email?: string };
 
@@ -66,7 +68,8 @@ const DEMO_ACCOUNTS: Record<RoleName, string> = {
 
 /** Opens the demo company as the chosen role (the owner by default). The demo has its own database and its own data. */
 export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
-  if (!demoEnabled()) redirect("/");
+  if (demoSite()) return enterDemoSite(role);
+  if (!demoEnabled()) redirect(staffEntry());
   const email = typeof role === "string" && Object.hasOwn(DEMO_ACCOUNTS, role) ? DEMO_ACCOUNTS[role as RoleName] : DEMO_OWNER_EMAIL;
   let home = "/dashboard";
   let ok = false;
@@ -93,21 +96,37 @@ export async function enterDemo(role: unknown = "SUPER_ADMIN"): Promise<void> {
   }
   if (!ok) {
     setWorkspace("real");
-    redirect("/?demo=unavailable");
+    redirect(`${staffEntry()}?demo=unavailable`);
   }
   redirect(home);
+}
+
+/** The public demo site: the whole deployment is the sample company, so this is a plain sign-in as a seeded person. */
+async function enterDemoSite(role: unknown): Promise<void> {
+  const wanted: RoleName = typeof role === "string" && Object.hasOwn(DEMO_ACCOUNTS, role) ? (role as RoleName) : "SUPER_ADMIN";
+  let home: string | null = null;
+  try {
+    // Visitors can edit sample data, so put the three demo accounts back as they should be on every entry.
+    const person = await dbForWorkspace("real").user.update({
+      where: { email: DEMO_ACCOUNTS[wanted] }, data: { active: true, onboardingPending: false, role: wanted },
+      select: { id: true, role: true, locale: true, authVersion: true },
+    });
+    await startSession({ id: person.id, role: person.role as RoleName, locale: person.locale, authVersion: person.authVersion });
+    home = homeForRole(person.role as RoleName);
+  } catch { /* the demo data is not there yet */ }
+  redirect(home ?? `${staffEntry()}?demo=unavailable`);
 }
 
 /** Signs out. Leaving the demo also returns the app to the real company. */
 export async function signOut(): Promise<void> {
   await endSession();
   setWorkspace("real");
-  redirect((await isSetupComplete()) ? "/" : "/setup");
+  redirect((await isSetupComplete()) ? staffEntry() : setupPath());
 }
 
 /** "Not your company?" Signs out and returns to setup. Only on a local installation. */
 export async function leaveCompany(): Promise<void> {
-  if (!(await isLocalSetup())) redirect("/");
+  if (!(await isLocalSetup())) redirect(staffEntry());
   await endSession().catch(() => {});
   setWorkspace("real");
   forgetOfficeDatabase();

@@ -2,14 +2,14 @@
 // <STORAGE_DIR>/employee-photos/<workspace>/<employeeId>.<ext> (no database column; the file is the record).
 // Only HR Admins and the Super Admin can add or remove a photo; any signed-in person can see it.
 // The browser shrinks the picture first (compressImage); the server still checks size and type.
-import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { rolesFor } from "@/lib/roles";
 import { MIME_FOR, sniffLogo } from "@/lib/setup-schema";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
-import { readStored, storageRoot } from "@/server/storage";
+import { delBlob, listBlobs, putBlob } from "@/server/blobstore";
+import { readStored } from "@/server/storage";
 import { getWorkspace } from "@/server/workspace";
 
 export const PHOTO_MAX_BYTES = 512 * 1024;
@@ -18,12 +18,10 @@ const ID = /^[a-z0-9]{10,40}$/i;
 
 export class PhotoError extends Error {}
 
-function folder(): string {
-  return path.join(/* turbopackIgnore: true */ storageRoot(), "employee-photos", getWorkspace());
-}
+const folderKey = () => `employee-photos/${getWorkspace()}`;
 
 async function removeFiles(employeeId: string): Promise<void> {
-  for (const ext of EXTS) await rm(path.join(/* turbopackIgnore: true */ folder(), `${employeeId}.${ext}`), { force: true });
+  for (const ext of EXTS) await delBlob(`${folderKey()}/${employeeId}.${ext}`);
 }
 
 async function requireEmployee(employeeId: string): Promise<void> {
@@ -39,9 +37,8 @@ export async function saveEmployeePhoto(employeeId: string, bytes: Uint8Array): 
   if (bytes.length > PHOTO_MAX_BYTES) throw new PhotoError("That picture is too large. Use one under 512 KB.");
   const kind = sniffLogo(bytes);
   if (!kind) throw new PhotoError("Use a PNG, JPEG or WebP picture.");
-  await mkdir(folder(), { recursive: true });
   await removeFiles(employeeId);
-  await writeFile(path.join(/* turbopackIgnore: true */ folder(), `${employeeId}.${kind}`), bytes);
+  await putBlob(`${folderKey()}/${employeeId}.${kind}`, bytes);
   await emit(actor.id, "employee.updated", "Employee", employeeId, { fields: ["photo"] });
 }
 
@@ -55,14 +52,10 @@ export async function removeEmployeePhoto(employeeId: string): Promise<void> {
 /** Photo URLs (with a version so a new photo shows at once) for the employees that have one. */
 export async function employeePhotoUrls(): Promise<Map<string, string>> {
   const urls = new Map<string, string>();
-  let names: string[] = [];
-  try { names = await readdir(folder()); } catch { return urls; }
-  await Promise.all(names.map(async (name) => {
-    const [id, ext] = name.split(".");
-    if (!ID.test(id) || !EXTS.includes(ext as (typeof EXTS)[number])) return;
-    const s = await stat(path.join(/* turbopackIgnore: true */ folder(), name)).catch(() => null);
-    if (s) urls.set(id, `/api/employees/${id}/photo?v=${Math.floor(s.mtimeMs)}`);
-  }));
+  for (const { key, mtimeMs } of await listBlobs(folderKey())) {
+    const [id, ext] = key.slice(folderKey().length + 1).split(".");
+    if (ID.test(id) && EXTS.includes(ext as (typeof EXTS)[number])) urls.set(id, `/api/employees/${id}/photo?v=${Math.floor(mtimeMs)}`);
+  }
   return urls;
 }
 

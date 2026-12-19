@@ -1,4 +1,5 @@
 "use server";
+import { demoLock } from "@/lib/demo-site";
 // Super Admin sets up the FTP server from Settings. Saving needs the person's password again;
 // the FTP password is stored server-side and never sent back.
 import { revalidatePath } from "next/cache";
@@ -13,6 +14,7 @@ import { exportEmployeesCsv } from "@/server/hr/transfer";
 export type FtpFormState = { error?: string; ok?: string };
 
 export async function saveFtpAction(_prev: FtpFormState, form: FormData): Promise<FtpFormState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try {
     const actor = await requireRole(...rolesFor("data.manage"));
     const check = await confirmPassword(form.get("password"));
@@ -21,7 +23,7 @@ export async function saveFtpAction(_prev: FtpFormState, form: FormData): Promis
     const user = String(form.get("user") ?? "").trim() || undefined;
     const typed = String(form.get("ftpPassword") ?? "");
     const secure = ["explicit", "implicit"].includes(String(form.get("secure"))) ? (String(form.get("secure")) as "explicit" | "implicit") : "no";
-    saveFtpSettings({
+    await saveFtpSettings({
       host: String(form.get("host") ?? ""), port: Number(form.get("port")), user,
       pass: user ? (typed || old?.pass) : undefined, folder: String(form.get("folder") ?? "/") || "/", secure,
     });
@@ -36,12 +38,14 @@ export async function saveFtpAction(_prev: FtpFormState, form: FormData): Promis
 }
 
 export async function testFtpAction(): Promise<FtpFormState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try { await requireRole(...rolesFor("data.manage")); } catch { return { error: "Only a Super Admin can test FTP." }; }
   const r = await checkFtpServer();
   return r.ok ? { ok: r.detail } : { error: r.detail };
 }
 
 export async function uploadEmployeesAction(): Promise<FtpFormState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try { await requireRole(...rolesFor("data.manage")); } catch { return { error: "Only a Super Admin can upload exports." }; }
   const { csv } = await exportEmployeesCsv();
   const r = await uploadToFtp(`orqestra-employees-${new Date().toISOString().slice(0, 10)}.csv`, `\uFEFF${csv}`);

@@ -7,6 +7,7 @@ import { CountUp } from "@/components/dashboard/CountUp";
 import { Greeting } from "@/components/dashboard/Greeting";
 import { getSignedInUser } from "@/server/current-user";
 import { getDashboard } from "@/server/dashboard";
+import { staffEntry } from "@/lib/site-hosts";
 
 // Gated on the database, so the route is rendered per request.
 export const instant = false;
@@ -70,7 +71,7 @@ function sentence(a: { verb: string; actor: string; meta: Record<string, unknown
 export default async function DashboardPage() {
   await connection();
   const user = await getSignedInUser();
-  if (!user) redirect("/");
+  if (!user) redirect(staffEntry());
   if (user.role === "EMPLOYEE") redirect("/portal");
   const d = await getDashboard(user.id);
   const first = d.me.name.split(" ")[0];

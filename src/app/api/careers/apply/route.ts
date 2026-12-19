@@ -1,6 +1,7 @@
 import { MAX_UPLOAD_BYTES } from "@/server/hiring/intake";
 import { localeOf, publicError, submitPublicApplication } from "@/server/hiring/careers";
 import { t } from "@/lib/i18n";
+import { isWebsiteActive } from "@/server/org/website";
 
 // Public application form (M13, FR-M13-02). No sign-in. Multipart, so a route handler, not a server action
 // (the server-action body limit is below the 5 MB file limit). Same checks as the admin form.
@@ -16,6 +17,7 @@ function clientIp(req: Request): string {
 export async function POST(req: Request) {
   const urlLang = localeOf(new URL(req.url).searchParams.get("lang"));
   try {
+    if (!(await isWebsiteActive())) return json({ ok: false, error: t("careers.err.closed", urlLang) }, 503);
     const declared = Number(req.headers.get("content-length") ?? 0);
     if (declared > BODY_CEILING) return json({ ok: false, error: t("careers.err.tooBig", urlLang) }, 413);
 

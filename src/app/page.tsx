@@ -1,3 +1,4 @@
+import { setupPath } from "@/lib/site-hosts";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { LogOut } from "lucide-react";
@@ -10,6 +11,7 @@ import { leaveCompany } from "@/app/session-actions";
 import { isLocalSetup } from "@/server/office-bootstrap";
 import { getSignedInUser } from "@/server/current-user";
 import { getOrganisation } from "@/server/org/setup";
+import { demoSite } from "@/lib/demo-site";
 import { demoEnabled } from "@/server/workspace";
 
 export const instant = false;
@@ -22,7 +24,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
   if (user?.workspace === "demo") redirect(homeForRole(user.role));
   const local = await isLocalSetup();
   const org = await getOrganisation("real");
-  if (!org) redirect("/setup");
+  if (!org) redirect(setupPath());
 
   return (
     <main className="relative flex min-h-dvh flex-col bg-surface md:grid md:grid-cols-[minmax(320px,42%)_1fr]">
@@ -44,7 +46,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
               {safeReference ? ` Reference: ${safeReference}` : ""}
             </p>
           ) : null}
-          {!user && demoEnabled() ? <div className="mt-12"><DemoRoleButtons /></div> : null}
+          {!user && (demoEnabled() || demoSite()) ? <div className="mt-12"><DemoRoleButtons /></div> : null}
           {demo === "unavailable" ? (
             <p role="alert" className="mt-6 text-[13px] text-danger">
               The demo company is not set up on this computer. Run <code className="font-mono">npm run demo:setup</code> once, then try again.

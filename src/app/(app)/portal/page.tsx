@@ -14,6 +14,7 @@ import { unreadMailCount } from "@/server/mailbox";
 import { listMyTasks } from "@/server/work-tasks";
 import { TaskRow } from "@/components/tasks/TaskRow";
 import { Megaphone } from "lucide-react";
+import { staffEntry } from "@/lib/site-hosts";
 
 export const instant = false;
 
@@ -26,7 +27,7 @@ const shortcuts = [
 export default async function EmployeePortalPage() {
   await connection();
   const user = await getSignedInUser();
-  if (!user) redirect("/");
+  if (!user) redirect(staffEntry());
   keepAdminsOutOfPortal(user.role);
   const [t, locale, [today, policy], work, news, unreadMessages] = await Promise.all([
     getT(), getLocale(),

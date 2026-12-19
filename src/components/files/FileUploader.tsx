@@ -60,7 +60,7 @@ export function FileUploader({ people }: { people: Person[] }) {
       </div>
       <RecipientPicker name="to" label="To" people={people} />
       <div className="flex items-start gap-3">
-        <label htmlFor="share-note" className="w-10 shrink-0 pt-2 text-[14px] text-muted">Note</label>
+        <label htmlFor="share-note" className="w-14 shrink-0 pt-2 text-[14px] text-muted">Note</label>
         <textarea id="share-note" name="note" rows={2} maxLength={NOTE_MAX} placeholder="Optional: what is this file?" className="min-w-0 flex-1 resize-none border-b border-line bg-transparent py-2 text-[15px] text-ink outline-none placeholder:text-muted/70 focus:border-brand" />
       </div>
       <div className="flex flex-wrap items-center gap-4">

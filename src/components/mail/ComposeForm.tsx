@@ -15,10 +15,10 @@ export function ComposeForm({ people, replyToId, initial }: { people: Person[]; 
       <div className="space-y-1 border-b border-line px-6 py-3">
         <RecipientPicker name="to" label="To" people={people} initial={initial.to} />
         {showCc ? <RecipientPicker name="cc" label="Cc" people={people} initial={initial.cc} /> : (
-          <button type="button" onClick={() => setShowCc(true)} className="ml-[52px] text-[13px] text-brand-strong underline underline-offset-4">Add Cc</button>
+          <button type="button" onClick={() => setShowCc(true)} className="ml-[68px] text-[13px] text-brand-strong underline underline-offset-4">Add Cc</button>
         )}
         <div className="flex items-center gap-3">
-          <label htmlFor="mail-subject" className="w-10 shrink-0 text-[14px] text-muted">Subject</label>
+          <label htmlFor="mail-subject" className="w-14 shrink-0 text-[14px] text-muted">Subject</label>
           <input id="mail-subject" name="subject" defaultValue={initial.subject} maxLength={200} autoComplete="off" className="min-w-0 flex-1 border-b border-line bg-transparent py-2 text-[15px] text-ink outline-none focus:border-brand" />
         </div>
       </div>

@@ -49,6 +49,26 @@ deploy/new-tenant.sh acme 3001 --start     # tenants/acme/.env with fresh secret
 
 Each tenant has its own compose project, database volume and storage volume. `tenants/` is git-ignored because it holds secrets.
 
+## Vercel
+
+`vercel.json` and the `vercel-build` script are ready: the build installs, generates the Prisma client, applies migrations (`DATABASE_URL_UNPOOLED` if set, else `DATABASE_URL`) and builds. Vercel has no writable disk, so set `STORAGE_DRIVER=db`: uploaded files (résumés, logo, photos) and the settings saved in the app (AI, mail, FTP, the mail outbox) are then kept in the database.
+
+Project environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | A hosted PostgreSQL, for example Neon from the Vercel Storage tab (it adds `DATABASE_URL` for you). |
+| `AUTH_SECRET`, `CRON_SECRET` | Long random strings (`openssl rand -hex 32`). |
+| `APP_URL` | The deployment's address, for example `https://orqestra.vercel.app`. |
+| `STORAGE_DRIVER` | `db` |
+| `NEXT_PUBLIC_SITE_MODE` | `paths` (`/` is the public jobs site, `/work` is the office). |
+| `DEMO_SITE` | Set to `1` only for a public product demo (see below). |
+| `SETUP_KEY` | A secret only the Super Admin knows. First-run setup at `/work/setup` asks for it, so a stranger cannot claim a public server. On Vercel setup stays locked until this is set. |
+
+**Public demo (`DEMO_SITE=1`)**: makes the whole deployment the sample company "Brightwave Studio" for showing the product. The build fills an empty database with sample data; the login page offers one-click Super Admin, HR Admin and Employee entrances, and the jobs site offers a ready-made candidate (sign-up shows its confirmation link on the page since there is no inbox). Visitors can change sample data, but anything that reaches other servers (AI, mail, FTP, database, import) is locked, a banner says it is a demo, and a daily cron (`/api/cron/demo-reset`) wipes and reseeds everything. Do not set this on a real company's database: the reset deletes all of it.
+
+Limits on Vercel: request bodies are at most 4.5 MB (large résumés and shared files fail), the daily cron schedule in `vercel.json` is the most the free plan allows, and outgoing FTP/SMTP needs a server reachable from the internet.
+
 ## Without Docker
 
 Use a managed PostgreSQL and any Node 22 host. Set the variables below, then run `npm ci && npx prisma migrate deploy && npm run build && npm start`. Schedule `curl -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/agents` every 5 minutes with the host's scheduler. For data that must stay in Bangladesh, use Docker on a local host.
@@ -77,6 +97,9 @@ An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration
 | `AUTH_SECRET` | yes | none | Signs session cookies. At least 32 random characters. |
 | `CRON_SECRET` | yes | none | Shared secret for scheduled calls to `/api/cron/*`. At least 24 random characters. |
 | `APP_URL` | yes | `http://localhost:3000` in Compose | Public address of the app, used in links and emails. |
+| `WORK_HOST` | no | none | Where staff (Super Admin, Admin, Employee) work, for example `work.company.com` (add `:port` locally). Set it together with `PUBLIC_HOST`; set `APP_URL` to this address so invite and reset links point here. |
+| `PUBLIC_HOST` | no | none | Where everyone else goes, for example `company.com`. It serves only `/jobs` (browse, sign up, apply, AI interview) and candidate links; its home page opens `/jobs`, and any staff address is sent to `WORK_HOST`. Point both names at the same server. Locally use `work.localhost:3000` and `site.localhost:3000` (a bare `localhost` confuses Next's dev redirects). |
+| `NEXT_PUBLIC_SITE_MODE` | no | none | Set to `paths` for one address with two doors: `/` is the public jobs portal and `/work` is the office sign-in (`/work/<page>` also works). Staff pages keep their paths (`/dashboard`, `/hiring`); signed-out staff are sent to `/work`. Ignored when `WORK_HOST` and `PUBLIC_HOST` are set. Needs a rebuild or dev-server restart, because it is read at build time. |
 | `AI_PROVIDER` | no | `mock` | `mock`, `http`, `anthropic` or `ollama`. `mock` needs no network. |
 | `AI_SERVICE_URL` | with `http` | none | Address of the AI service. Leave unset, not empty, when unused. |
 | `AI_SERVICE_TOKEN` | with `anthropic` | none | Anthropic API key; optional bearer token for HTTP or Ollama services. |
