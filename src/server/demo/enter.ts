@@ -9,7 +9,9 @@ import { startSession } from "@/server/session";
 export const DEMO_STAFF: Record<"SUPER_ADMIN" | "ADMIN" | "EMPLOYEE", string> = {
   SUPER_ADMIN: DEMO_OWNER_EMAIL,
   ADMIN: "rukhsana.parvin@brightwave.example",
-  EMPLOYEE: "rafiq.hasan@brightwave.example",
+  // The seeded handover agent sends its proposal to Tanvir, the Engineering manager.
+  // Use that account for the one-click employee demo so the Studio journey reaches Inbox.
+  EMPLOYEE: "tanvir.ahmed@brightwave.example",
 };
 
 /** Signs in as the wanted sample person and returns the path to send them to. */

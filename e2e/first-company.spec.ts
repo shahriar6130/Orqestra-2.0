@@ -33,7 +33,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
       await page.locator("#confirmPassword").fill("first-company-test-123");
       await next.click();
       await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-      await page.getByText("Could not connect to that PostgreSQL database. Check that it exists and the credentials are correct.", { exact: true }).waitFor();
+      await page.getByText("Could not connect to that PostgreSQL database. Check that it exists and the credentials are correct.", { exact: true }).first().waitFor();
       expect(await db.organisation.count()).toBe(0);
       await page.getByLabel("PostgreSQL connection URL").fill(process.env.E2E_OFFICE_URL!);
       await next.click();

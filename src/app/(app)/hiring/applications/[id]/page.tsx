@@ -23,7 +23,7 @@ import { getApplication } from "@/server/hiring/documents";
 import { formatDhaka } from "@/server/hiring/format";
 import { MSG, textStateOf } from "@/server/hiring/intake";
 import { interviewerLoad, listInterviews, MODE_LABEL } from "@/server/hiring/interviews";
-import { getOffer, offerSteps } from "@/server/hiring/offers";
+import { employeePrefillUrl, getOffer, offerSteps } from "@/server/hiring/offers";
 import { allowedMoves } from "@/server/hiring/pipeline";
 import { listScorecards, RATING_LABEL, RECOMMENDATION_LABEL } from "@/server/hiring/scorecards";
 import { STAGE_LABEL, type Stage } from "@/server/hiring/stages";
@@ -153,6 +153,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             offer={offer}
             steps={offer ? offerSteps(offer.state) : []}
             canCreate={canEdit && app.stage === "OFFER"}
+            canInvite={role === "SUPER_ADMIN"}
+            acceptedPrefill={offer?.state === "ACCEPTED" && app.stage === "HIRED" ? employeePrefillUrl({ name: app.candidate.name, email: app.candidate.email, title: app.job.title }) : undefined}
             createHint={app.stage === "OFFER" ? "No offer yet. A recruiter makes the draft." : null}
           />
         </Card>

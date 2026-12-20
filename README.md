@@ -7,7 +7,7 @@ Orqestra is one web app with two doors:
 
 Built with Next.js 16 (App Router), React 19, Prisma 7 on PostgreSQL, Tailwind 4, and an optional Tauri desktop shell.
 
-**Live demo:** https://orqestra-mu.vercel.app is the sample company "Brightwave Studio". Open `/work` and use the one-click Super Admin, HR Admin or Employee buttons, or open `/` to see the public jobs site and click "Try the demo candidate". The demo resets every day and has outbound settings (AI, mail, FTP, database) locked.
+**Demo mode:** `DEMO_SITE=1` enables one-click sample accounts and a demo banner. Use `/jobs` to browse the sample roles and `/jobs/sign-in` to enter as the sample candidate. The Vercel configuration schedules the demo reset daily at 02:30 UTC; the reset endpoint requires `CRON_SECRET` and wipes the configured demo database.
 
 ---
 
@@ -70,9 +70,10 @@ All environment variables, with defaults, are in [docs/deploy.md](docs/deploy.md
 | `npm run lint`, `npm run typecheck` | ESLint; route-type generation plus TypeScript. |
 | `npm test` | Unit tests (Vitest). No database needed. |
 | `npm run e2e` | Browser tests on a throwaway database. Needs PostgreSQL and Playwright's Chromium (`npx playwright install chromium`). |
+| `npx tsx scripts/verify-day2.ts` | Runs data-rights and CSV import integration tests on three freshly migrated disposable databases. Requires permission to create and drop databases. |
 | `npm run demo:setup` | Local single-operator demo database (guarded; needs `DEMO_ENABLED=1`). |
 | `npm run seed:demo` | Wipes and seeds the configured database. Disposable databases only. |
-| `npm run mail:outbox` | Prints mail the app "sent" when no mail server is set. |
+| `npm run mail:outbox` | Prints locally stored outbox messages. Without SMTP, only messages explicitly marked for outbox storage are saved; they are not emailed. |
 | `npm run reset-password` | Resets a person's password from the terminal. |
 | `npm run tauri:dev` / `tauri:build` | Desktop shell (needs Rust). It loads the web app by URL. |
 | `npm run vercel-build` | What Vercel runs: migrate, seed demo data if `DEMO_SITE=1`, build. |
@@ -220,7 +221,7 @@ Paging: `?limit=1..100` (default 50) and `?cursor=<id from the previous reply>`.
 | Company | Name, logo (PNG/JPEG/WebP up to 2 MB, password-confirmed), policies. |
 | AI | Provider (mock, HTTP/OpenAI-compatible, Ollama, Anthropic), address, key, model, optional embedding model, with **List models**, **Test model** and **Test embedding** buttons. |
 | Database | Check the connection, move the office to another PostgreSQL database. |
-| Mail server | SMTP for outgoing mail, with a test button. Without it, mail goes to a local outbox (`npm run mail:outbox`). |
+| Mail server | SMTP for outgoing mail, with a test button. Without SMTP, messages explicitly configured for outbox storage are saved locally (`npm run mail:outbox`); other messages are not delivered. |
 | FTP | The server used by file sharing. Without it, files go in the database or `storage/`. |
 | Website | Turn the public jobs site on or off, and edit its headline, intro, about text and contact. |
 | Access | A pointer: invite people, change roles and deactivate accounts on the Employees page; see what changed in the audit log. |

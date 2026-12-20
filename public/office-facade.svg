@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" fill="none">
+  <defs>
+    <linearGradient id="sky" x2=".8" y2="1">
+      <stop stop-color="#1b395c"/><stop offset=".65" stop-color="#98b9d9"/><stop offset="1" stop-color="#e3edf6"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="1" y2=".2">
+      <stop stop-color="#c8e4fa"/><stop offset=".46" stop-color="#7799bf"/><stop offset="1" stop-color="#436892"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#355a7f"/><stop offset="1" stop-color="#122c48"/>
+    </linearGradient>
+    <pattern id="panes" width="45" height="66" patternUnits="userSpaceOnUse">
+      <path d="M0 66V0H45" stroke="#e6f6ff" stroke-opacity=".52" stroke-width="2"/>
+      <path d="M4 66V4H45" stroke="#0f294c" stroke-opacity=".3" stroke-width="3"/>
+    </pattern>
+  </defs>
+  <rect width="600" height="900" fill="url(#sky)"/>
+  <g transform="translate(385 162) skewY(27)">
+    <rect width="340" height="830" fill="url(#glass)"/>
+    <path d="M0 0H110L310 800H245Z" fill="#fff" opacity=".18"/>
+    <rect width="340" height="830" fill="url(#panes)"/>
+  </g>
+  <g transform="translate(385 162) skewY(-36) scale(-1 1)">
+    <rect width="420" height="800" fill="url(#shade)"/>
+    <rect width="420" height="800" fill="url(#panes)" opacity=".52"/>
+  </g>
+  <g transform="translate(-90 440) skewY(24)">
+    <rect width="370" height="550" fill="url(#glass)"/>
+    <rect width="370" height="550" fill="url(#panes)"/>
+  </g>
+  <path d="M280 605 600 420V900H280Z" fill="url(#shade)"/>
+  <path d="M280 605 600 420M280 675 600 490M280 745 600 560M280 815 600 630" stroke="#d0e3fb" stroke-opacity=".25"/>
+</svg>

@@ -8,10 +8,12 @@ import { LinkBox } from "./LinkBox";
 
 const field = "h-11 w-full rounded-control border border-line bg-surface px-3 text-[15px] text-ink outline-none transition-colors duration-fast focus:border-brand";
 type Opt = { id: string; label: string };
+type Prefill = { name: string; email: string; title: string };
 
-export function EmployeeForm({ departments, managers, roles, applications, domain = null, takenEmails = [] }: {
+export function EmployeeForm({ departments, managers, roles, applications, domain = null, takenEmails = [], initialPrefill }: {
   departments: Opt[]; managers: Opt[]; roles: readonly string[]; applications: (Opt & { email: string })[];
   domain?: string | null; takenEmails?: string[];
+  initialPrefill?: Prefill;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createEmployeeAction, {});
   const [role, setRole] = useState("EMPLOYEE");
@@ -20,7 +22,7 @@ export function EmployeeForm({ departments, managers, roles, applications, domai
   const [contactConfirmed, setContactConfirmed] = useState(false);
   const selected = role === "EMPLOYEE" ? applications.find((application) => application.id === applicationId) : undefined;
   // Issue #27: suggest first.last@company-domain until the address is typed by hand.
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialPrefill?.name ?? "");
   const [email, setEmail] = useState("");
   const [emailEdited, setEmailEdited] = useState(false);
   const taken = useMemo(() => new Set(takenEmails), [takenEmails]);
@@ -77,7 +79,7 @@ export function EmployeeForm({ departments, managers, roles, applications, domai
       </div>
       <div>
         <label className={label} htmlFor="onboardingEmail">Onboarding contact email</label>
-        <input key={selected?.id ?? "unlinked"} id="onboardingEmail" name="onboardingEmail" type="email" autoComplete="off" required defaultValue={selected?.email} readOnly={Boolean(selected)} className={field} onChange={() => setContactConfirmed(false)} />
+        <input key={selected?.id ?? "unlinked"} id="onboardingEmail" name="onboardingEmail" type="email" autoComplete="off" required defaultValue={selected?.email ?? initialPrefill?.email} readOnly={Boolean(selected)} className={field} onChange={() => setContactConfirmed(false)} />
       </div>
       <label className="flex items-start gap-2 text-sm text-ink sm:col-span-2">
         <input type="checkbox" name="mailboxConfirmed" required checked={mailboxConfirmed} onChange={(e) => setMailboxConfirmed(e.target.checked)} className="mt-1" />
@@ -87,7 +89,7 @@ export function EmployeeForm({ departments, managers, roles, applications, domai
         <input type="checkbox" name="onboardingContactConfirmed" required checked={contactConfirmed} onChange={(e) => setContactConfirmed(e.target.checked)} className="mt-1" />
         I verified that the recipient can access the onboarding contact email.
       </label>
-      <div><label className={label} htmlFor="title">Job title</label><input id="title" name="title" required className={field} /></div>
+      <div><label className={label} htmlFor="title">Job title</label><input id="title" name="title" required className={field} defaultValue={initialPrefill?.title} /></div>
       <div><label className={label} htmlFor="startDate">Start date</label><input id="startDate" name="startDate" type="date" required className={field} /></div>
       <div>
         <label className={label} htmlFor="departmentId">Department</label>
