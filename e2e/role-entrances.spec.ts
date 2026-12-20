@@ -41,9 +41,10 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
           const roles = page.getByRole("region", { name: "Choose a role" }).getByRole("link", { name: /^Enter as / });
           expect(await roles.allInnerTexts()).toEqual(["Super Admin", "Admin", "Employee"]);
           const icon = roles.first().locator("svg").first();
-          expect((await icon.boundingBox())?.width).toBe(30);
+          expect((await icon.boundingBox())?.width).toBe(20);
           const colors = await roles.evaluateAll((links) => links.map((link) => getComputedStyle(link.querySelector("svg")!).color));
-          expect(new Set(colors).size).toBe(1);
+          // Each role tile has its own tint since the workspace refresh.
+          expect(new Set(colors).size).toBe(3);
           await page.keyboard.press("Tab");
           expect(await roles.first().evaluate((element) => element.matches(":focus-visible"))).toBe(true);
           const shots = process.env.ORQ_ENTRANCE_SHOTS;

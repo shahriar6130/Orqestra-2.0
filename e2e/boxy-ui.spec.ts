@@ -1,42 +1,47 @@
 import { it, expect } from "vitest";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
+import { BASE, enabled, launch, settled, signedIn, USERS } from "./helpers";
 
-it.skipIf(!enabled)("uses square controls throughout and edge-to-edge sidebar states", async () => {
+// The workspace refresh replaced the square look with rounded corners from shared tokens
+// (--radius-control, --radius-card in globals.css). Fields and the selected sidebar item follow them.
+it.skipIf(!enabled)("uses the shared rounded radius for fields and inset sidebar states", async () => {
   const browser = await launch();
-  const results: { route: string; width: number; rounded: string[] }[] = [];
+  const results: { route: string; width: number; square: string[] }[] = [];
   const shots = process.env.ORQ_BOXY_SHOTS;
   if (shots) await mkdir(shots, { recursive: true });
   try {
     const { ctx, page } = await signedIn(browser, USERS.owner);
     try {
+      const shell = page.locator("div.workspace-shell");
+      const control = await shell.evaluate((node) => getComputedStyle(node).getPropertyValue("--radius-control").trim());
+      expect(control).toBe("10px");
+      expect(await shell.evaluate((node) => getComputedStyle(node).getPropertyValue("--radius-card").trim())).toBe("18px");
       for (const route of ["/dashboard", "/employees", "/employees/new", "/departments", "/attendance", "/leave/team", "/exit", "/exit/new", "/hiring", "/pipeline", "/hiring/jobs/new", "/agents", "/agents/studio", "/inbox", "/reports", "/logbook", "/logbook/system", "/logbook/accounts", "/settings", "/settings/data", "/settings/database", "/portal", "/portal/attendance", "/portal/leave", "/portal/tasks"]) {
         await page.goto(`${BASE}${route}`, { waitUntil: "domcontentloaded", timeout: 90000 });
         await page.locator("main").waitFor();
-        const rounded = await page.locator('[class*="rounded"]:visible').evaluateAll((elements) => elements.filter((node) => !node.matches('img, [data-brand-art], [data-brand-art] *')).filter((node) => [getComputedStyle(node).borderTopLeftRadius, getComputedStyle(node).borderTopRightRadius, getComputedStyle(node).borderBottomLeftRadius, getComputedStyle(node).borderBottomRightRadius].some((radius) => radius !== "0px")).map((node) => node.outerHTML.slice(0, 200)));
-        results.push({ route, width: 1280, rounded });
-        expect(rounded, route).toEqual([]);
+        await settled(page);
+        const square = await page.locator('main :is(input, select, textarea):visible:not([type="checkbox"], [type="radio"], [type="file"], [type="range"])').evaluateAll((nodes, radius) => nodes.filter((node) => getComputedStyle(node).borderTopLeftRadius !== radius).map((node) => node.outerHTML.slice(0, 200)), control);
+        results.push({ route, width: 1280, square });
+        expect(square, route).toEqual([]);
         const active = page.locator('#workspace-sidebar [aria-current="page"]');
         if (await active.count()) {
           const rail = (await page.locator("#workspace-sidebar").boundingBox())!;
           const item = (await active.boundingBox())!;
-          expect(Math.abs(item.x - rail.x), route).toBeLessThanOrEqual(1);
-          expect(Math.abs(item.width - rail.width), route).toBeLessThanOrEqual(1);
+          expect(await active.evaluate((node) => getComputedStyle(node).borderTopLeftRadius), route).toBe(control);
+          expect(item.x - rail.x, route).toBeGreaterThan(0);
+          expect(item.x + item.width, route).toBeLessThan(rail.x + rail.width);
         }
         if (shots) await page.screenshot({ path: join(shots, `${route.slice(1).replaceAll("/", "-")}.png`), animations: "disabled" });
       }
       await page.goto(`${BASE}/hiring/jobs/new`);
       await page.setViewportSize({ width: 390, height: 844 });
-      expect(await page.getByLabel("Department", { exact: true }).evaluate((node) => getComputedStyle(node).borderRadius)).toBe("0px");
+      expect(await page.getByLabel("Department", { exact: true }).evaluate((node) => getComputedStyle(node).borderTopLeftRadius)).toBe(control);
       if (shots) await page.screenshot({ path: join(shots, "job-mobile.png"), animations: "disabled" });
       await page.getByRole("button", { name: "Open menu" }).click();
       const drawer = page.getByRole("dialog");
       await drawer.getByRole("link", { name: "Hiring", exact: true }).waitFor();
-      const active = drawer.locator('[aria-current="page"]');
-      const item = (await active.boundingBox())!;
-      const rail = (await drawer.locator("aside").boundingBox())!;
-      expect(Math.abs(item.width - rail.width)).toBeLessThanOrEqual(1);
+      expect(await drawer.locator('[aria-current="page"]').evaluate((node) => getComputedStyle(node).borderTopLeftRadius)).toBe(control);
       if (shots) await page.screenshot({ path: join(shots, "drawer-mobile.png"), animations: "disabled" });
       await page.keyboard.press("Escape");
     } finally { await ctx.close(); }
@@ -47,8 +52,8 @@ it.skipIf(!enabled)("uses square controls throughout and edge-to-edge sidebar st
         await page.goto(`${BASE}${route}`, { waitUntil: "domcontentloaded", timeout: 90000 });
         const main = page.getByRole("main");
         await main.waitFor();
-        const bad = await main.locator('button:visible, input:visible, select:visible').evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).borderRadius !== "0px").map((node) => node.outerHTML.slice(0, 120)));
-        expect(bad, route).toEqual([]);
+        const square = await main.locator('input:visible:not([type="checkbox"], [type="radio"]), select:visible, a.office-role-link').evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).borderTopLeftRadius === "0px").map((node) => node.outerHTML.slice(0, 120)));
+        expect(square, route).toEqual([]);
         if (shots) await page.screenshot({ path: join(shots, `public-${route.slice(1) || "home"}.png`), animations: "disabled" });
       }
     } finally { await page.close(); }

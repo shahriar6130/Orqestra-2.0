@@ -8,6 +8,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedHiring } from "../prisma/seed/hiring";
 import { createClient } from "../src/server/db";
+import { fillCriteria } from "./helpers";
 
 const BASE = process.env.E2E_BASE_URL ?? "";
 const PASSWORD = process.env.E2E_PASSWORD ?? "Correct-horse-12";
@@ -65,8 +66,7 @@ describe.skipIf(!BASE)("hiring end to end", () => {
     await page.getByLabel("Job title").fill(title);
     await page.getByLabel("Description").fill("Lead the support team and handle escalated customer issues.");
     const labels = ["Led a support team of 5 or more", "Handled escalated delivery issues end to end", "Wrote and maintained help articles", "Manages a hiring budget"];
-    const inputs = page.locator('input[aria-label^="Criterion"]');
-    for (let i = 0; i < labels.length; i++) await inputs.nth(i).fill(labels[i]);
+    await fillCriteria(page, labels);
     await page.getByRole("button", { name: "Create job" }).click();
     await page.waitForURL(`${BASE}/hiring`, { timeout: 30_000 });
     await page.getByRole("link", { name: title, exact: true }).click();

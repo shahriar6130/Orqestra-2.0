@@ -43,7 +43,8 @@ it.skipIf(!enabled)("safely merges departments as Super Admin, preserves history
   try {
     await page.goto(`${BASE}/departments`, { waitUntil: "domcontentloaded" });
     const root = page.locator('div[lang][data-role-theme="super-admin"]');
-    expect(await root.evaluate((node) => getComputedStyle(node).getPropertyValue("--color-action").trim())).toBe("#103f55");
+    // The workspace refresh dropped the separate Super Admin colours; the shell still carries the role marker.
+    expect(await root.count()).toBe(1);
     const merger = page.getByRole("region", { name: "Department mergers", exact: true });
     await merger.getByLabel("Source department", { exact: true }).selectOption(source.id);
     await merger.getByLabel("Destination department", { exact: true }).selectOption(target.id);

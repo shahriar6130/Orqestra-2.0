@@ -46,7 +46,7 @@ export function AlertToaster() {
   }, [dismiss]);
 
   return (
-    <div data-toast-host aria-label="Notifications" className="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-[min(380px,calc(100vw-2.5rem))] flex-col gap-3">
+    <div data-toast-host role="region" aria-label="Notifications" className="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-[min(380px,calc(100vw-2.5rem))] flex-col gap-3">
       {toasts.map((t) => (
         <div key={t.id} role="status" className="toast-in pointer-events-auto flex items-start gap-3 rounded-card border border-danger bg-surface p-4 text-sm text-ink shadow-lg">
           <AlertCircle size={20} aria-hidden className="mt-0.5 shrink-0 text-danger" />

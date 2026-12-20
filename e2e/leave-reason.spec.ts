@@ -14,13 +14,13 @@ describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
 
   it("the employee requests leave with a reason", async () => {
     const { ctx, page } = await signedIn(browser, USERS.engineer);
-    await page.goto(`${BASE}/leave`);
+    await page.goto(`${BASE}/portal/leave`);
     await page.fill("#startDate", start);
     await page.fill("#endDate", start);
     await page.fill("#reason", REASON);
     await page.getByRole("button", { name: "Request leave" }).click();
     await page.getByText(/Sent to HR/).waitFor({ timeout: 30_000 });
-    expect(await text(page, "/leave")).toContain("Waiting");
+    expect(await text(page, "/portal/leave")).toContain("Waiting");
     await ctx.close();
   });
 
@@ -41,7 +41,7 @@ describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
 
   it("HR sees the reason and can approve; the requester has no buttons", async () => {
     const mine = await signedIn(browser, USERS.engineer);
-    await mine.page.goto(`${BASE}/leave`);
+    await text(mine.page, "/portal/leave");
     expect(await mine.page.getByRole("button", { name: "Approve", exact: true }).count()).toBe(0);
     await mine.ctx.close();
 
@@ -53,7 +53,7 @@ describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
     await ctx.close();
 
     const after = await signedIn(browser, USERS.engineer);
-    expect(await text(after.page, "/leave")).toContain("Approved");
+    expect(await text(after.page, "/portal/leave")).toContain("Approved");
     await after.ctx.close();
   });
 

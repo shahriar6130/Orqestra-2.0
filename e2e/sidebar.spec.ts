@@ -30,9 +30,11 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       }
       const brand = (await sidebar.locator("[data-sidebar-brand]").boundingBox())!;
       expect(brand.y).toBeGreaterThanOrEqual(38);
-      expect(await active.evaluate((node) => getComputedStyle(node).paddingLeft)).toBe(
-        await sidebar.locator("[data-sidebar-brand]").evaluate((node) => getComputedStyle(node).paddingLeft),
-      );
+      // The selected item is an inset pill: it sits inside the rail rather than edge to edge.
+      const rail = (await sidebar.boundingBox())!;
+      const item = (await active.boundingBox())!;
+      expect(item.x).toBeGreaterThan(rail.x);
+      expect(item.x + item.width).toBeLessThan(rail.x + rail.width);
       expect(await page.getByRole("button", { name: "Log out", exact: true }).count()).toBe(1);
       expect(await footer.evaluate((node) => Math.abs(node.getBoundingClientRect().bottom - innerHeight))).toBeLessThanOrEqual(1);
       expect(await sidebar.getByRole("button", { name: "Collapse sidebar" }).innerText()).toBe("");
@@ -48,7 +50,7 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       const menu = page.getByRole("button", { name: "Open menu" });
       await menu.click();
       const drawer = page.getByRole("dialog");
-      await drawer.getByRole("link", { name: "Database" }).waitFor();
+      await drawer.getByRole("link", { name: "Settings", exact: true }).waitFor();
       const mobileAccount = drawer.getByRole("button", { name: "Account menu" });
       await mobileAccount.getByText("Managing Director", { exact: true }).waitFor();
       await capture("mobile");

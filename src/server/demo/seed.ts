@@ -71,6 +71,13 @@ export function todayInDhaka(): string {
   return DateTime.now().setZone(ZONE).toISODate()!;
 }
 
+/** Public holidays in the demo company. The browser tests avoid them when they book leave. */
+export const DEMO_HOLIDAYS = [
+  { d: "2026-12-16", name: "Victory Day" },
+  { d: "2026-12-25", name: "Christmas Day" },
+  { d: "2027-02-21", name: "International Mother Language Day" },
+] as const;
+
 export async function seedDemo(client: PrismaClient): Promise<void> {
   const now = DateTime.now().setZone(ZONE);
   const today = now.startOf("day");
@@ -96,11 +103,7 @@ export async function seedDemo(client: PrismaClient): Promise<void> {
   });
   await client.orgPolicy.create({ data: { orgId: org.id, workStart: "09:30", graceMinutes: 15, standardHours: 8, weekendDays: [5, 6] } });
 
-  for (const h of [
-    { d: "2026-12-16", name: "Victory Day" },
-    { d: "2026-12-25", name: "Christmas Day" },
-    { d: "2027-02-21", name: "International Mother Language Day" },
-  ]) {
+  for (const h of DEMO_HOLIDAYS) {
     await client.holiday.create({ data: { date: new Date(h.d + "T00:00:00Z"), name: h.name } });
   }
 

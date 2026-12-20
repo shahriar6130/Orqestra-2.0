@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
+import { BASE, enabled, fillCriteria, launch, settled, signedIn, USERS } from "./helpers";
 import { createClient } from "../src/server/db";
 
 it.skipIf(!enabled)("HR can select a department, save it, and search attendance with analytics and history", async () => {
@@ -15,7 +15,7 @@ it.skipIf(!enabled)("HR can select a department, save it, and search attendance 
         const title = `Department selection ${email} ${Date.now()}`;
         await page.getByLabel("Job title").fill(title);
         await page.getByLabel("Description", { exact: true }).fill("Build and maintain our software engineering products.");
-        for (let i = 1; i <= 4; i++) await page.getByLabel(`Criterion ${i}`, { exact: true }).fill(`Engineering competency ${i}`);
+        await fillCriteria(page, [1, 2, 3, 4].map((i) => `Engineering competency ${i}`));
         await page.getByRole("button", { name: "Create job", exact: true }).click();
         await page.waitForURL(`${BASE}/hiring`);
         await page.getByRole("link", { name: title, exact: true }).waitFor();
@@ -46,6 +46,7 @@ it.skipIf(!enabled)("HR can select a department, save it, and search attendance 
     const { ctx, page } = await signedIn(browser, USERS.engineer);
     try {
       await page.goto(`${BASE}/attendance?employee=anything`);
+      await settled(page);
       expect(new URL(page.url()).pathname).toBe("/portal/attendance");
       expect(await page.getByRole("searchbox", { name: "Search employees" }).count()).toBe(0);
     } finally { await ctx.close(); }

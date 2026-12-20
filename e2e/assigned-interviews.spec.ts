@@ -29,7 +29,7 @@ describe.skipIf(!enabled)("assigned interview access", () => {
       await hr.page.getByRole("checkbox", { name: new RegExp(employee.name) }).check();
       await hr.page.getByRole("button", { name: "Schedule interview" }).click();
       await hr.page.getByText("Interview scheduled.").waitFor();
-      await hr.page.getByText(/appointment email was not confirmed/).waitFor();
+      await hr.page.getByRole("main").getByText(/appointment email was not confirmed/).waitFor();
       const iv = await db.interview.findFirstOrThrow({ where: { applicationId: app.id, interviewerIds: { has: employee.id } }, orderBy: { scheduledAt: "desc" } });
       expect((await db.application.findUniqueOrThrow({ where: { id: app.id } })).stage).toBe("INTERVIEW");
       expect(iv.meetingDetails).toBe("Test meeting room for candidate");

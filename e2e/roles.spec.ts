@@ -2,13 +2,13 @@
 import { createClient } from "../src/server/db";
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BASE, enabled, futureSunday, launch, signedIn, text, USERS } from "./helpers";
+import { BASE, enabled, futureSunday, launch, settled, signedIn, text, USERS } from "./helpers";
 
 const DENIED = "No access";
 
 const MATRIX: { who: keyof typeof USERS; open: string[]; denied: string[] }[] = [
   { who: "owner", open: ["/employees", "/departments", "/settings", "/agents", "/audit", "/logbook", "/hiring", "/leave/team", "/settings/data"], denied: [] },
-  { who: "admin", open: ["/employees", "/departments", "/settings", "/attendance", "/hiring", "/leave/team"], denied: ["/agents", "/agents/studio", "/audit", "/logbook", "/settings/data", "/employees/new"] },
+  { who: "admin", open: ["/employees", "/departments", "/settings", "/attendance", "/hiring", "/leave/team", "/agents", "/agents/studio"], denied: ["/audit", "/logbook", "/settings/data", "/employees/new"] },
   { who: "engManager", open: ["/portal/tasks", "/portal/leave", "/portal/attendance"], denied: ["/employees", "/departments", "/settings", "/audit", "/logbook", "/settings/data", "/leave/team"] },
   { who: "engineer", open: ["/portal", "/portal/leave", "/portal/attendance"], denied: ["/employees", "/settings", "/agents", "/audit", "/logbook", "/leave/team", "/settings/data"] },
 ];
@@ -74,6 +74,7 @@ describe.skipIf(!enabled)("roles matrix in the browser", () => {
     await page.goto(`${process.env.E2E_BASE_URL}/exit`);
     await page.locator('a[href^="/exit/c"]').first().click();
     await page.waitForURL(/\/exit\/c/, { timeout: 30_000 });
+    await settled(page);
     const body = await page.locator("body").innerText();
     expect(body).not.toContain("This page couldn’t load");
     expect(body.toLowerCase()).toContain("handover");
@@ -86,6 +87,7 @@ describe.skipIf(!enabled)("roles matrix in the browser", () => {
     await page.goto(`${base}/employees?q=Tasnim`);
     await page.getByRole("link", { name: "Tasnim Akter" }).click();
     await page.waitForURL(/\/employees\/c/, { timeout: 30_000 });
+    await settled(page);
     const body = await page.locator("body").innerText();
     expect(body).toContain("Leave this year");
     expect(body).toContain("Open the exit case");

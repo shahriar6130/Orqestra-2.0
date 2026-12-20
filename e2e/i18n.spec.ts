@@ -1,7 +1,7 @@
 // A-12: the language switch works end to end in a browser: the page strings, the lang attribute, the saved choice.
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
+import { BASE, enabled, launch, signedIn, text, USERS } from "./helpers";
 
 describe.skipIf(!enabled)("language switch (FR-M20-01)", () => {
   let browser: Browser;
@@ -10,8 +10,7 @@ describe.skipIf(!enabled)("language switch (FR-M20-01)", () => {
 
   it("switches the leave page to Bangla and back, and remembers the choice", async () => {
     const { ctx, page } = await signedIn(browser, USERS.engineer2);
-    await page.goto(`${BASE}/leave`);
-    expect(await page.locator("body").innerText()).toContain("My requests");
+    expect(await text(page, "/portal/leave")).toContain("My requests");
 
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("link", { name: "Preferences" }).click();
