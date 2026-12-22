@@ -7,7 +7,7 @@ vi.mock("@/server/database-config", () => ({ forgetOfficeDatabase: m.forget, sav
 vi.mock("@/server/events", () => ({ emit: m.emit }));
 vi.mock("@/server/office-bootstrap", async () => ({
   isLocalSetup: m.local, verifyExistingOfficeDatabase: m.verify, probeOfficeDatabase: m.probe,
-  OfficeDatabaseError: class extends Error {}, parseLocalDatabase: (await vi.importActual<typeof import("@/server/office-bootstrap")>("@/server/office-bootstrap")).parseLocalDatabase,
+  OfficeDatabaseError: class extends Error {}, parseDatabaseUrl: (await vi.importActual<typeof import("@/server/office-bootstrap")>("@/server/office-bootstrap")).parseDatabaseUrl,
 }));
 vi.mock("next/navigation", () => ({ redirect: (p: string) => { throw new Error(`NEXT_REDIRECT ${p}`); } }));
 
@@ -42,8 +42,8 @@ describe("changing the database from Settings (issue #42)", () => {
     expect(m.forget).toHaveBeenCalled(); expect(m.save).toHaveBeenCalledWith(expect.stringContaining("/orq2"));
   });
 
-  it("rejects non-local URLs", async () => {
-    expect((await changeDatabaseAction({}, form({ databaseUrl: "postgresql://me@db.example.com/x", confirmName: "x", password: "p" }))).error).toMatch(/local PostgreSQL/);
+  it("rejects a URL that is not a PostgreSQL URL (online hosts are fine now)", async () => {
+    expect((await changeDatabaseAction({}, form({ databaseUrl: "https://db.example.com/x", confirmName: "x", password: "p" }))).error).toMatch(/PostgreSQL connection URL/);
   });
 });
 

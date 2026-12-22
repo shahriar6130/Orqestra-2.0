@@ -24,7 +24,7 @@ export function providerFor(env: Env = process.env, fetchImpl?: typeof fetch): P
       return createHttpProvider({ baseUrl: env.AI_SERVICE_URL, token: env.AI_SERVICE_TOKEN }, fetchImpl);
     }
     case "ollama":
-      return createHttpProvider({ baseUrl: env.AI_SERVICE_URL || OLLAMA_DEFAULT, token: env.AI_SERVICE_TOKEN }, fetchImpl);
+      return createHttpProvider({ baseUrl: env.AI_SERVICE_URL || OLLAMA_DEFAULT, token: env.AI_SERVICE_TOKEN, ollama: true }, fetchImpl);
     case "anthropic": {
       if (!env.AI_SERVICE_TOKEN) throw new Error("AI_SERVICE_TOKEN (Anthropic API key) is not set");
       const maxTokens = Number(env.AI_MAX_TOKENS);

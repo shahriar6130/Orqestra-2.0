@@ -43,7 +43,6 @@ describe.skipIf(!enabled)("three workspace operations", () => {
       await page.getByRole("link", { name: title, exact: true }).click();
       await page.waitForURL(/\/hiring\/jobs\/c\w+$/, { timeout: 30_000 });
       const id = new URL(page.url()).pathname.split("/").at(-1)!;
-      await page.getByRole("button", { name: "Publish", exact: true }).click();
       await expect.poll(async () => (await db.job.findUnique({ where: { id } }))?.status).toBe("OPEN");
     } finally {
       await ctx.close();

@@ -1,3 +1,4 @@
+import { refuseBigBody } from "@/server/request-guards";
 import { MAX_UPLOAD_BYTES } from "@/server/hiring/intake";
 import { localeOf, publicError, submitPublicApplication } from "@/server/hiring/careers";
 import { t } from "@/lib/i18n";
@@ -18,8 +19,7 @@ export async function POST(req: Request) {
   const urlLang = localeOf(new URL(req.url).searchParams.get("lang"));
   try {
     if (!(await isWebsiteActive())) return json({ ok: false, error: t("careers.err.closed", urlLang) }, 503);
-    const declared = Number(req.headers.get("content-length") ?? 0);
-    if (declared > BODY_CEILING) return json({ ok: false, error: t("careers.err.tooBig", urlLang) }, 413);
+    if (refuseBigBody(req.headers, BODY_CEILING)) return json({ ok: false, error: t("careers.err.tooBig", urlLang) }, 413);
 
     let form: FormData;
     try {
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     }
     return json(result, 201);
   } catch (e) {
-    console.error("careers apply failed", e);
+    console.error("careers apply failed", e instanceof Error ? e.name : "unknown");
     return json({ ok: false, error: publicError("", urlLang) }, 500);
   }
 }

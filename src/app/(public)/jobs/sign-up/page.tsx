@@ -6,10 +6,11 @@ import { DemoCandidateButton, SignUpForm } from "@/components/jobs/AuthForms";
 import { demoSite } from "@/lib/demo-site";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
 import { getCandidate } from "@/server/hiring/candidate-auth";
+import { jobsReturn } from "@/lib/jobs-return";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Create account" };
-const safeNext = (v?: string) => (v && v.startsWith("/jobs") && !v.startsWith("//") && !v.includes("\\") ? v : "/jobs/me");
+const safeNext = jobsReturn;
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   await connection();

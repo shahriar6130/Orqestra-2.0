@@ -1,14 +1,40 @@
 import type { NextConfig } from "next";
 
+// Headers every response carries. No script policy yet (Next's own inline scripts need a nonce setup); these block the
+// common attacks that do not need one: framing the app (clickjacking), MIME sniffing, leaking full URLs, and unused browser features.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), geolocation=(), payment=(), usb=(), microphone=(self)" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  ...(process.env.NODE_ENV === "production" ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
+];
+
 const nextConfig: NextConfig = {
   // A second dev server (for checks against a copy of the database) sets NEXT_DIST_DIR.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   ...(process.env.ORQESTRA_E2E_TSCONFIG ? { typescript: { tsconfigPath: process.env.ORQESTRA_E2E_TSCONFIG } } : {}),
   // Keep the dev-only badge away from the sidebar's collapse control.
   devIndicators: { position: "bottom-right" },
-  /* config options here */
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  async redirects() {
+    return [
+      { source: "/audience/:path*", destination: "/work/audience/:path*", permanent: true },
+      // The interview used to live inside the jobs site; links already sent to candidates keep working.
+      { source: "/jobs/me/interview/:applicationId", destination: "/interview/:applicationId", permanent: true },
+    ];
+  },
   // Branding logos may be up to 2 MB (setup-schema LOGO_MAX_BYTES); the default 1 MB would reject them.
-  experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // The privacy notice and the model card results are read from disk at run time. Vercel only ships files it can trace, so name them or applying fails there.
+  outputFileTracingIncludes: { "/**": ["./src/content/**/*", "./evals/results/**/*"] },
+  // Pages already visited are kept in the browser for 30 s, so going back and forth between menu items is instant.
+  // Anything that changes data (a saved form, a sent message) clears them, so a page never shows its own old change.
+  experimental: { serverActions: { bodySizeLimit: "4mb" }, staleTimes: { dynamic: 30, static: 180 } },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

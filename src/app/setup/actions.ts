@@ -1,11 +1,12 @@
 "use server";
 // Server action behind the /setup form. Owner: Person A.
 import { modelBase } from "@/lib/model-discovery";
-import { trustedModelService } from "@/lib/trusted-model-service";
 import { databaseUrl, saveOfficeDatabase } from "@/server/database-config";
 import { createClient } from "@/server/db";
-import { isLocalSetup, migrateOfficeDatabase, OfficeDatabaseError, parseLocalDatabase } from "@/server/office-bootstrap";
+import { isLocalSetup, migrateOfficeDatabase, OfficeDatabaseError, parseDatabaseUrl } from "@/server/office-bootstrap";
 import { SetupConnectionsSchema } from "@/lib/setup-connections";
+import { saveAiSettings, type AiSettings } from "@/server/ai-settings";
+import { setupAiSettings } from "./model-actions";
 import { redirect } from "next/navigation";
 import { SetupSchema } from "@/lib/setup-schema";
 import { completeSetup, isSetupComplete, SetupError } from "@/server/org/setup";
@@ -35,14 +36,18 @@ async function performSetup(_prev: SetupState, formData: FormData): Promise<Setu
   );
   const local = await isLocalSetup();
   const supplied = typeof raw.databaseUrl === "string" ? raw.databaseUrl.trim() : "";
-  const target = local ? parseLocalDatabase(supplied) : databaseUrl();
-  if (!target) return { error: "Check the connection settings.", fieldErrors: { databaseUrl: local ? "Enter a URL for an existing local PostgreSQL database." : "Configure the PostgreSQL connection on the server." } };
+  const target = local ? parseDatabaseUrl(supplied) : databaseUrl();
+  if (!target) return { error: "Check the connection settings.", fieldErrors: { databaseUrl: local ? "Paste the PostgreSQL connection URL (local or online). It must end with the database name." : "Configure the PostgreSQL connection on the server." } };
   const base = typeof raw.aiUrl === "string" ? modelBase(raw.aiUrl) : null;
   const connections = SetupConnectionsSchema.safeParse({ aiProvider: raw.aiProvider, aiUrl: base?.href ?? raw.aiUrl ?? "", aiModel: raw.aiModel ?? "" });
   if (!connections.success) return { error: "Check the connection settings.", fieldErrors: Object.fromEntries(connections.error.issues.map((i) => [String(i.path[0]), i.message])) };
   const provider = connections.data.aiProvider;
-  if (!local && base && provider !== "mock" && provider !== "configured" && !trustedModelService(base, provider)) {
-    return { error: "Check the connection settings.", fieldErrors: { aiUrl: "Configure this AI service on the server first." } };
+  // A service the person chose here (local or cloud). Its key is saved with the AI settings, never in the company record.
+  let aiSettings: AiSettings | null = null;
+  if (provider !== "mock" && provider !== "configured") {
+    const ai = await setupAiSettings({ provider, url: connections.data.aiUrl, token: typeof raw.aiToken === "string" ? raw.aiToken : undefined, model: connections.data.aiModel });
+    if ("error" in ai) return { error: "Check the connection settings.", fieldErrors: { aiUrl: ai.error } };
+    aiSettings = ai.settings;
   }
   const parsed = SetupSchema.safeParse(raw);
   if (!parsed.success) {
@@ -83,12 +88,13 @@ async function performSetup(_prev: SetupState, formData: FormData): Promise<Setu
     await client?.$disconnect().catch(() => {});
   }
   if (alreadySetUp) redirect(ALREADY_SET_UP);
+  if (aiSettings) await saveAiSettings(aiSettings).catch((error) => console.error("setup: company created but the AI settings could not be saved", error instanceof Error ? error.name : "unknown")); // can be set again in Settings → AI
   // The company is committed from here on. If signing in fails, never report "could not save":
   // send the founder to sign in with the password they just chose.
   try {
     await startSession({ id: ownerId, role: "SUPER_ADMIN", locale: "en", authVersion: 0 });
   } catch (error) {
-    console.error("setup: company created but the first session could not start", error);
+    console.error("setup: company created but the first session could not start", error instanceof Error ? error.name : "unknown");
     redirect(CREATED_SIGN_IN);
   }
   // With a second admin, land on their page: that is where the Owner gets their invite link.

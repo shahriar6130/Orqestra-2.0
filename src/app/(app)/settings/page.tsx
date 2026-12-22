@@ -9,7 +9,7 @@ import { DatabaseForm } from "@/components/settings/DatabaseForm";
 import { databaseUrl, describeDatabaseUrl } from "@/server/database-config";
 import { isLocalSetup } from "@/server/office-bootstrap";
 import { CompanyForm } from "@/components/settings/CompanyForm";
-import { MailServerForm } from "@/components/settings/MailServerForm";
+import { EmailForm } from "@/components/settings/EmailForm";
 import { listOutbox, publicMailSettings } from "@/server/mail-settings";
 import { suggestDomainFromName } from "@/lib/company-email";
 import { getCompanyProfile } from "@/server/org/profile";
@@ -36,7 +36,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   await connection();
   if (!(await allowed("settings.edit"))) return <NoAccess />;
   const platform = await allowed("data.manage");
-  const tabs = [["general", "General"], ...(platform ? [["company", "Company"], ["website", "Website"], ["ai", "AI"], ["database", "Database"], ["mail", "Mail server"], ["ftp", "FTP"], ["access", "Access"]] : [])] as const;
+  const tabs = [["general", "General"], ...(platform ? [["company", "Company"], ["website", "Website"], ["ai", "AI"], ["database", "Database"], ["mail", "Email"], ["ftp", "FTP"], ["access", "Access"]] : [])] as const;
   const asked = (await searchParams).tab;
   const tab = tabs.some(([k]) => k === asked) ? asked! : "general";
 
@@ -57,7 +57,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <nav aria-label="Settings sections" className="-mt-2 flex gap-1 overflow-x-auto border-b border-line">
         {tabs.map(([key, name]) => (
           <Link key={key} href={`/settings?tab=${key}`} aria-current={tab === key ? "page" : undefined}
-            className={`shrink-0 border-b-2 px-4 py-3 text-[15px] transition-colors duration-base ${tab === key ? "border-brand-strong font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>{name}</Link>
+            className={`shrink-0 border-b-2 px-4 py-3 text-[15px] transition-colors duration-base ${tab === key ? "border-brand-strong text-ink" : "border-transparent text-muted hover:text-ink"}`}>{name}</Link>
         ))}
       </nav>
 
@@ -99,8 +99,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </Card> : null}
 
       {platform && tab === "mail" ? <Card>
-        <h2 className="mb-3 text-[17px] font-semibold text-ink">Mail server</h2>
-        <MailServerForm settings={publicMailSettings()} envOverride={Boolean(process.env.SMTP_URL)} outbox={await listOutbox(20)} />
+        <h2 className="mb-3 text-[17px] font-semibold text-ink">Email</h2>
+        <EmailForm settings={publicMailSettings()} envOverride={Boolean(process.env.BREVO_API_KEY)} demo={demoSite()} outbox={await listOutbox(demoSite() ? 40 : 20)} />
       </Card> : null}
 
       {platform && tab === "ftp" ? <Card>

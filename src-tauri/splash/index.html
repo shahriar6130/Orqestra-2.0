@@ -46,7 +46,7 @@
     </section>
     <section id="fail" hidden>
       <h1>Can&rsquo;t reach the app</h1>
-      <p>Nothing is answering at <code id="addr"></code>.<br>Start it with <code>npm run dev</code>, then try again.</p>
+      <p>Nothing is answering at <code id="addr"></code>.<br>Start it with <code>npm run tauri:dev</code> (or <code>npm run local</code>), then try again.</p>
       <button id="retry" type="button">Try again</button>
     </section>
   </div>
@@ -56,8 +56,8 @@
   var target = window.__ORQESTRA_URL__ || "http://localhost:3000";
   var started = Date.now();
   // The first start also prepares the database client and compiles the app, which can take a minute.
-  var GIVE_UP_MS = 90000;
-  var SLOW_MS = 10000;
+  var GIVE_UP_MS = 300000; // after an update the app is built once first, which takes a minute or two
+  var SLOW_MS = 8000;
   var timer = null;
   document.getElementById("addr").textContent = target;
 
@@ -68,7 +68,7 @@
       .catch(function () {
         var waited = Date.now() - started;
         document.getElementById("status").textContent = waited > SLOW_MS
-          ? "The first start can take up to a minute."
+          ? "Preparing the app. This happens once after an update and takes about a minute."
           : "Getting things ready\u2026";
         if (waited > GIVE_UP_MS) {
           document.getElementById("wait").hidden = true;

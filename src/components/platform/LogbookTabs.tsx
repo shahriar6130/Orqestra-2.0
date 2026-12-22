@@ -16,7 +16,7 @@ export function LogbookTabs({ current }: { current: "/logbook" | "/logbook/syste
             key={t.href}
             href={t.href}
             aria-current={t.href === current ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3 py-2 text-[15px] transition-colors duration-fast ${t.href === current ? "border-brand font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}
+            className={`-mb-px border-b-2 px-3 py-2 text-[15px] transition-colors duration-fast ${t.href === current ? "border-brand-strong text-ink" : "border-transparent text-muted hover:text-ink"}`}
           >
             {t.label}
           </Link>

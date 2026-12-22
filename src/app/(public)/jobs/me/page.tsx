@@ -40,7 +40,7 @@ export default async function MyApplicationsPage() {
                   ) : (
                     <>
                       <p className="inline-flex items-center gap-2 text-[15px] text-ink"><Sparkles size={17} aria-hidden className="text-brand-strong" />{a.interview.state === "IN_PROGRESS" ? `AI interview in progress: ${a.interview.answered} of ${a.interview.total} answered` : `Your AI interview is ready: ${a.interview.total} short questions`}</p>
-                      <Link href={`/jobs/me/interview/${a.id}`} className="inline-flex h-11 items-center gap-2 bg-action px-5 text-[15px] font-medium text-on-action hover:bg-action-hover"><MessageSquareText size={16} aria-hidden />{a.interview.state === "IN_PROGRESS" ? "Continue interview" : "Start interview"}</Link>
+                      <Link href={`/interview/${a.id}`} className="inline-flex h-11 items-center gap-2 bg-action px-5 text-[15px] font-medium text-on-action hover:bg-action-hover"><MessageSquareText size={16} aria-hidden />{a.interview.state === "IN_PROGRESS" ? "Continue interview" : "Start interview"}</Link>
                     </>
                   )}
                 </div>

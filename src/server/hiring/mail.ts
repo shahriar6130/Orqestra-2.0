@@ -6,6 +6,7 @@ import { sendMail, type MailResult } from "@/server/mail";
 import { createPortalLink, plainStage } from "./portal";
 import type { Stage } from "./stages";
 import { formatDhaka } from "./format";
+import { siteBase } from "@/lib/site-hosts";
 
 export type MailContext = { candidateName: string; jobTitle: string; organisation: string; link: string };
 
@@ -35,6 +36,42 @@ export function stageEmail(stage: Stage, c: MailContext): { subject: string; tex
       `The hiring team at ${c.organisation}`,
     ].join("\n"),
   };
+}
+
+/** The note that says the AI interview is ready, with the link to sign in and start it. */
+export function aiInterviewEmail(c: { candidateName: string; jobTitle: string; organisation: string; link: string; questions: number }): { subject: string; text: string } {
+  return {
+    subject: `Your interview for ${c.jobTitle} at ${c.organisation} is ready`,
+    text: [
+      `Dear ${c.candidateName},`,
+      "",
+      `Thank you for applying for ${c.jobTitle}. The next step is a short interview with our AI interviewer: ${c.questions} questions, one at a time, answered by voice or in writing. Start whenever suits you, there is no deadline to book.`,
+      "",
+      "The AI only asks the questions. It does not score you or decide anything. A person on our team reads your answers.",
+      "",
+      "Sign in and start here:",
+      c.link,
+      "",
+      "Kind regards,",
+      `The hiring team at ${c.organisation}`,
+    ].join("\n"),
+  };
+}
+
+/** Emails the candidate that their AI interview is ready. Never throws: a mail failure must not block an application. */
+export async function sendAiInterviewEmail(applicationId: string): Promise<MailResult> {
+  try {
+    const a = await db.application.findUnique({
+      where: { id: applicationId },
+      select: { job: { select: { title: true } }, candidate: { select: { name: true, email: true } }, aiInterview: { select: { questionCount: true } } },
+    });
+    if (!a?.aiInterview) return { sent: false, reason: "No interview." };
+    const org = await db.organisation.findFirst({ select: { name: true } });
+    const mail = aiInterviewEmail({ candidateName: a.candidate.name, jobTitle: a.job.title, organisation: org?.name ?? "Orqestra", questions: a.aiInterview.questionCount, link: `${siteBase("public")}/interview/${applicationId}` });
+    return await sendMail(a.candidate.email, mail.subject, mail.text);
+  } catch {
+    return { sent: false, reason: "The email could not be prepared." };
+  }
 }
 
 export const MAX_EMAIL_REASON = 300;

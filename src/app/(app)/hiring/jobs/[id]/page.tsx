@@ -6,6 +6,7 @@ import { KanbanBoard, KanbanSort } from "@/components/hiring/KanbanBoard";
 import { ApplicationForm } from "@/components/hiring/ApplicationForm";
 import { JobForm } from "@/components/hiring/JobForm";
 import { JobStatusPill } from "@/components/hiring/StageChip";
+import { JobWebsiteToggle } from "@/components/hiring/JobWebsiteToggle";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getSignedInUser } from "@/server/current-user";
@@ -39,7 +40,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader title={job.title} />
-        <JobStatusPill status={job.status} />
+        <div className="flex flex-wrap items-center gap-4">
+          <JobStatusPill status={job.status} />
+          {canEdit ? <JobWebsiteToggle jobId={job.id} on={job.status === "OPEN"} closed={job.status === "CLOSED"} title={job.title} /> : null}
+        </div>
       </div>
 
       <Card>
@@ -63,7 +67,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <JobForm departments={await listManagedDepartments()}
             initial={{
               id: job.id, title: job.title, department: job.department ?? "", workMode: job.workMode,
-              description: job.description, criteria: job.criteria, status: job.status, aiInterview: job.aiInterview, aiInterviewQuestions: job.aiInterviewQuestions,
+              description: job.description, criteria: job.criteria, status: job.status, aiInterview: job.aiInterview, aiInterviewQuestions: job.aiInterviewQuestions, aiInterviewInstructions: job.aiInterviewInstructions, aiInterviewLanguage: job.aiInterviewLanguage, aiInterviewStyle: job.aiInterviewStyle,
             }}
           />
         ) : (

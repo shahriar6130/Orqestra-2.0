@@ -3,7 +3,8 @@
 // Additive changes only after skeleton-v1 (Plan 3.4 rule 6).
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
@@ -156,6 +157,11 @@ model User {
   filesReceived           SharedFileRecipient[] @relation("FileRecipient")
   tasksAssigned           WorkTask[]            @relation("TaskAssigner")
   tasksReceived           WorkTask[]            @relation("TaskAssignee")
+  tasksToReview           WorkTask[]            @relation("TaskReviewer")
+  projectsOwned           Project[]             @relation("ProjectOwner")
+  projectMemberships      ProjectMember[]       @relation("ProjectMemberUser")
+  projectInvitesSent      ProjectMember[]       @relation("ProjectInviter")
+  workComments            WorkComment[]
 }
 
 model AuthSession {
@@ -301,6 +307,10 @@ model Job {
   /// Candidates who apply through /jobs are invited to a written AI interview.
   aiInterview          Boolean       @default(true)
   aiInterviewQuestions Int           @default(5)
+  /// What HR wants the AI interviewer to focus on or avoid. Treated as guidance, never as a way around the fairness rules.
+  aiInterviewInstructions String?    @db.Text
+  aiInterviewLanguage  String        @default("en") // en | bn | candidate (the language the candidate writes in)
+  aiInterviewStyle     String        @default("standard") // friendly | standard | challenging
   applications         Application[]
 }
 
@@ -313,8 +323,11 @@ model Candidate {
   /// /jobs account: set when the person verifies their email and chooses a password.
   passwordHash    String?
   emailVerifiedAt DateTime?
+  lastSignedInAt  DateTime?
   sessions        CandidateSession[]
   applications    Application[]
+
+  @@index([lastSignedInAt])
 }
 
 /// A signed-in /jobs visitor. Only a hash of the random session id is stored, so a session can be revoked.
@@ -781,10 +794,98 @@ model WorkTask {
   completedAt    DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
+  /// Set when the task belongs to a project. A project task is given to a team member who already joined, so it starts without a request.
+  projectId      String?
+  project        Project?      @relation(fields: [projectId], references: [id])
+  /// Who approves the finished work. Empty on a plain task, where the sender reviews.
+  reviewerId     String?
+  reviewer       User?         @relation("TaskReviewer", fields: [reviewerId], references: [id])
+  /// When the assignee began working. An ACTIVE task without it is "To do", with it "In progress".
+  startedAt      DateTime?
+  estimateHours  Float?
+  comments       WorkComment[]
 
+  @@index([projectId, state])
   @@index([assigneeId, state])
   @@index([assignerId, state])
   @@index([state, dueOn])
+}
+
+// ---------- projects: a team works on a goal together ----------
+
+enum ProjectState {
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum ProjectMemberState {
+  INVITED
+  ACTIVE
+  DECLINED
+  REMOVED
+  LEFT
+}
+
+model Project {
+  id          String          @id @default(cuid())
+  name        String
+  description String          @db.Text
+  goal        String?         @db.Text
+  state       ProjectState    @default(ACTIVE)
+  priority    String          @default("normal") // low | normal | high
+  ownerId     String
+  owner       User            @relation("ProjectOwner", fields: [ownerId], references: [id])
+  startOn     DateTime?       @db.Date
+  dueOn       DateTime?       @db.Date
+  completedAt DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  members     ProjectMember[]
+  tasks       WorkTask[]
+  comments    WorkComment[]
+
+  @@index([ownerId, state])
+  @@index([state, dueOn])
+}
+
+model ProjectMember {
+  id            String             @id @default(cuid())
+  projectId     String
+  project       Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User               @relation("ProjectMemberUser", fields: [userId], references: [id])
+  /// LEAD runs the project (the creator always is one); MEMBER does assigned work.
+  role          String             @default("MEMBER")
+  /// What they will do on this project, e.g. "Backend". Free text.
+  roleTitle     String?
+  state         ProjectMemberState @default(INVITED)
+  message       String?            @db.Text // the invitation note
+  invitedById   String
+  invitedBy     User               @relation("ProjectInviter", fields: [invitedById], references: [id])
+  invitedAt     DateTime           @default(now())
+  respondedAt   DateTime?
+  declineReason String?
+
+  @@unique([projectId, userId])
+  @@index([userId, state])
+}
+
+/// A comment on a project or on one of its tasks (or any task).
+model WorkComment {
+  id        String    @id @default(cuid())
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id])
+  projectId String?
+  project   Project?  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskId    String?
+  task      WorkTask? @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  body      String    @db.Text
+  createdAt DateTime  @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([taskId, createdAt])
 }
 
 /// Files and settings kept in the database instead of on disk (STORAGE_DRIVER=db). Used on hosts such as

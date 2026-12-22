@@ -15,7 +15,8 @@ export const SetupConnectionsSchema = z.object({
   aiModel: z.string().trim().max(150),
 }).superRefine((input, ctx) => {
   if (input.aiProvider === "configured" || input.aiProvider === "mock") return;
-  if (!serviceUrl.safeParse(input.aiUrl).success) ctx.addIssue({ code: "custom", path: ["aiUrl"], message: "Enter an HTTP(S) endpoint without embedded credentials, query parameters or a fragment." });
+  // Ollama and Anthropic have well-known addresses, so only an OpenAI-compatible service must be given one.
+  if ((input.aiProvider === "http" || input.aiUrl) && !serviceUrl.safeParse(input.aiUrl).success) ctx.addIssue({ code: "custom", path: ["aiUrl"], message: "Enter the service address, such as https://api.openai.com/v1 or http://localhost:11434. No key, query or fragment in it." });
   if (!input.aiModel) ctx.addIssue({ code: "custom", path: ["aiModel"], message: "Enter the model name." });
 });
 

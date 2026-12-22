@@ -63,9 +63,9 @@ export const isBreakerOpen = () => defaultBreaker.isOpen();
 
 // ---------- request building ----------
 
-export function timeoutMs(env: Env = process.env): number {
+export function timeoutMs(env: Env = process.env, task?: TaskName): number {
   const n = Number(env.AI_TIMEOUT_MS);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_TIMEOUT_MS;
+  return Number.isFinite(n) && n > 0 ? n : providerName(env) === "ollama" && task === "compile-agent" ? 60000 : DEFAULT_TIMEOUT_MS;
 }
 
 const MODEL_VAR: Record<TaskName, string> = {
@@ -74,6 +74,7 @@ const MODEL_VAR: Record<TaskName, string> = {
   "draft-criteria": "AI_MODEL_CRITERIA",
   "interview-turn": "AI_MODEL_EVALUATE",
   "interview-assess": "AI_MODEL_EVALUATE",
+  assistant: "AI_MODEL_EVALUATE",
 };
 
 /** Model per task from the environment (AI-01). Only the mock may run without one. */
@@ -91,7 +92,7 @@ export function buildCall(task: TaskName, input: unknown, env: Env = process.env
     system: PROMPTS[task].system,
     user: JSON.stringify(input),
     model: modelFor(task, env),
-    timeoutMs: timeoutMs(env),
+    timeoutMs: timeoutMs(env, task),
     temperature: 0,
   };
 }

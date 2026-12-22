@@ -3,6 +3,8 @@ export const ANSWER_MIN = 2;
 export const ANSWER_MAX = 4000;
 export const QUESTIONS_MIN = 3;
 export const QUESTIONS_MAX = 10;
+export const INTERVIEW_LANGUAGES = [["en", "English"], ["bn", "Bangla"], ["candidate", "The language the candidate writes in"]] as const;
+export const INTERVIEW_STYLES = [["friendly", "Friendly: warm and encouraging"], ["standard", "Standard: professional"], ["challenging", "Challenging: asks for more depth"]] as const;
 
 export type InterviewCriterion = { id: string; label: string; must: boolean };
 export type Turn = { role: "AI" | "CANDIDATE"; text: string };

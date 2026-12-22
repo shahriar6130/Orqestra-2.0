@@ -1,10 +1,10 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { DateTime } from "luxon";
 import { addWorkingDays, type Policy } from "@/lib/hr-policy";
 import type { Reference } from "./cases";
 
 /** Direct Prisma queries for the expected rules, independent of the catalog filter builder. */
-export async function referenceIds(client: PrismaClient, reference: Reference, instant: Date, policy: Policy, holidays: Set<string>) {
+export async function referenceIds(client: Prisma.TransactionClient, reference: Reference, instant: Date, policy: Policy, holidays: Set<string>) {
   const now = DateTime.fromJSDate(instant, { zone: policy.timezone });
   const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
   const date = now.toISODate()!;

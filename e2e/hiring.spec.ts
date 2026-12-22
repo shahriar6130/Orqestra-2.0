@@ -71,8 +71,7 @@ describe.skipIf(!BASE)("hiring end to end", () => {
     await page.waitForURL(`${BASE}/hiring`, { timeout: 30_000 });
     await page.getByRole("link", { name: title, exact: true }).click();
     await page.waitForURL(/\/hiring\/jobs\/(?!new)[^/]+$/, { timeout: 30_000 });
-    await page.getByRole("button", { name: "Publish" }).click();
-    await page.getByText("Open", { exact: true }).first().waitFor();
+    await page.getByText("Open", { exact: true }).first().waitFor(); // a new job is on the website straight away
 
     // 2. Application with the fixture résumé and consent.
     await page.locator("#app-name").fill(`E2E Candidate ${stamp}`);

@@ -67,8 +67,31 @@ export function stopSpeech(): void {
   if (playerUrl) { URL.revokeObjectURL(playerUrl); playerUrl = null; }
 }
 
-/** Speaks the text with Piper. Falls back to the browser's own voice if Piper cannot run. Resolves when finished or stopped. */
-export async function speak(text: string, opts: { onStart?: () => void } = {}): Promise<void> {
+/**
+ * Reports how loud a playing voice is (0..1) about fifteen times a second, so the screen can move with it.
+ * Routing audio through Web Audio is only safe when the context is running (a suspended one would silence the voice),
+ * so this gives up, and leaves playback untouched, when it cannot start one.
+ */
+async function meterVoice(audio: HTMLAudioElement, onLevel: (level: number) => void): Promise<{ stop: () => void } | null> {
+  try {
+    const ctx = new AudioContext();
+    if (ctx.state !== "running") await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => window.setTimeout(r, 300))]);
+    if (ctx.state !== "running") { void ctx.close(); return null; }
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+    const source = ctx.createMediaElementSource(audio);
+    source.connect(analyser); analyser.connect(ctx.destination);
+    const data = new Uint8Array(analyser.fftSize);
+    const timer = window.setInterval(() => {
+      analyser.getByteTimeDomainData(data);
+      let sum = 0; for (const v of data) { const x = (v - 128) / 128; sum += x * x; }
+      onLevel(Math.min(1, Math.sqrt(sum / data.length) * 4.5));
+    }, 65);
+    return { stop: () => { window.clearInterval(timer); onLevel(0); void ctx.close(); } };
+  } catch { return null; }
+}
+
+/** Speaks the text with Piper. Falls back to the browser's own voice if Piper cannot run. Resolves when finished or stopped. `onLevel` only fires for Piper, whose audio can be measured. */
+export async function speak(text: string, opts: { onStart?: () => void; onLevel?: (level: number) => void } = {}): Promise<void> {
   stopSpeech();
   let cancelled = false;
   stopSpeaking = () => { cancelled = true; };
@@ -80,14 +103,18 @@ export async function speak(text: string, opts: { onStart?: () => void } = {}): 
     const url = URL.createObjectURL(wav);
     const audio = new Audio(url);
     player = audio; playerUrl = url;
+    const meter = opts.onLevel ? await meterVoice(audio, opts.onLevel) : null;
+    if (cancelled) { meter?.stop(); return; }
     await new Promise<void>((resolve) => {
       stopSpeaking = () => { cancelled = true; resolve(); };
       audio.onended = () => resolve(); audio.onerror = () => resolve();
       audio.play().then(() => opts.onStart?.(), () => resolve());
     });
+    meter?.stop();
     if (playerUrl === url) { URL.revokeObjectURL(url); playerUrl = null; player = null; }
-  } catch {
+  } catch (error) {
     if (cancelled || !("speechSynthesis" in window)) return;
+    console.warn("Piper could not speak; using the browser's own voice instead.", error);
     await new Promise<void>((resolve) => {
       const u = new SpeechSynthesisUtterance(text);
       u.onstart = () => opts.onStart?.(); u.onend = () => resolve(); u.onerror = () => resolve();

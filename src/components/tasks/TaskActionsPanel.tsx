@@ -1,5 +1,5 @@
 "use client";
-import { Check, RotateCcw, Send, X } from "lucide-react";
+import { Check, Play, RotateCcw, Send, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { taskActionAction } from "@/app/(app)/tasks/actions";
 import type { TaskAction } from "@/lib/work-tasks";
@@ -32,6 +32,7 @@ export function TaskActionsPanel({ id, actions }: { id: string; actions: TaskAct
       <div className="flex flex-wrap gap-2">
         {actions.accept ? <button type="button" disabled={pending} onClick={() => run("accept")} className={primary}><Check size={16} aria-hidden />Accept task</button> : null}
         {actions.decline ? <button type="button" onClick={() => { setOpen(open === "decline" ? null : "decline"); setError(null); }} className={danger}><X size={16} aria-hidden />Decline</button> : null}
+        {actions.start ? <button type="button" disabled={pending} onClick={() => run("start")} className={primary}><Play size={16} aria-hidden />Start working</button> : null}
         {actions.submit ? <button type="button" onClick={() => { setOpen(open === "submit" ? null : "submit"); setError(null); }} className={primary}><Send size={16} aria-hidden />Submit work</button> : null}
         {actions.approve ? <button type="button" onClick={() => { setOpen(open === "approve" ? null : "approve"); setError(null); }} className={primary}><Check size={16} aria-hidden />Approve</button> : null}
         {actions.changes ? <button type="button" onClick={() => { setOpen(open === "changes" ? null : "changes"); setError(null); }} className={secondary}><RotateCcw size={16} aria-hidden />Ask for changes</button> : null}

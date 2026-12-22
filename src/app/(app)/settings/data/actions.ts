@@ -1,4 +1,5 @@
 "use server";
+import { demoLock } from "@/lib/demo-site";
 import { revalidatePath } from "next/cache";
 import { Forbidden } from "@/server/guard";
 import { findCandidateByEmail, runRetentionNow, startAnonymisation, type CandidateLookup } from "@/server/rights";
@@ -20,6 +21,7 @@ export async function lookupCandidateAction(_p: LookupState, fd: FormData): Prom
 }
 
 export async function anonymiseCandidateAction(candidateId: string): Promise<ActionResult> {
+  { const locked = demoLock(); if (locked) return { ok: false, message: locked }; }
   try {
     const r = await startAnonymisation({ candidateId });
     revalidatePath("/settings/data");
@@ -31,6 +33,7 @@ export async function anonymiseCandidateAction(candidateId: string): Promise<Act
 }
 
 export async function runRetentionAction(): Promise<RetentionState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   if (!heavyActionThrottle.hit(`retention:${ipKey(await actionIp())}`).allowed) {
     return { error: "Please wait a moment before running retention again." };
   }

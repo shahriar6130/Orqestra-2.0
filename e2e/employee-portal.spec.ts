@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { createClient } from "@/server/db";
 import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
 
-// Mail (at /inbox), File share and Announcements joined My work with issue #95.
-const entries = ["Overview", "My tasks", "Mail", "File share", "Announcements", "Attendance", "Leave"];
+// Messages (at /inbox), File share and Announcements joined My work with issue #95.
+const entries = ["Overview", "My tasks", "Messages", "File share", "Announcements", "Attendance", "Leave"];
 const shots = process.env.ORQ_PORTAL_SHOTS;
 const screenshotStyle = "nextjs-portal { visibility: hidden; }";
 
@@ -18,7 +18,7 @@ test.skipIf(!enabled)("employee overview and sidebar lead to personal work only"
     await nav.getByRole("link", { name: "Overview", exact: true }).waitFor({ timeout: 10_000 });
     expect(await nav.getByRole("link").allTextContents()).toEqual(entries);
     expect(await nav.locator('[aria-current="page"]').innerText()).toBe("Overview");
-    await nav.getByRole("region", { name: "My work" }).getByRole("link", { name: "Mail" }).waitFor();
+    await nav.getByRole("region", { name: "My work" }).getByRole("link", { name: "Messages" }).waitFor();
     await nav.getByRole("region", { name: "Time & leave" }).getByRole("link", { name: "Attendance" }).waitFor();
 
     const main = page.getByRole("main");
@@ -48,9 +48,9 @@ test.skipIf(!enabled)("employee overview and sidebar lead to personal work only"
     await expect.poll(() => nav.locator('[aria-current="location"]').innerText()).toBe("My tasks");
     await expect.poll(() => main.getByRole("link", { name: "Open exit case" }).count()).toBe(0);
 
-    await nav.getByRole("link", { name: "Mail" }).click();
+    await nav.getByRole("link", { name: "Messages" }).click();
     await page.waitForURL(`${BASE}/inbox`);
-    await main.getByRole("heading", { name: "Inbox" }).waitFor();
+    await main.getByRole("heading", { name: "Messages" }).waitFor();
     await nav.getByRole("link", { name: "Overview" }).click();
     await page.waitForURL(`${BASE}/portal`);
     await main.getByRole("link", { name: "Request leave" }).click();

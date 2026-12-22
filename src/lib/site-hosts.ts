@@ -16,6 +16,7 @@ export function hostConfig(env: Record<string, string | undefined> = process.env
 export function isPublicPath(pathname: string): boolean {
   if (pathname === "/jobs" || pathname.startsWith("/jobs/")) return true;
   if (pathname === "/careers" || pathname.startsWith("/careers/")) return true;
+  if (pathname.startsWith("/interview/")) return true; // the candidate's full-screen AI interview
   if (pathname.startsWith("/api/jobs/") || pathname.startsWith("/api/careers/") || pathname.startsWith("/api/branding/")) return true;
   if (pathname === "/api/health") return true;
   // The emailed "track your application" link: /portal/<long random token> (staff pages under /portal have short names).
@@ -34,7 +35,7 @@ export function routeByHost(host: string | null, pathname: string, search: strin
     if (pathname.startsWith("/api/")) return { action: "notfound" };
     return { action: "redirect", host: cfg.work, path: `${pathname}${search}` };
   }
-  if (h === cfg.work && (pathname === "/jobs" || pathname.startsWith("/jobs/") || pathname === "/careers" || pathname.startsWith("/careers/") || /^\/portal\/[A-Za-z0-9_-]{30,}/.test(pathname))) {
+  if (h === cfg.work && (pathname === "/jobs" || pathname.startsWith("/jobs/") || pathname === "/careers" || pathname.startsWith("/careers/") || pathname.startsWith("/interview/") || /^\/portal\/[A-Za-z0-9_-]{30,}/.test(pathname))) {
     return { action: "redirect", host: cfg.site, path: `${pathname}${search}` };
   }
   return { action: "next" };
@@ -65,7 +66,8 @@ export type PathDecision = { action: "next" } | { action: "rewrite"; to: string 
 
 export function routeByPath(pathname: string): PathDecision {
   if (pathname === "/") return { action: "rewrite", to: "/jobs" };
-  // "/work" itself is a real page (src/app/work/page.tsx); only what is under it is an alias.
+  // Website Audience lives under /work in every deployment mode.
+  if (pathname === "/work/audience" || pathname.startsWith("/work/audience/")) return { action: "next" };
   if (pathname.startsWith("/work/")) return { action: "rewrite", to: pathname.slice(5) };
   return { action: "next" };
 }

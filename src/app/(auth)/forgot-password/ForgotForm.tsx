@@ -8,8 +8,8 @@ export function ForgotForm({ ownerEntrance }: { ownerEntrance: boolean }) {
   const [state, action, pending] = useActionState<ForgotState, FormData>(requestPasswordReset, {});
   if (state.outbox) return (
     <div role="status" className="space-y-3 text-[15px] text-ink">
-      <p>This installation has no mail server, so nothing was emailed. If an active account uses that email, its reset link was saved to the local outbox on the computer that runs Orqestra.</p>
-      <p>Open it with <code className="font-mono text-[13px]">npm run mail:outbox</code> on that computer, or ask your Super Admin to find it under <strong>Settings → Company email</strong>.</p>
+      <p>This installation has no email service, so nothing was emailed. If an active account uses that email, its reset link was saved to the local outbox on the computer that runs Orqestra.</p>
+      <p>Open it with <code className="font-mono text-[13px]">npm run mail:outbox</code> on that computer, or ask your Super Admin to find it under <strong>Settings → Email</strong>.</p>
       {ownerEntrance ? <p>Super Admin with no other admin: <code className="font-mono text-[13px]">npm run reset-password -- you@company.com</code> prints a link directly.</p> : null}
     </div>
   );

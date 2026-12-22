@@ -9,3 +9,9 @@ export const DEMO_LOCKED = "This is switched off in the demo.";
 export const demoLock = (env: Record<string, string | undefined> = process.env): string | null => (demoSite(env) ? DEMO_LOCKED : null);
 
 export const DEMO_CANDIDATE_EMAIL = "demo.candidate@orqestra.example";
+
+/** A same-site path that starts with one of the allowed prefixes; null for anything else (so no open redirects). */
+export function safeLocalPath(to: string | null, prefixes: string[]): string | null {
+  if (!to || to.startsWith("//") || to.includes("\\") || /[\r\n]/.test(to)) return null;
+  return prefixes.some((p) => to === p || to.startsWith(`${p}/`) || to.startsWith(`${p}?`)) ? to : null;
+}

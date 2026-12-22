@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { HiringFrame } from "@/components/layout/frames";
 import { Briefcase, Plus } from "lucide-react";
 import { connection } from "next/server";
 import { Card } from "@/components/ui/Card";
@@ -6,6 +8,7 @@ import { ScrollableTable } from "@/components/ui/ScrollableTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { linkButtonCls } from "@/components/hiring/fields";
 import { JobStatusPill } from "@/components/hiring/StageChip";
+import { JobWebsiteToggle } from "@/components/hiring/JobWebsiteToggle";
 import { orRedirect } from "@/server/hiring/access";
 import { formatDhaka } from "@/server/hiring/format";
 import { listJobs, WORK_MODE_LABEL } from "@/server/hiring/jobs";
@@ -13,10 +16,8 @@ import { getT } from "@/server/i18n";
 
 export const instant = false;
 
-export default async function Page() {
-  await connection();
-  const t = await getT();
-  const jobs = await orRedirect(() => listJobs());
+// The title, the links and the table frame are on screen at once; only the rows wait for the database.
+export default function Page() {
   return (
     <div>
       <PageHeader title="Hiring" />
@@ -26,6 +27,17 @@ export default async function Page() {
           <Plus size={16} aria-hidden /> New job
         </Link>
       </div>
+      <Suspense fallback={<HiringFrame />}><Jobs /></Suspense>
+    </div>
+  );
+}
+
+async function Jobs() {
+  await connection();
+  const t = await getT();
+  const jobs = await orRedirect(() => listJobs());
+  return (
+    <>
       {jobs.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 py-12 text-center">
           <Briefcase size={28} className="text-muted" aria-hidden />
@@ -40,6 +52,7 @@ export default async function Page() {
               <tr className="border-b border-line text-[13px] text-muted">
                 <th className="px-6 py-3 font-medium">Job</th>
                 <th className="px-3 py-3 font-medium">Status</th>
+                <th className="px-3 py-3 font-medium">Website</th>
                 <th className="px-3 py-3 font-medium">Work mode</th>
                 <th className="px-3 py-3 text-right font-medium">Applications</th>
                 <th className="px-6 py-3 text-right font-medium">Created</th>
@@ -53,6 +66,7 @@ export default async function Page() {
                     {j.department ? <div className="text-[13px] text-muted">{j.department}</div> : null}
                   </td>
                   <td className="px-3 py-3"><JobStatusPill status={j.status} /></td>
+                  <td className="px-3 py-3"><JobWebsiteToggle jobId={j.id} on={j.status === "OPEN"} closed={j.status === "CLOSED"} title={j.title} /></td>
                   <td className="px-3 py-3 text-ink">{WORK_MODE_LABEL[j.workMode as keyof typeof WORK_MODE_LABEL] ?? j.workMode}</td>
                   <td className="px-3 py-3 text-right tabular-nums text-ink">{j._count.applications}</td>
                   <td className="px-6 py-3 text-right text-muted">{formatDhaka(j.createdAt)}</td>
@@ -63,6 +77,6 @@ export default async function Page() {
           </ScrollableTable>
         </Card>
       )}
-    </div>
+    </>
   );
 }

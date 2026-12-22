@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { CardFrame } from "@/components/layout/frames";
 import { Megaphone, Plus } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -33,13 +35,22 @@ function Item({ a, children }: { a: AnnouncementView; children?: React.ReactNode
   );
 }
 
-export default async function AnnouncementsPage({ searchParams }: { searchParams: Promise<{ submitted?: string }> }) {
+// The title and a card frame are on screen at once; only what is inside waits for the database.
+export default function AnnouncementsPage({ searchParams }: { searchParams: Promise<{ submitted?: string }> }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Announcements" action={<Link href="/announcements/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover"><Plus size={16} aria-hidden />New announcement</Link>} />
+      <Suspense fallback={<CardFrame />}><AnnouncementsPageBody searchParams={searchParams} /></Suspense>
+    </div>
+  );
+}
+
+async function AnnouncementsPageBody({ searchParams }: { searchParams: Promise<{ submitted?: string }> }) {
   await connection();
   if (!(await allowed("announcements.submit"))) return <NoAccess />;
   const [{ published, waiting, mine, unread }, sp] = await Promise.all([listAnnouncements(), searchParams]);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Announcements" action={<Link href="/announcements/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover"><Plus size={16} aria-hidden />New announcement</Link>} />
       <MarkRead ids={published.filter((a) => a.unread).map((a) => a.id)} />
       {sp.submitted ? <p role="status" className="rounded-card border border-line bg-tint p-3 text-[15px] text-ink">Submitted. An admin will review it before it is shown to everyone.</p> : null}
       {waiting.length ? (

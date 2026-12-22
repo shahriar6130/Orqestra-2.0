@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { getEnv } from "@/env";
+import { cronAuthorized } from "@/server/request-guards";
 import { runDueAgents, sendWeeklyBriefing } from "@/server/agents";
 import { runRetention } from "@/server/rights";
 
@@ -8,8 +9,7 @@ import { runRetention } from "@/server/rights";
 
 export async function GET(request: Request) {
   await connection();
-  const expected = `Bearer ${getEnv().CRON_SECRET}`;
-  if (request.headers.get("authorization") !== expected) {
+  if (!cronAuthorized(request, getEnv().CRON_SECRET)) {
     return Response.json({ error: "unauthorised" }, { status: 401 });
   }
   const agents = await runDueAgents();

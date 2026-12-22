@@ -15,6 +15,8 @@ describe("permissions matrix", () => {
     "logbook.view": ["SUPER_ADMIN"],
     "tasks.work": ["SUPER_ADMIN", "ADMIN", "EMPLOYEE"],
     "tasks.monitor": ["SUPER_ADMIN", "ADMIN"],
+    "projects.work": ["SUPER_ADMIN", "ADMIN", "EMPLOYEE"],
+    "projects.oversee": ["SUPER_ADMIN", "ADMIN"],
     "announcements.publish": ["SUPER_ADMIN", "ADMIN"],
     "announcements.submit": ["SUPER_ADMIN", "ADMIN", "EMPLOYEE"],
     "files.share": ["SUPER_ADMIN", "ADMIN", "EMPLOYEE"],

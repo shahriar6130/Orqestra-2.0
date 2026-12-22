@@ -131,7 +131,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 ) : null}
                 {iv.meetingDetails ? <p>Meeting details: {iv.meetingDetails}</p> : null}
                 <p className="text-sm text-muted">Feedback: {iv.feedback.map((f) => `${f.name} — ${f.submitted ? "submitted" : "awaiting scorecard"}`).join(", ")}</p>
-                <p className="text-sm text-muted">Candidate email: {iv.mailStatus === "SENT" ? "accepted by mail server" : iv.mailStatus === null ? "not tracked for this older interview" : iv.mailStatus === "SENDING" ? "attempt in progress or awaiting retry" : "not confirmed"}</p>
+                <p className="text-sm text-muted">Candidate email: {iv.mailStatus === "SENT" ? "accepted by the email service" : iv.mailStatus === null ? "not tracked for this older interview" : iv.mailStatus === "SENDING" ? "attempt in progress or awaiting retry" : "not confirmed"}</p>
                 {canEdit && iv.mailStatus && iv.mailStatus !== "SENT" ? <RetryInterviewEmail interviewId={iv.id} applicationId={app.id} /> : null}
               </li>
             ))}

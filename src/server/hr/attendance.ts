@@ -154,15 +154,18 @@ export type TeamLine = { employeeId: string; name: string; email: string; depart
 /** Today for everyone the viewer may see: all staff for Owner/Admin, the reporting tree for a Manager. */
 export async function getTeamToday(dateIso?: string): Promise<TeamLine[]> {
   await requireRole(...rolesFor("attendance.view_team"));
-  const [policy, holidays] = await Promise.all([getPolicy(), getHolidaySet()]);
   const now = new Date();
-  const date = dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso) ? dateIso : localDate(now, policy);
-  const all = await db.employee.findMany({
-    where: { status: { not: "EXITED" } },
-    select: { id: true, managerId: true, title: true, department: { select: { name: true } }, user: { select: { name: true, email: true } } },
-    orderBy: { user: { name: "asc" } },
-  });
-  const [rows, leaves] = await Promise.all([
+  const policyAsked = getPolicy();
+  const date = dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso) ? dateIso : localDate(now, await policyAsked);
+  // All five questions at once (the date is known by now), not one after another.
+  const [policy, holidays, all, rows, leaves] = await Promise.all([
+    policyAsked,
+    getHolidaySet(),
+    db.employee.findMany({
+      where: { status: { not: "EXITED" } },
+      select: { id: true, managerId: true, title: true, department: { select: { name: true } }, user: { select: { name: true, email: true } } },
+      orderBy: { user: { name: "asc" } },
+    }),
     db.attendance.findMany({ where: { workDate: asDate(date) } }),
     db.leaveRequest.findMany({ where: { state: "APPROVED", startDate: { lte: asDate(date) }, endDate: { gte: asDate(date) } }, select: { employeeId: true } }),
   ]);

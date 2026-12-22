@@ -4,12 +4,13 @@ import { requireOffice } from "@/server/hiring/jobs-portal";
 import { redirect } from "next/navigation";
 import { DemoCandidateButton, SignInForm } from "@/components/jobs/AuthForms";
 import { demoSite } from "@/lib/demo-site";
+import { jobsReturn } from "@/lib/jobs-return";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
 import { getCandidate } from "@/server/hiring/candidate-auth";
 
 export const instant = false;
 export const metadata: Metadata = { title: "Sign in" };
-const safeNext = (v?: string) => (v && v.startsWith("/jobs") && !v.startsWith("//") && !v.includes("\\") ? v : "/jobs/me");
+const safeNext = jobsReturn;
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   await connection();

@@ -9,5 +9,5 @@ export function StageChip({ stage }: { stage: string }) {
 export function JobStatusPill({ status }: { status: string }) {
   if (status === "OPEN") return <StatusPill tone="success">Open</StatusPill>;
   if (status === "CLOSED") return <StatusPill tone="danger">Closed</StatusPill>;
-  return <StatusPill tone="neutral">Draft</StatusPill>;
+  return <StatusPill tone="neutral">Hidden</StatusPill>;
 }

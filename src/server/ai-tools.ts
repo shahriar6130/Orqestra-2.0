@@ -18,11 +18,16 @@ function headersFor(provider: AiSettings["provider"], token?: string): Headers {
   return h;
 }
 
+/** A hosted server (Vercel) has no "localhost" that is the user's computer. Say so instead of a vague network error. */
+const hostedLocal = (base: URL | null): string | null =>
+  base && process.env.VERCEL && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname) ? "This server is online, so it cannot reach an AI running on your own computer (localhost). Use a cloud service address, or run Orqestra on the same computer as the AI." : null;
+
 const why = (error: unknown) => error instanceof DOMException && error.name === "TimeoutError" ? "The service did not answer within a minute. A local model may still be loading; try again." : "Could not reach the service. Check the address.";
 
 export async function listModels(s: AiSettings, f: typeof fetch = fetch): Promise<ToolResult> {
   const base = baseFor(s);
   if (s.provider === "mock" || !base) return { ok: false, detail: "Choose a service and enter its address first." };
+  const local = hostedLocal(base); if (local) return { ok: false, detail: local };
   try {
     const res = await f(new URL(`${base.href}/models`), { headers: headersFor(s.provider, s.token), signal: AbortSignal.timeout(10000), redirect: "error", cache: "no-store" });
     if (res.status === 401 || res.status === 403) return { ok: false, detail: "The service rejected the key (HTTP " + res.status + ")." };
@@ -35,6 +40,7 @@ export async function listModels(s: AiSettings, f: typeof fetch = fetch): Promis
 /** One tiny request through the same provider code the app uses, so a pass means the real thing works. */
 export async function testChat(s: AiSettings, f: typeof fetch = fetch): Promise<ToolResult> {
   if (s.provider === "mock") return { ok: true, detail: "Mock AI needs no connection. It answers with built-in sample results." };
+  const local = hostedLocal(baseFor(s)); if (local) return { ok: false, detail: local };
   const started = Date.now();
   try {
     const env = { AI_PROVIDER: s.provider, AI_SERVICE_URL: serviceUrl(s.url), AI_SERVICE_TOKEN: s.token || undefined, AI_MAX_TOKENS: "64" };

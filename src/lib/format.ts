@@ -18,3 +18,6 @@ export const fmtDateTime = (iso: string, tz = DHAKA, locale: Locale = "en") =>
 /** "2026-12" -> "December 2026" / "ডিসেম্বর 2026": month name localised, year in Western digits. */
 export const fmtMonth = (ym: string, locale: Locale = "en") =>
   new Intl.DateTimeFormat(tag(locale), { month: "long", year: "numeric", timeZone: "UTC", numberingSystem: "latn" }).format(new Date(`${ym}-15T12:00:00Z`));
+
+/** Today's date as YYYY-MM-DD in the organisation's time zone (Dhaka by default). Between 18:00 and midnight UTC it is already tomorrow there. */
+export const todayIn = (tz = DHAKA, now: Date = new Date()): string => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

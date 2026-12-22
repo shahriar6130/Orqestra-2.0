@@ -59,8 +59,8 @@ export default async function AgentsPage() {
         </Link>
       </div>
       <nav aria-label={tr("Agents")} className="flex flex-wrap gap-2">
-        <span aria-current="page" className="rounded-full bg-sidebar-selected px-4 py-1.5 text-sm font-medium text-ink">{tr("Agents")}</span>
-        {links.map(([href, label]) => <Link key={href} href={href} className="rounded-full border border-line px-4 py-1.5 text-sm text-ink hover:bg-tint">{tr(label)}</Link>)}
+        <span aria-current="page" className="rounded-control border border-brand-strong bg-brand-strong px-4 py-1.5 text-sm text-white">{tr("Agents")}</span>
+        {links.map(([href, label]) => <Link key={href} href={href} data-nav-swap className="rounded-control border border-line px-4 py-1.5 text-sm text-ink">{tr(label)}</Link>)}
       </nav>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         {tiles.map((t) => (

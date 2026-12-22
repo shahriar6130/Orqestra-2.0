@@ -1,5 +1,5 @@
 // Prints the messages saved in the local outbox (issues #54, #32), newest first.
-// Use it when no mail server is set up: sign-in and password-reset links end up here.
+// Use it when no email service is set up: sign-in and password-reset links end up here.
 import { listOutbox } from "../src/server/mail-settings";
 
 const messages = await listOutbox(Number(process.argv[2]) || 10);

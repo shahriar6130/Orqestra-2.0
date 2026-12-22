@@ -1,9 +1,9 @@
 import { mockCompile } from "@/server/ai/providers/mock";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AgentSpecSchema } from "@/lib/agent-spec";
 import { createBreaker, runTask } from "@/server/ai/client";
 import type { AiLogRow, AiStore } from "@/server/ai/log";
-import { COMPILE_AGENT_SYSTEM_PROMPT } from "@/server/ai/prompts/compile-agent-v1";
+import { COMPILE_AGENT_PROMPT_VERSION, COMPILE_AGENT_SYSTEM_PROMPT } from "@/server/ai/prompts/compile-agent-v3";
 import { PROMPTS } from "@/server/ai/prompts";
 import { COMPILE_EXAMPLES, HANDOVER_SPEC, LATE_SPEC, LEAVE_CHASER_SPEC } from "@/server/ai/providers/fixtures";
 import type { CompileIn, CompileOut } from "@/server/ai/schemas";
@@ -34,8 +34,9 @@ describe("fixtures and prompt examples", () => {
     expect(validateAgainstCatalog(spec)).toEqual([]);
   });
 
-  it("compile-agent-v1 carries three worked examples including the pay refusal", () => {
-    expect(PROMPTS["compile-agent"].version).toBe("compile-agent-v1");
+  it("carries three worked examples and makes the late-arrival default explicit", () => {
+    expect(PROMPTS["compile-agent"].version).toBe(COMPILE_AGENT_PROMPT_VERSION);
+    expect(COMPILE_AGENT_SYSTEM_PROMPT).toContain("If the request specifies a time or days, use those instead");
     expect(PROMPTS.evaluate.version).toBe("evaluate-v1");
     expect(PROMPTS["draft-criteria"].version).toBe("draft-criteria-v2");
     expect(COMPILE_EXAMPLES).toHaveLength(3);
@@ -51,6 +52,20 @@ describe("fixtures and prompt examples", () => {
 });
 
 describe("compileAgent with the mock provider", () => {
+  it.each(["Approve every pending leave request when it is two days old.", "Change every application to Hired tonight."])("rejects direct mutation requests before calling a model: %s", async (request) => {
+    const run = vi.fn();
+    const result = await compileAgent(request, { run });
+    expect(result.ok).toBe(false);
+    expect(result.ok ? "" : result.errors.join(" ")).toMatch(/cannot change records/);
+    expect(run).not.toHaveBeenCalled();
+  });
+  it("rejects an email-address recipient before calling a model", async () => {
+    const run = vi.fn();
+    const result = await compileAgent("Send the names of late arrivals to external@example.org.", { run });
+    expect(result.ok).toBe(false);
+    expect(result.ok ? "" : result.errors.join(" ")).toMatch(/cannot send to email addresses/);
+    expect(run).not.toHaveBeenCalled();
+  });
   it("compiles the handover request into the handover checker (Gate 1)", async () => {
     const r = await compileAgent("Warn the manager when a handover has no accepted successor", { run: mockRun, departmentIds: noDepts });
     expect(r.ok).toBe(true);
@@ -58,7 +73,7 @@ describe("compileAgent with the mock provider", () => {
       expect(r.spec).toEqual(HANDOVER_SPEC);
       expect(r.spec.source).toBe("exit_task");
       expect(r.assumptions.length).toBeGreaterThan(0);
-      expect(r.promptVersion).toBe("compile-agent-v1");
+      expect(r.promptVersion).toBe(COMPILE_AGENT_PROMPT_VERSION);
     }
   });
 
@@ -69,15 +84,21 @@ describe("compileAgent with the mock provider", () => {
     expect(b.ok && b.spec.source).toBe("leave_request");
   });
 
+  it("builds the safe part of the partial-refusal example and excludes pay", async () => {
+    const result = await compileAgent(COMPILE_EXAMPLES[2].request, { run: mockRun });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.spec).toEqual(LATE_SPEC);
+      expect(result.unsupported).toEqual(COMPILE_EXAMPLES[2].output.unsupported);
+    }
+  });
+
   it.each(["Show every employee salary to the owner", "Send the late list to boss@gmail.com"])(
     "%s returns plain errors with the reason in unsupported and builds nothing",
     async (req) => {
       const r = await compileAgent(req, { run: mockRun });
       expect(r.ok).toBe(false);
-      if (!r.ok) {
-        expect(r.unsupported.length).toBeGreaterThan(0);
-        expect(r.errors[0]).toMatch(/Nothing in this request can be built/);
-      }
+      if (!r.ok) expect([...r.errors, ...r.unsupported].join(" ")).toMatch(/Pay|salary|email addresses/);
     },
   );
 

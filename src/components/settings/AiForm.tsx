@@ -72,7 +72,9 @@ export function AiForm({ saved, serverDefault }: { saved: Saved; serverDefault: 
             {shown("models")}
             <div className="sm:col-span-2"><label className={label} htmlFor="ai-model">Model</label>
               <ModelPick id="ai-model" name="model" models={models} initial={saved?.model ?? ""} placeholder="for example gpt-4.1 or claude-sonnet" invalid={Boolean(fe.model)} />{err("model")}</div>
-            <div><label className={label} htmlFor="ai-timeout">Wait up to (ms)</label><input id="ai-timeout" name="timeoutMs" type="number" min={1000} max={120000} step={1000} defaultValue={saved?.timeoutMs ?? 20000} className={field} /></div>
+            <div><label className={label} htmlFor="ai-timeout">Wait up to (ms)</label><input id="ai-timeout" name="timeoutMs" type="number" min={1000} max={120000} step={1000} defaultValue={saved?.timeoutMs ?? 20000} aria-describedby={provider === "ollama" ? "ai-timeout-help" : undefined} className={field} />
+              {provider === "ollama" && <p id="ai-timeout-help" className="mt-1 text-[13px] text-muted">Local models can take longer to build an agent. Try 60,000 ms if requests time out. This limit applies to every AI task.</p>}
+            </div>
             <div><label className={label} htmlFor="ai-max">Longest reply (tokens)</label><input id="ai-max" name="maxTokens" type="number" min={256} max={32000} step={256} defaultValue={saved?.maxTokens ?? 4096} className={field} /></div>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
               <button type="button" disabled={busy} onClick={() => run("chat")} className={secondary}>Test model</button>

@@ -6,6 +6,8 @@ import { rolesFor } from "@/lib/roles";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
+import { forget, remember } from "@/server/memo";
+import { getWorkspace } from "@/server/workspace";
 
 export const DEFAULT_AI_CAP = 200;
 
@@ -16,16 +18,12 @@ export class PolicyError extends Error {
 }
 
 /** The organisation's work policy, or the defaults before setup. */
-export async function getPolicy(): Promise<Policy> {
-  const row = await db.orgPolicy.findFirst();
-  if (!row) return DEFAULT_POLICY;
-  return {
-    timezone: row.timezone,
-    workStart: row.workStart,
-    graceMinutes: row.graceMinutes,
-    standardHours: row.standardHours,
-    weekendDays: row.weekendDays,
-  };
+export function getPolicy(): Promise<Policy> {
+  return remember(`policy:${getWorkspace()}`, 15_000, async () => {
+    const row = await db.orgPolicy.findFirst();
+    if (!row) return DEFAULT_POLICY;
+    return { timezone: row.timezone, workStart: row.workStart, graceMinutes: row.graceMinutes, standardHours: row.standardHours, weekendDays: row.weekendDays };
+  });
 }
 
 /** The policy plus the AI daily cap, for the settings page. */
@@ -39,8 +37,8 @@ export async function getPolicyForEdit(): Promise<PolicyInput> {
 
 /** ISO dates (YYYY-MM-DD) of holidays. */
 export async function getHolidaySet(): Promise<Set<string>> {
-  const rows = await db.holiday.findMany({ select: { date: true } });
-  return new Set(rows.map((r) => r.date.toISOString().slice(0, 10)));
+  const days = await remember(`holidays:${getWorkspace()}`, 15_000, async () => (await db.holiday.findMany({ select: { date: true } })).map((r) => r.date.toISOString().slice(0, 10)));
+  return new Set(days);
 }
 
 export async function listHolidays() {
@@ -62,6 +60,7 @@ export async function updatePolicy(raw: unknown): Promise<void> {
   const { aiDailyCallCap, ...workPolicy } = parsed.data;
   const data = actor.role === "SUPER_ADMIN" ? { ...workPolicy, aiDailyCallCap } : workPolicy;
   await db.orgPolicy.update({ where: { id: row.id }, data });
+  forget("policy:");
   await emit(actor.id, "settings.updated", "OrgPolicy", row.id, { fields: Object.keys(data) });
 }
 
@@ -71,11 +70,13 @@ export async function addHoliday(name: string, isoDate: string): Promise<void> {
   if (name.trim().length < 2) throw new PolicyError("Enter a name for the holiday.");
   const date = new Date(`${isoDate}T00:00:00Z`);
   const row = await db.holiday.upsert({ where: { date }, update: { name: name.trim() }, create: { date, name: name.trim() } });
+  forget("holidays:");
   await emit(actor.id, "settings.updated", "Holiday", row.id, { added: isoDate });
 }
 
 export async function removeHoliday(id: string): Promise<void> {
   const actor = await requireRole(...rolesFor("settings.edit"));
   await db.holiday.delete({ where: { id } });
+  forget("holidays:");
   await emit(actor.id, "settings.updated", "Holiday", id, { removed: true });
 }

@@ -21,9 +21,7 @@ What runs:
 - **`app`** is the web app, with uploads in the `storage` volume.
 - **`scheduler`** calls `/api/cron/agents` every 5 minutes with `CRON_SECRET`. That route runs due agents, the weekly briefing check and the retention job.
 
-Add `--profile mail` to also start MailHog (inbox on http://localhost:8025, set `SMTP_URL=smtp://mailhog:1025`).
-
-MailHog is a test service: protect its published ports or bind them to loopback, and do not send real personal data to it. Compose passes `SMTP_URL`, `MAIL_FROM`, and the four `OIDC_*` settings to the app when supplied. OIDC requires a provider address reachable by both the user's browser and the app container.
+Email goes out through Brevo's API (see "Email" below). Compose passes `BREVO_API_KEY`, `MAIL_FROM`, and the four `OIDC_*` settings to the app when supplied. OIDC requires a provider address reachable by both the user's browser and the app container.
 
 The image runs `next start` as a non-root user. `next.config.ts` has no `output: "standalone"` yet, so the image is larger than it needs to be.
 
@@ -67,6 +65,16 @@ Project environment variables:
 
 **Public demo (`DEMO_SITE=1`)**: makes the whole deployment the sample company "Brightwave Studio" for showing the product. The build fills an empty database with sample data; the login page offers one-click Super Admin, HR Admin and Employee entrances, and the jobs site offers a ready-made candidate (sign-up shows its confirmation link on the page since there is no inbox). Visitors can change sample data, but anything that reaches other servers (AI, mail, FTP, database, import) is locked, a banner says it is a demo, and a daily cron (`/api/cron/demo-reset`) wipes and reseeds everything. Do not set this on a real company's database: the reset deletes all of it.
 
+### Email
+
+There is no SMTP. Orqestra sends email through the [Brevo](https://www.brevo.com) transactional API (free plan: 300 emails a day), which also works on Vercel.
+
+1. In Brevo, add and verify a sender (Senders, domains & dedicated IPs → Senders). If you use an API key with an IP allow-list, allow your server's address.
+2. Create an API key (your name → SMTP & API → API keys).
+3. Set `BREVO_API_KEY` and `MAIL_FROM="Orqestra <hr@yourcompany.com>"`, or save both in Settings → Email and press **Test connection**, then **Send test message to me**.
+
+Without a key, no email is sent. Messages that carry a sign-in link (invites, password resets, candidate confirmation) are kept in a local outbox instead (`npm run mail:outbox`, or the list under Settings → Email), so a single computer still works. In the public demo (`DEMO_SITE=1`) nothing is ever sent: every message goes to the **Demo mailbox** under Settings → Email, with its links ready to click.
+
 Limits on Vercel: request bodies are at most 4.5 MB (large résumés and shared files fail), the daily cron schedule in `vercel.json` is the most the free plan allows, and outgoing FTP/SMTP needs a server reachable from the internet.
 
 ## Without Docker
@@ -98,16 +106,16 @@ An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration
 | `CRON_SECRET` | yes | none | Shared secret for scheduled calls to `/api/cron/*`. At least 24 random characters. |
 | `APP_URL` | yes | `http://localhost:3000` in Compose | Public address of the app, used in links and emails. |
 | `WORK_HOST` | no | none | Where staff (Super Admin, Admin, Employee) work, for example `work.company.com` (add `:port` locally). Set it together with `PUBLIC_HOST`; set `APP_URL` to this address so invite and reset links point here. |
-| `PUBLIC_HOST` | no | none | Where everyone else goes, for example `company.com`. It serves only `/jobs` (browse, sign up, apply, AI interview) and candidate links; its home page opens `/jobs`, and any staff address is sent to `WORK_HOST`. Point both names at the same server. Locally use `work.localhost:3000` and `site.localhost:3000` (a bare `localhost` confuses Next's dev redirects). |
+| `PUBLIC_HOST` | no | none | Where everyone else goes, for example `company.com`. It serves only `/jobs` (browse, sign up, apply), `/interview` (the full-screen AI interview) and candidate links; its home page opens `/jobs`, and any staff address is sent to `WORK_HOST`. Point both names at the same server. Locally use `work.localhost:3000` and `site.localhost:3000` (a bare `localhost` confuses Next's dev redirects). |
 | `NEXT_PUBLIC_SITE_MODE` | no | none | Set to `paths` for one address with two doors: `/` is the public jobs portal and `/work` is the office sign-in (`/work/<page>` also works). Staff pages keep their paths (`/dashboard`, `/hiring`); signed-out staff are sent to `/work`. Ignored when `WORK_HOST` and `PUBLIC_HOST` are set. Needs a rebuild or dev-server restart, because it is read at build time. |
 | `AI_PROVIDER` | no | `mock` | `mock`, `http`, `anthropic` or `ollama`. `mock` needs no network. |
 | `AI_SERVICE_URL` | with `http` | none | Address of the AI service. Leave unset, not empty, when unused. |
 | `AI_SERVICE_TOKEN` | with `anthropic` | none | Anthropic API key; optional bearer token for HTTP or Ollama services. |
-| `AI_TIMEOUT_MS` | no | `20000` | Time allowed for one AI call. |
+| `AI_TIMEOUT_MS` | no | `20000` (`60000` for Ollama agent compilation) | Time allowed for one AI attempt. An explicit setting, including a saved AI settings timeout, overrides the default. |
 | `AI_MODEL_COMPILE` | no | provider default | Model used to compile agent descriptions. |
 | `AI_MODEL_EVALUATE` | no | provider default | Model used for evidence-checked review. |
 | `AI_MODEL_CRITERIA` | no | provider default | Model used to draft job criteria. |
-| `SMTP_URL` | no | none | Outgoing email, for example `smtp://mailhog:1025`. Unset means no email is sent. |
+| `BREVO_API_KEY` | no | none | API key from Brevo (SMTP & API → API keys). With a verified sender in `MAIL_FROM`, Orqestra sends real email. Unset means nothing is emailed; sign-in links are kept in the local outbox. Can also be saved in Settings → Email. |
 | `OIDC_ISSUER` | no | none | Issuer URL of an OpenID Connect provider. With the next two, the sign-in page shows a single sign-on button. People must already have an account; the provider never creates one. |
 | `OIDC_CLIENT_ID` | no | none | Client ID registered with the provider. The redirect address is `APP_URL/api/auth/oidc/callback`. |
 | `OIDC_CLIENT_SECRET` | no | none | Client secret for the provider. |
@@ -120,7 +128,7 @@ Before deploying the revocable-session migration, pause sign-ins and drain every
 OIDC providers and discovered endpoints must use HTTPS in production. A provider's verified email automatically links its issuer and subject to an existing active account on first sign-in; subsequent sign-ins must match that identity and email. Use only providers trusted to verify company email addresses.
 | `STORAGE_DRIVER` | no | `local` | `local` stores files on disk. `s3` is not built yet. |
 | `STORAGE_DIR` | no | `./storage` | Upload and local configuration directory; Compose sets `/data/storage`. |
-| `MAIL_FROM` | no | `Orqestra <no-reply@orqestra.local>` | Sender for outgoing mail. |
+| `MAIL_FROM` | no | `Orqestra <no-reply@orqestra.local>` | Sender for outgoing mail, as `Name <address>`. With Brevo the address must be a verified sender. |
 | `AI_MAX_TOKENS` | no | `4096` | Positive integer output limit for Anthropic. |
 | `DEMO_ENABLED` | no | disabled | Set `1` only for a single-operator local development demo. Production always disables switching. |
 | `DEMO_DATABASE_URL` | no | derived from the configured office database | Separate local demo database connection; use the exact same loopback hostname and port, a distinct database name, and no URL parameters. |

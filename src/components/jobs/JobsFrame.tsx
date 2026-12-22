@@ -25,7 +25,7 @@ export async function JobsFrame({ children, wide = false, medium = false, closed
   return (
     <div className="pub relative min-h-dvh overflow-x-clip bg-white">
       <div aria-hidden className="jobs-wash" />
-      <DemoBanner other={{ href: staffEntry(), label: "Open the office side" }} />
+      <DemoBanner />
       <header className="relative z-30 mx-auto grid max-w-[1440px] grid-cols-[1fr_auto_1fr] items-start px-6 py-6 md:px-8">
         {closed ? <span /> : (
           <>

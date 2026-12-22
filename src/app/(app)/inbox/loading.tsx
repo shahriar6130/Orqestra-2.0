@@ -1,5 +1,5 @@
-import { MailSkeleton } from "@/components/ui/Skeleton";
+import { RouteLoading } from "@/components/layout/RouteLoading";
 
 export default function Loading() {
-  return <MailSkeleton />;
+  return <RouteLoading fullBleed />;
 }

@@ -1,4 +1,5 @@
 "use server";
+import { demoLock } from "@/lib/demo-site";
 
 import { revalidatePath } from "next/cache";
 import { Forbidden } from "@/server/guard";
@@ -14,6 +15,7 @@ function message(error: unknown, fallback: string) {
 }
 
 export async function createApiKeyAction(_state: IntegrationState, form: FormData): Promise<IntegrationState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try {
     const key = await createApiKey({ name: form.get("name"), scopes: form.getAll("scopes") });
     revalidatePath("/agents/integrations");
@@ -34,6 +36,7 @@ export async function revokeApiKeyAction(keyId: string): Promise<IntegrationStat
 }
 
 export async function createWebhookAction(_state: IntegrationState, form: FormData): Promise<IntegrationState> {
+  { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try {
     const key = await createWebhook({ url: form.get("url"), verbs: form.getAll("verbs") });
     revalidatePath("/agents/integrations");

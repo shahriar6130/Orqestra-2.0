@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { UserPlus } from "lucide-react";
+import { EmployeesFrame } from "@/components/layout/frames";
 import Link from "next/link";
 import { connection } from "next/server";
 import { NoAccess } from "@/components/ui/NoAccess";
@@ -16,7 +18,19 @@ import { getT } from "@/server/i18n";
 
 export const instant = false;
 
-export default async function EmployeesPage({ searchParams }: { searchParams: Promise<{ q?: string; dept?: string; page?: string }> }) {
+type Search = Promise<{ q?: string; dept?: string; page?: string }>;
+
+// The title and the card frame are on screen at once; only the rows wait for the database.
+export default function EmployeesPage({ searchParams }: { searchParams: Search }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Employees" />
+      <Suspense fallback={<EmployeesFrame />}><EmployeesBody searchParams={searchParams} /></Suspense>
+    </div>
+  );
+}
+
+async function EmployeesBody({ searchParams }: { searchParams: Search }) {
   await connection();
   if (!(await allowed("employees.list_reports"))) return <NoAccess />;
   const t = await getT();
@@ -29,14 +43,6 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title="Employees" />
-        {canManage ? (
-          <Link href="/employees/new" className="inline-flex h-10 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover">
-            <UserPlus size={16} aria-hidden /> Issue company account
-          </Link>
-        ) : null}
-      </div>
       <Card>
         <form className="mb-4">
           <div className="flex flex-wrap gap-3">
@@ -46,6 +52,11 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
               {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
             <button type="submit" className="inline-flex h-11 items-center rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint">Filter</button>
+            {canManage ? (
+              <Link href="/employees/new" className="ml-auto inline-flex h-11 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover">
+                <UserPlus size={16} aria-hidden /> Issue company account
+              </Link>
+            ) : null}
           </div>
         </form>
         {rows.length === 0 ? (

@@ -13,8 +13,8 @@ export function KanbanSort({ jobId, sort, base }: { jobId?: string; sort: SortKe
         <Link
           key={k}
           href={`${base ?? `/hiring/jobs/${jobId}`}${(base ?? "").includes("?") ? "&" : "?"}sort=${k}`}
-          aria-current={k === sort ? "true" : undefined}
-          className={`rounded-full border px-3 py-1 ${k === sort ? "border-brand bg-tint font-medium text-brand-strong" : "border-line text-ink hover:bg-tint"}`}
+          aria-current={k === sort ? "true" : undefined} data-nav-swap
+          className={`rounded-control border px-3 py-1 ${k === sort ? "border-brand-strong bg-brand-strong text-white" : "border-line text-ink"}`}
           scroll={false}
         >
           {SORT_LABEL[k]}

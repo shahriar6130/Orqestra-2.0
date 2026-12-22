@@ -21,7 +21,7 @@ const load = (candidateId: string, applicationId: string) => db.aiInterview.find
   where: { applicationId, application: { candidateId } },
   select: {
     id: true, state: true, questionCount: true,
-    application: { select: { id: true, job: { select: { title: true, description: true, criteria: true } } } },
+    application: { select: { id: true, job: { select: { title: true, description: true, criteria: true, aiInterviewInstructions: true, aiInterviewLanguage: true, aiInterviewStyle: true } } } },
     turns: { orderBy: { ord: "asc" }, select: { ord: true, role: true, text: true } },
   },
 });
@@ -33,7 +33,9 @@ const asTurns = (i: Loaded): Turn[] => i.turns.map((t) => ({ role: t.role === "A
 export async function inviteToInterview(applicationId: string): Promise<void> {
   const app = await db.application.findUnique({ where: { id: applicationId }, select: { job: { select: { aiInterview: true, aiInterviewQuestions: true } } } });
   if (!app?.job.aiInterview) return;
+  const existed = Boolean(await db.aiInterview.findUnique({ where: { applicationId }, select: { id: true } }));
   await db.aiInterview.upsert({ where: { applicationId }, create: { applicationId, questionCount: clampQuestions(app.job.aiInterviewQuestions) }, update: {} });
+  if (!existed) await (await import("./mail")).sendAiInterviewEmail(applicationId); // once, when the interview is first created
 }
 
 export async function getInterview(candidateId: string, applicationId: string): Promise<InterviewView | null> {
@@ -48,11 +50,18 @@ export async function getInterview(candidateId: string, applicationId: string): 
   };
 }
 
+type Guidance = { aiInterviewInstructions: string | null; aiInterviewLanguage: string; aiInterviewStyle: string };
+const guidance = (job: Guidance) => ({
+  ...(job.aiInterviewInstructions ? { instructions: job.aiInterviewInstructions } : {}),
+  language: job.aiInterviewLanguage === "bn" || job.aiInterviewLanguage === "candidate" ? job.aiInterviewLanguage : "en",
+  style: job.aiInterviewStyle === "friendly" || job.aiInterviewStyle === "challenging" ? job.aiInterviewStyle : "standard",
+} as const);
+
 async function nextQuestion(i: Loaded, turns: Turn[], asked: number): Promise<string> {
   const job = i.application.job;
   const criteria = interviewCriteria(job.criteria);
   try {
-    const out = await runTask<InterviewTurnOut>("interview-turn", { jobTitle: job.title, description: job.description.slice(0, 3000), criteria, transcript: turns, asked, total: i.questionCount });
+    const out = await runTask<InterviewTurnOut>("interview-turn", { jobTitle: job.title, description: job.description.slice(0, 3000), criteria, transcript: turns, asked, total: i.questionCount, ...guidance(job) });
     const q = out.question.trim();
     const seen = new Set(turns.filter((t) => t.role === "AI").map((t) => t.text.trim().toLowerCase()));
     return seen.has(q.toLowerCase()) ? fallbackQuestion(job.title, criteria, asked) : q; // a model that repeats itself gets replaced by the fixed bank
@@ -72,7 +81,7 @@ async function assess(i: Loaded, turns: Turn[]): Promise<{ assessment: Assessmen
   const criteria = interviewCriteria(job.criteria);
   const answers = turns.filter((t) => t.role === "CANDIDATE").map((t) => t.text);
   try {
-    const out = await runTask<InterviewAssessOut>("interview-assess", { jobTitle: job.title, criteria, transcript: turns });
+    const out = await runTask<InterviewAssessOut>("interview-assess", { jobTitle: job.title, criteria, transcript: turns, ...(job.aiInterviewInstructions ? { instructions: job.aiInterviewInstructions } : {}) });
     return { assessment: buildAssessment(out, criteria, answers, INTERVIEW_PROMPT_VERSION), model: process.env.AI_PROVIDER ?? "mock" };
   } catch (error) {
     if (error instanceof AiUnavailable) return { assessment: null, model: null }; // the transcript is still there for a person to read

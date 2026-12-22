@@ -26,7 +26,6 @@ pub fn run() {
                 .hidden_title(true)
                 .inner_size(1200.0, 800.0)
                 .min_inner_size(960.0, 640.0)
-                .on_page_load(|_, payload| println!("page {:?}: {}", payload.event(), payload.url()))
                 .build()?;
             // Frosted, wallpaper-tinted glass behind the app, like native macOS sidebars.
             #[cfg(target_os = "macos")]

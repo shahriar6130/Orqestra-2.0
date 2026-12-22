@@ -41,6 +41,12 @@ export async function compileAgent(request: string, deps: CompileDeps = {}): Pro
   const text = request.trim();
   if (text.length < REQUEST_MIN) return fail([`Describe the agent in at least ${REQUEST_MIN} characters.`]);
   if (text.length > REQUEST_MAX) return fail([`Keep the description under ${REQUEST_MAX} characters.`]);
+  if (/[\w.+-]+@[\w-]+\.[\w.-]+/.test(text)) {
+    return fail(["Agents cannot send to email addresses. Choose an authorised internal recipient instead."]);
+  }
+  if (/^\s*(?:please\s+)?(?:approve|reject|cancel|update|change|delete|modify|assign)\b/i.test(text)) {
+    return fail(["Agents can propose actions for review. They cannot change records."]);
+  }
 
   const run = deps.run ?? ((task, input) => runTask<CompileOut>(task, input));
   const loadDepartments = deps.departmentIds ?? defaultDepartmentIds;

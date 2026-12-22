@@ -96,7 +96,16 @@ describe("Prisma client generation (issues #11, #16)", () => {
     const launcher = readFileSync("scripts/dev-server.mjs", "utf8");
     const generate = launcher.indexOf('["prisma", "generate"]');
     expect(generate).toBeGreaterThan(-1);
-    expect(generate).toBeLessThan(launcher.indexOf('["next", "dev"'));
+    expect(generate).toBeLessThan(launcher.indexOf('["next", "build"]'));
+    expect(generate).toBeLessThan(launcher.indexOf('["next", run,'));
+  });
+
+  it("starts the desktop web app in fast production mode once set up, and in development for the first setup", async () => {
+    const { readFileSync } = await import("node:fs");
+    const launcher = readFileSync("scripts/dev-server.mjs", "utf8");
+    expect(launcher).toContain(".office-database");
+    expect(launcher).toMatch(/setupDone \? "prod" : "dev"/);
+    expect(launcher).toContain('["next", "build"]');
   });
 
   it("starts the Tauri web app as a local installation (issues #8, #12)", async () => {
