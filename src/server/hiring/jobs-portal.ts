@@ -1,5 +1,6 @@
 // Read side of the /jobs portal: the public job list, and a signed-in candidate's own applications.
 import { redirect } from "next/navigation";
+import { getInterviewSettings } from "@/server/interview-settings";
 import { databaseUrl } from "@/server/database-config";
 import { db } from "@/server/db";
 import { resolveWebsite, type PublicWebsite } from "@/lib/website";
@@ -17,6 +18,7 @@ const blurb = (text: string) => {
 
 export async function searchJobs(filter: { q?: string; mode?: string; department?: string }): Promise<{ jobs: JobCard[]; departments: string[] }> {
   const q = (filter.q ?? "").trim().slice(0, 80);
+  const interviewsOn = (await getInterviewSettings()).enabled;
   const [rows, depts] = await Promise.all([
     db.job.findMany({
       where: {
@@ -31,7 +33,7 @@ export async function searchJobs(filter: { q?: string; mode?: string; department
     db.job.findMany({ where: { status: "OPEN", department: { not: null } }, distinct: ["department"], select: { department: true }, orderBy: { department: "asc" } }),
   ]);
   return {
-    jobs: rows.map((j) => ({ id: j.id, title: j.title, department: j.department, workMode: j.workMode, blurb: blurb(j.description), postedAt: j.createdAt.toISOString(), aiInterview: j.aiInterview })),
+    jobs: rows.map((j) => ({ id: j.id, title: j.title, department: j.department, workMode: j.workMode, blurb: blurb(j.description), postedAt: j.createdAt.toISOString(), aiInterview: j.aiInterview && interviewsOn })),
     departments: depts.flatMap((d) => (d.department ? [d.department] : [])),
   };
 }
@@ -42,6 +44,7 @@ export type MyApplication = {
 };
 
 export async function myApplications(candidateId: string): Promise<MyApplication[]> {
+  const interviewsOn = (await getInterviewSettings()).enabled;
   const rows = await db.application.findMany({
     where: { candidateId }, orderBy: { createdAt: "desc" }, take: 50,
     select: { id: true, stage: true, createdAt: true, rejectionReason: true, job: { select: { title: true } }, aiInterview: { select: { state: true, questionCount: true, _count: { select: { turns: { where: { role: "CANDIDATE" } } } } } } },
@@ -51,7 +54,7 @@ export async function myApplications(candidateId: string): Promise<MyApplication
     return {
       id: a.id, jobTitle: a.job.title, appliedAt: a.createdAt.toISOString(),
       step: withdrawn ? "Withdrawn" : plainStage(a.stage as Stage), next: nextStep(a.stage as Stage, withdrawn),
-      interview: a.aiInterview ? { state: a.aiInterview.state, answered: a.aiInterview._count.turns, total: a.aiInterview.questionCount } : null,
+      interview: a.aiInterview && (interviewsOn || a.aiInterview.state === "COMPLETED") ? { state: a.aiInterview.state, answered: a.aiInterview._count.turns, total: a.aiInterview.questionCount } : null,
     };
   });
 }

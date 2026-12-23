@@ -2,6 +2,7 @@ import { expect, test, type Browser } from "playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { hash } from "bcryptjs";
 import { DateTime } from "luxon";
+import { COMPILE_EXAMPLES } from "../src/server/ai/providers/fixtures";
 import { createClient } from "../src/server/db";
 import { COMPILE_AGENT_PROMPT_VERSION } from "../src/server/ai/prompts/compile-agent-v3";
 
@@ -63,9 +64,12 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     await builder.page.goto(`${base}/agents/studio`);
     const examples = builder.page.getByRole("heading", { name: "Example requests" }).locator("..").getByRole("button");
     await expect(examples).toHaveCount(3);
-    for (const example of await examples.all()) {
-      const text = await example.innerText();
+    await expect(builder.page.getByText("0 / 600", { exact: true })).toBeVisible();
+    for (const [index, example] of (await examples.all()).entries()) {
+      const text = COMPILE_EXAMPLES[index].request;
       await example.click();
+      await expect(builder.page.locator("#agent-request")).toBeFocused();
+      await expect(builder.page.getByText(`${text.length} / 600`, { exact: true })).toBeVisible();
       await expect(builder.page.getByLabel("What should the agent look for?")).toHaveValue(text);
     }
     const beforeInvalid = await client.agentVersion.count();
@@ -139,6 +143,15 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     await expect(recipient.page.getByRole("heading", { name: employee.name, level: 1, exact: true })).toBeVisible();
 
     await approver.page.goto(`${base}/agents`);
+    const map = approver.page.getByRole("region", { name: "Workflow map" });
+    await map.getByRole("combobox").selectOption(versionId);
+    await expect(map).toContainText("Matched: 2");
+    await map.getByRole("button", { name: /Conditions/ }).click();
+    await expect(map).toContainText("successor accepted at has no value");
+    await map.getByRole("button", { name: "Zoom in" }).click();
+    await expect(map).toContainText("115%");
+    await map.getByRole("button", { name: "Fit workflow" }).click();
+    await expect(map.getByRole("link", { name: "View version" })).toHaveAttribute("href", `/agents/review/${versionId}`);
     const card = approver.page.getByRole("list", { name: "Agents" }).getByRole("listitem")
       .filter({ has: approver.page.locator(`a[href="/agents/review/${versionId}"]`) });
     await expect(card).toContainText("Published");

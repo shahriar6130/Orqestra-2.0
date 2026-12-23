@@ -102,12 +102,18 @@ An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration
 | Variable | Required | Default | What it does |
 | --- | --- | --- | --- |
 | `DATABASE_URL` | yes | none | PostgreSQL connection string. Compose sets it for the bundled database. |
-| `AUTH_SECRET` | yes | none | Signs session cookies. At least 32 random characters. |
-| `CRON_SECRET` | yes | none | Shared secret for scheduled calls to `/api/cron/*`. At least 24 random characters. |
+| `AUTH_SECRET` | no | made on first start | Signs session cookies and is the key that seals the saved AI, FTP and email secrets, so changing it means entering those again. At least 32 random characters. Left empty, Orqestra makes one and keeps it in `storage/.secrets.json` (owner-only). Set it yourself on Vercel or with `STORAGE_DRIVER=db`, where the disk does not last. |
+| `CRON_SECRET` | no | made on first start | Shared secret for scheduled calls to `/api/cron/*`, at least 24 random characters. Same rule as `AUTH_SECRET`. |
 | `APP_URL` | yes | `http://localhost:3000` in Compose | Public address of the app, used in links and emails. |
 | `WORK_HOST` | no | none | Where staff (Super Admin, Admin, Employee) work, for example `work.company.com` (add `:port` locally). Set it together with `PUBLIC_HOST`; set `APP_URL` to this address so invite and reset links point here. |
 | `PUBLIC_HOST` | no | none | Where everyone else goes, for example `company.com`. It serves only `/jobs` (browse, sign up, apply), `/interview` (the full-screen AI interview) and candidate links; its home page opens `/jobs`, and any staff address is sent to `WORK_HOST`. Point both names at the same server. Locally use `work.localhost:3000` and `site.localhost:3000` (a bare `localhost` confuses Next's dev redirects). |
 | `NEXT_PUBLIC_SITE_MODE` | no | none | Set to `paths` for one address with two doors: `/` is the public jobs portal and `/work` is the office sign-in (`/work/<page>` also works). Staff pages keep their paths (`/dashboard`, `/hiring`); signed-out staff are sent to `/work`. Ignored when `WORK_HOST` and `PUBLIC_HOST` are set. Needs a rebuild or dev-server restart, because it is read at build time. |
+| `SETUP_KEY` | production servers | none | First-time setup on any production server (Vercel, Docker, a VPS) stays locked until this is set, so the first stranger to find the server cannot claim it. Not needed when setup runs on your own computer. |
+| `STORAGE_DRIVER` | no | `local` | `local` keeps files on disk; `db` keeps files and settings in the database (required on Vercel). |
+| `DEMO_SITE` | no | off | `1` turns the deployment into the public sample company with one-click logins and a daily reset. Never set it on a real company's database. |
+| `DATABASE_URL_UNPOOLED` | Vercel + Neon | none | Direct (not pooled) connection used for migrations during the build. |
+| `TRUSTED_PROXY_HOPS` | no | `1` | How many proxies you run in front of the app. The client address for rate limits is taken that many entries from the end of `x-forwarded-for`; on Vercel the platform header is used. |
+| `ORQESTRA_MODE` | no | automatic | Desktop launcher only: `prod` or `dev` overrides the automatic choice. |
 | `AI_PROVIDER` | no | `mock` | `mock`, `http`, `anthropic` or `ollama`. `mock` needs no network. |
 | `AI_SERVICE_URL` | with `http` | none | Address of the AI service. Leave unset, not empty, when unused. |
 | `AI_SERVICE_TOKEN` | with `anthropic` | none | Anthropic API key; optional bearer token for HTTP or Ollama services. |
@@ -126,7 +132,6 @@ An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration
 Before deploying the revocable-session migration, pause sign-ins and drain every old application instance. Apply database migrations, deploy the new application to all instances, and then restore traffic. The new v3 cookie deliberately does not accept v2 sessions, so everyone must sign in again. Avoid a mixed deployment: an old instance can still accept an old cookie while it remains valid. If rolling back to old application code, rotate `AUTH_SECRET` before restoring old instances so previously issued v2 cookies cannot become valid again; this also signs out all current users. Keep the new database tables during rollback and follow the normal backup procedure.
 
 OIDC providers and discovered endpoints must use HTTPS in production. A provider's verified email automatically links its issuer and subject to an existing active account on first sign-in; subsequent sign-ins must match that identity and email. Use only providers trusted to verify company email addresses.
-| `STORAGE_DRIVER` | no | `local` | `local` stores files on disk. `s3` is not built yet. |
 | `STORAGE_DIR` | no | `./storage` | Upload and local configuration directory; Compose sets `/data/storage`. |
 | `MAIL_FROM` | no | `Orqestra <no-reply@orqestra.local>` | Sender for outgoing mail, as `Name <address>`. With Brevo the address must be a verified sender. |
 | `AI_MAX_TOKENS` | no | `4096` | Positive integer output limit for Anthropic. |

@@ -26,4 +26,4 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/((?!_next/|favicon.ico|icon.png|brand-mark.png|fonts/|team/).*)"] };
+export const config = { matcher: ["/((?!_next/|favicon.ico|icon.png|brand-mark.png|fonts/|team/|demo-avatars/).*)"] };

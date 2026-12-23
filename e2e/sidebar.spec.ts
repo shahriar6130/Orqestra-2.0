@@ -55,12 +55,12 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       await mobileAccount.getByText("Managing Director", { exact: true }).waitFor();
       await capture("mobile");
       await mobileAccount.click();
-      const preferences = drawer.getByRole("link", { name: "Preferences" });
-      await preferences.waitFor({ timeout: 6_000 });
+      const details = drawer.locator("[data-account-details]");
+      await details.waitFor({ timeout: 6_000 });
       expect(await drawer.getByRole("button", { name: /^(English|বাংলা)$/ }).count()).toBe(0);
       await capture("mobile-account");
       await page.keyboard.press("Escape");
-      await preferences.waitFor({ state: "hidden" });
+      await details.waitFor({ state: "hidden" });
       expect(await drawer.isVisible()).toBe(true);
       await page.keyboard.press("Escape");
       await drawer.waitFor({ state: "hidden" });
@@ -81,7 +81,7 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       const account = sidebar.getByRole("button", { name: "Account menu" });
       await account.getByText("Software Engineer", { exact: true }).waitFor();
       await account.click();
-      await sidebar.getByRole("link", { name: "Preferences" }).waitFor({ timeout: 6_000 });
+      await sidebar.locator("[data-account-details]").waitFor({ timeout: 6_000 });
       expect(await sidebar.getByRole("group", { name: "Language" }).count()).toBe(0);
       const dir = process.env.ORQ_SIDEBAR_SHOTS;
       if (dir) await sidebar.locator("[data-account-details]").screenshot({ path: join(dir, "employee-account.png"), style: "nextjs-portal { visibility: hidden; }" });

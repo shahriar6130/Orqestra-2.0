@@ -14,6 +14,8 @@ import { orRedirect } from "@/server/hiring/access";
 import { readNotice } from "@/server/hiring/consent";
 import { getJob } from "@/server/hiring/jobs";
 import { getBoard, sortKeyOf } from "@/server/hiring/pipeline";
+import { getRanking } from "@/server/hiring/ranking";
+import { RankingPanel } from "@/components/hiring/RankingPanel";
 
 export const instant = false;
 
@@ -34,7 +36,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!job) notFound();
   const role = (await getSignedInUser())?.role;
   const canEdit = role === "ADMIN" || role === "SUPER_ADMIN";
-  const [en, bn, columns] = await Promise.all([loadNotice("en"), loadNotice("bn"), orRedirect(() => getBoard(job.id, sort))]);
+  const [en, bn, columns, ranking] = await Promise.all([loadNotice("en"), loadNotice("bn"), orRedirect(() => getBoard(job.id, sort)), getRanking(job.id).catch(() => [])]);
 
   return (
     <div className="space-y-6">
@@ -45,6 +47,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           {canEdit ? <JobWebsiteToggle jobId={job.id} on={job.status === "OPEN"} closed={job.status === "CLOSED"} title={job.title} /> : null}
         </div>
       </div>
+
+      <RankingPanel rows={ranking} />
 
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

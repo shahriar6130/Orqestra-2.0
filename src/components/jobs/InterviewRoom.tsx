@@ -12,10 +12,11 @@ import { ANSWER_MAX } from "@/lib/ai-interview";
 import { onVoiceProgress, prepareVoice, speak, startRecording, stopSpeech, transcribe, type Recording } from "@/lib/voice/client";
 
 type Turn = { role: "AI" | "CANDIDATE"; text: string };
-type Props = { applicationId: string; jobTitle: string; exitHref: string; state: "INVITED" | "IN_PROGRESS" | "COMPLETED"; turns: Turn[]; total: number; answered: number; needsAdvance: boolean };
+export type InterviewAllow = { voice: boolean; typing: boolean; readAloud: boolean };
+type Props = { allow?: InterviewAllow; applicationId: string; jobTitle: string; exitHref: string; state: "INVITED" | "IN_PROGRESS" | "COMPLETED"; turns: Turn[]; total: number; answered: number; needsAdvance: boolean };
 type Phase = "idle" | "preparing" | "speaking" | "recording" | "transcribing";
 
-export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns, total, answered, needsAdvance }: Props) {
+export function InterviewRoom({ allow = { voice: true, typing: true, readAloud: true }, applicationId, jobTitle, exitHref, state, turns, total, answered, needsAdvance }: Props) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [draft, setDraft] = useState("");
@@ -57,14 +58,14 @@ export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns,
 
   // Read each new question aloud once.
   useEffect(() => {
-    if (voice && state === "IN_PROGRESS" && lastAi && !waiting && spoken.current !== aiIndex) { spoken.current = aiIndex; void say(lastAi.text); }
-  }, [voice, state, lastAi, aiIndex, waiting, say]);
+    if (voice && allow.readAloud && state === "IN_PROGRESS" && lastAi && !waiting && spoken.current !== aiIndex) { spoken.current = aiIndex; void say(lastAi.text); }
+  }, [voice, allow.readAloud, state, lastAi, aiIndex, waiting, say]);
 
   async function enableVoice(): Promise<boolean> {
     if (voice) return true;
     setError(null); setPhase("preparing");
     try {
-      await Promise.all([prepareVoice("piper"), prepareVoice("whisper")]);
+      await Promise.all([...(allow.readAloud ? [prepareVoice("piper")] : []), prepareVoice("whisper")]);
       setVoice(true); setPhase("idle"); return true;
     } catch {
       setPhase("idle"); setError("Voice could not start on this device. You can still type your answers."); return false;
@@ -134,22 +135,22 @@ export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns,
             </ul>
           </div>
           <section aria-label="How do you want to answer?" className="mt-9 grid w-full gap-4 md:grid-cols-2">
-            <button type="button" data-no-swap disabled={busy || downloading} onClick={begin(true)} className="ivx-mode ivx-mode--voice group">
+            {allow.voice ? <button type="button" data-no-swap disabled={busy || downloading} onClick={begin(true)} className="ivx-mode ivx-mode--voice group">
               <span className="ivx-ico"><Mic size={24} aria-hidden /></span>
               <span className="flex flex-1 flex-col gap-1.5">
                 <span className="font-display text-[26px] leading-8">{downloading ? "Getting the voice ready…" : "Talk it through"}</span>
                 <span className="text-[15px] leading-6 text-white/70">{downloading ? `Whisper ${prep.whisper}% · Piper ${prep.piper}%` : "The interviewer speaks each question and listens to your answer. A one-time download of about 150 MB; it stays on your device."}</span>
               </span>
               <ArrowRight size={22} aria-hidden className="mt-1 shrink-0 text-white/60 transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
-            <button type="button" data-no-swap disabled={busy || downloading} onClick={begin(false)} className="ivx-mode ivx-mode--type group">
+            </button> : null}
+            {allow.typing ? <button type="button" data-no-swap disabled={busy || downloading} onClick={begin(false)} className="ivx-mode ivx-mode--type group">
               <span className="ivx-ico"><Keyboard size={24} aria-hidden /></span>
               <span className="flex flex-1 flex-col gap-1.5">
                 <span className="font-display text-[26px] leading-8">Type my answers</span>
                 <span className="text-[15px] leading-6 text-white/70">Nothing to download. You can turn voice on later.</span>
               </span>
               <ArrowRight size={22} aria-hidden className="mt-1 shrink-0 text-white/60 transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
+            </button> : null}
           </section>
           {error ? <p role="alert" className="mt-4 text-center text-[14px] text-[#ff9db3]">{error}</p> : null}
           <p className="mt-6 flex items-start justify-center gap-2 text-center text-[13px] leading-5 text-white/55"><Lock size={14} aria-hidden className="mt-0.5 shrink-0" />Voice is handled in your browser by Whisper (listening) and Piper (speaking). Your recording is never uploaded; only the text you send is.</p>
@@ -179,7 +180,7 @@ export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns,
       <header className="ivx-top">
         <span className="ivx-pill"><i className="ivx-dot" style={finished ? { animation: "none", background: "#b9a4ff" } : undefined} /><span>{finished ? "Completed" : "Live interview"} · {jobTitle}</span></span>
         <div className="ivx-top__end">
-          {!finished ? (
+          {!finished && allow.voice ? (
             <button type="button" data-no-swap onClick={muteToggle} aria-pressed={voice} className="ivx-ghost">
               {voice ? <><Volume2 size={16} aria-hidden />Voice on</> : <><VolumeX size={16} aria-hidden />Voice off</>}
             </button>
@@ -207,7 +208,7 @@ export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns,
                 <div key={aiIndex} className="ivx-caption">
                   <p className="text-[13px] font-medium uppercase tracking-[.14em] text-white/55">{position}</p>
                   <h1 className="mt-3 font-display text-[26px] leading-[34px] md:text-[38px] md:leading-[48px]">{lastAi.text}</h1>
-                  {voice ? <button type="button" data-no-swap onClick={() => void say(lastAi.text)} className="ivx-ghost mt-5"><RotateCcw size={14} aria-hidden />Hear it again</button> : null}
+                  {voice && allow.readAloud ? <button type="button" data-no-swap onClick={() => void say(lastAi.text)} className="ivx-ghost mt-5"><RotateCcw size={14} aria-hidden />Hear it again</button> : null}
                 </div>
               ) : stuck && !busy ? (
                 <div role="alert" className="ivx-caption">
@@ -244,13 +245,13 @@ export function InterviewRoom({ applicationId, jobTitle, exitHref, state, turns,
         <div className="ivx-dock">
           <form onSubmit={(e) => { e.preventDefault(); send(); }} className="ivx-composer">
             <label htmlFor="iv-answer" className="sr-only">Your answer</label>
-            <textarea id="iv-answer" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={ANSWER_MAX} disabled={waiting}
+            <textarea id="iv-answer" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={ANSWER_MAX} disabled={waiting} readOnly={!allow.typing}
               onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }}
-              placeholder={voice ? "Press the microphone and speak, or type here. You can fix the text before you send it." : "Type your answer. Real examples work best."} />
+              placeholder={!allow.typing ? "Press the microphone and speak. Your words appear here before you send them." : voice ? "Press the microphone and speak, or type here. You can fix the text before you send it." : "Type your answer. Real examples work best."} />
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <button type="button" data-no-swap data-recording={phase === "recording"} onClick={() => void toggleMic()} disabled={waiting || phase === "transcribing" || phase === "preparing"} aria-label={phase === "recording" ? "Stop recording" : "Answer by voice"} className="ivx-micbtn">
+              {allow.voice ? <button type="button" data-no-swap data-recording={phase === "recording"} onClick={() => void toggleMic()} disabled={waiting || phase === "transcribing" || phase === "preparing"} aria-label={phase === "recording" ? "Stop recording" : "Answer by voice"} className="ivx-micbtn">
                 {phase === "recording" ? <><Square size={16} aria-hidden fill="currentColor" />Stop</> : phase === "transcribing" || phase === "preparing" ? <><span className="spinner" aria-hidden />{phase === "preparing" ? "Getting ready" : "Writing it down"}</> : <><Mic size={18} aria-hidden />Answer by voice</>}
-              </button>
+              </button> : null}
               {phase === "recording" ? <span aria-hidden className="ivx-bars">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ height: `${6 + Math.round(level * (10 + ((i * 7) % 18)))}px` }} />)}</span> : null}
               <span className="hidden text-[12px] text-white/45 sm:inline">Ctrl or ⌘ + Enter to send</span>
               <span className="ml-auto text-[12px] tabular-nums text-white/45">{draft.length.toLocaleString("en-US")} / {ANSWER_MAX.toLocaleString("en-US")}</span>

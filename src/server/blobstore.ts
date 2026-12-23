@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises"
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { db } from "@/server/db";
+import { isSealed, seal, unseal } from "@/server/secret-box";
 
 export const dbStorage = (): boolean => process.env.STORAGE_DRIVER === "db";
 export const storageDir = (): string => process.env.STORAGE_DIR ?? path.join(/* turbopackIgnore: true */ process.cwd(), "storage");
@@ -60,23 +61,47 @@ const g = globalThis as unknown as { __orqSettings?: Cache };
 const cache = (): Cache => (g.__orqSettings ??= { at: 0, map: new Map() });
 const SETTINGS = "settings/";
 
+// The settings that hold passwords or API keys are stored encrypted (see secret-box.ts).
+const SEALED = new Set([".ai-settings.json", ".ftp-settings.json", ".mail-settings.json"]);
+
 export async function primeSettings(force = false): Promise<void> {
-  if (!dbStorage()) return;
+  if (!dbStorage()) { await sealLegacySettings(); return; }
   const c = cache();
   if (!force && Date.now() - c.at < 3000) return;
   try {
     const rows = await db.storedBlob.findMany({ where: { key: { startsWith: SETTINGS } }, select: { key: true, data: true } });
     c.map = new Map(rows.map((r) => [r.key.slice(SETTINGS.length), Buffer.from(r.data).toString("utf8")]));
     c.at = Date.now();
+    await sealLegacySettings();
   } catch { /* the database is not reachable yet (first-run): keep what we have */ }
 }
 
-export function readSetting(name: string): string | null {
+const rawSetting = (name: string): string | null => {
   if (dbStorage()) return cache().map.get(name) ?? null;
   try { return readFileSync(path.join(/* turbopackIgnore: true */ storageDir(), name), "utf8"); } catch { return null; }
+};
+
+export function readSetting(name: string): string | null {
+  const raw = rawSetting(name);
+  return raw !== null && SEALED.has(name) ? unseal(raw) : raw;
 }
 
-export async function writeSetting(name: string, text: string): Promise<void> {
+/** Settings saved before encryption existed are sealed the first time they are seen. */
+let sealing = false;
+let sealedAt = 0;
+async function sealLegacySettings(): Promise<void> {
+  if (sealing || Date.now() - sealedAt < 60_000 || (process.env.AUTH_SECRET ?? "").length < 16) return;
+  sealing = true; sealedAt = Date.now();
+  try {
+    for (const name of SEALED) {
+      const raw = rawSetting(name);
+      if (raw && !isSealed(raw)) await writeSetting(name, raw);
+    }
+  } catch { /* try again in a minute */ } finally { sealing = false; }
+}
+
+export async function writeSetting(name: string, plain: string): Promise<void> {
+  const text = SEALED.has(name) ? seal(plain) : plain;
   if (dbStorage()) {
     const k = SETTINGS + name; const data = Buffer.from(text, "utf8");
     await db.storedBlob.upsert({ where: { key: k }, create: { key: k, data }, update: { data } });

@@ -2,6 +2,9 @@
 // Deterministic (seeded generator), dated relative to today in Dhaka, so the
 // dashboard is always populated. Writes only through the client it is given,
 // which must point at the demo database.
+import { seedHiringEvidence } from "@/server/demo/seed-hiring";
+import { seedNotifications } from "@/server/demo/seed-notify";
+import { seedPay } from "@/server/demo/seed-pay";
 import { seedWork } from "@/server/demo/seed-work";
 import type { PrismaClient } from "@prisma/client";
 import { DateTime } from "luxon";
@@ -239,14 +242,19 @@ export async function seedDemo(client: PrismaClient): Promise<void> {
     ["Tuhin Mondal", 1, "OFFER"], ["Nadia Sultana", 1, "SCREEN"], ["Asif Iqbal", 1, "APPLIED"],
     ["Munia Akter", 2, "APPLIED"], ["Hasib Rahman", 2, "SCREEN"],
   ];
+  const seeded: { appId: string; name: string; criteria: { id: string; label: string; must: boolean }[] }[] = [];
   for (const [name, j, stage] of cands) {
     const c = await client.candidate.create({ data: { name, email: `${name.toLowerCase().replace(/ /g, ".")}@mail.example` } });
-    await client.application.create({
+    const app = await client.application.create({
       data: { jobId: jobs[j].id, candidateId: c.id, stage, source: j === 0 ? "Referral" : "Careers page", stageChangedAt: now.minus({ days: 1 + Math.floor(r() * 6) }).toJSDate() },
     });
+    seeded.push({ appId: app.id, name, criteria: jobs[j].criteria as { id: string; label: string; must: boolean }[] });
   }
+  await seedHiringEvidence(client, seeded, emp.find((e) => e.p.role !== "EMPLOYEE")?.userId ?? emp[0]!.userId);
 
   await seedWork(client, new Map(emp.map((e) => [e.p.name, e.userId])), today);
+  await seedPay(client, emp.map((e) => ({ id: e.id, userId: e.userId, name: e.p.name, title: e.p.title, role: e.p.role, start: e.p.start })), today);
+  await seedNotifications(client, emp.map((e) => ({ userId: e.userId, role: e.p.role })));
 
   // Recent activity.
   const act: [string, string, string, number, Record<string, unknown>?][] = [

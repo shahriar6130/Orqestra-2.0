@@ -1,6 +1,6 @@
 "use client";
 // Role-aware navigation. Owner: Person A.
-import { Building2, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, FolderOpen, MessageSquare, LayoutDashboard, Menu, Settings, Clock, UserRound, Users, ContactRound, FolderKanban, Sparkles } from "lucide-react";
+import { Building2, FileBarChart, ClipboardList, ShieldCheck, Bot, Megaphone, Briefcase, Workflow, CalendarDays, ChevronLeft, ChevronRight, X, DoorOpen, FolderOpen, MessageSquare, LayoutDashboard, Menu, Settings, Clock, UserRound, Users, ContactRound, FolderKanban, Sparkles, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
@@ -29,6 +29,8 @@ const GROUPS: Group[] = [
       { key: "pipeline", href: "/pipeline", section: "hiring", icon: Workflow },
       { key: "task_monitor", href: "/tasks", section: "task_monitor", icon: ClipboardList },
       { key: "projects", href: "/projects", section: "projects", icon: FolderKanban },
+      { key: "salary", href: "/salary", section: "salary", icon: Wallet },
+      { key: "reports", href: "/reports", section: "reports", icon: FileBarChart },
     ],
   },
   {
@@ -57,6 +59,7 @@ const EMPLOYEE_GROUPS: Group[] = [
       { key: "overview", href: "/portal", section: "portal", icon: LayoutDashboard, exact: true },
       { key: "tasks", href: "/portal/tasks", section: "portal", icon: ClipboardList, relatedPath: "/exit" },
       { key: "projects", href: "/projects", section: "projects", icon: FolderKanban },
+      { key: "salary", href: "/salary", section: "salary", icon: Wallet },
       { key: "inbox", href: "/inbox", section: "inbox", icon: MessageSquare },
       { key: "files", href: "/files", section: "files", icon: FolderOpen },
       { key: "announcements", href: "/announcements", section: "announcements", icon: Megaphone },
@@ -186,7 +189,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
                 const onRelatedPage = item.relatedPath && (pathname === item.relatedPath || pathname.startsWith(`${item.relatedPath}/`));
                 const Icon = item.icon;
                 const text = t(`nav.${item.key}`);
-                const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMail ?? 0) : item.key === "files" ? (account.unseenFiles ?? 0) : item.key === "tasks" || item.key === "task_monitor" ? (account.tasksWaiting ?? 0) : item.key === "projects" ? (account.projectRequests ?? 0) : 0;
+                const badge = item.key === "announcements" ? (account.unreadAnnouncements ?? 0) : item.key === "inbox" ? (account.unreadMail ?? 0) : item.key === "files" ? (account.unseenFiles ?? 0) : item.key === "tasks" || item.key === "task_monitor" ? (account.tasksWaiting ?? 0) : item.key === "projects" ? (account.projectRequests ?? 0) : item.key === "salary" ? (account.salaryWaiting ?? 0) : 0;
                 return <li key={item.key}>
                   <Link href={item.href} onClick={() => { setDrawerOpen(false); if (!active) setClicked({ key: item.key, from: pathname }); }} aria-current={active ? (onRelatedPage ? "location" : "page") : undefined} data-active={active ? "true" : undefined} data-nav-swap title={collapsed ? text : undefined}
                     className={`relative flex min-h-9 w-full py-1.5 pointer-coarse:min-h-11 items-center z-10 text-[14px] font-medium transition-[color,padding] duration-[260ms] ease-out-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${collapsed ? "justify-center" : "gap-3 px-3"} ${active ? "bg-brand-strong text-white" : "text-sidebar-text"}`}>

@@ -230,6 +230,13 @@
   box-shadow: none;
 }
 .workspace-shell [data-active] span[aria-label] { border-radius: 0; }
+/* Buttons and button-like links get the same corners as the inputs beside them. Written in the base layer, so any
+   explicit rounded-* class (a round avatar, a pill) still wins, and the square sidebar rows above are untouched. */
+@layer base {
+  .workspace-shell :where(button, a, summary):where([class*="bg-action"], [class*="bg-danger"], [class*="border-line"]:not([class*="border-t"]):not([class*="border-b"]):not([class~="border-l"]):not([class~="border-r"])) {
+    border-radius: var(--radius-control);
+  }
+}
 :is(.workspace-shell, .office-entry) :where(input, select, textarea):not([type="checkbox"], [type="radio"]) {
   border-radius: var(--radius-control);
 }

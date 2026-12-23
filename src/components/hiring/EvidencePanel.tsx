@@ -34,7 +34,7 @@ export function EvidencePanel({ applicationId, evaluation, documents, formatDate
           <div>
             <h2 className="text-[18px] font-semibold text-ink">Evidence</h2>
             <p className="mt-1 max-w-[60ch] text-muted">
-              No evidence check yet. The check looks for a quote in the résumé for each job criterion. It never scores or ranks the candidate.
+              No evidence check yet. The check looks for a quote in the résumé for each job criterion. It never gives the candidate a score; it only shows the evidence.
             </p>
           </div>
           {run}

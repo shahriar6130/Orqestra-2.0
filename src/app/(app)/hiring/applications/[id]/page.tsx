@@ -1,3 +1,4 @@
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -8,6 +9,11 @@ import { InterviewForm } from "@/components/hiring/InterviewForm";
 import { RetryInterviewEmail } from "@/components/hiring/RetryInterviewEmail";
 import { KanbanStageMove } from "@/components/hiring/KanbanStageMove";
 import { OfferPanel } from "@/components/hiring/OfferPanel";
+import { OfferLetterPanel } from "@/components/hiring/OfferLetterPanel";
+import { SlotOfferForm } from "@/components/hiring/SlotOfferForm";
+import { letterData } from "@/server/hiring/offer-letter";
+import { slotStatus } from "@/server/hiring/slots";
+import { db } from "@/server/db";
 import { PortalLinkButton } from "@/components/hiring/PortalLinkButton";
 import { ScorecardForm } from "@/components/hiring/ScorecardForm";
 import { PasteTextForm } from "@/components/hiring/PasteTextForm";
@@ -59,7 +65,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title={app.candidate.name} />
+        <div className="flex items-start gap-4"><PersonAvatar name={app.candidate.name} size={56} /><div className="min-w-0 flex-1"><PageHeader title={app.candidate.name} /></div></div>
         <StageChip stage={app.stage} />
       </div>
 
@@ -143,6 +149,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <InterviewForm applicationId={app.id} people={people} />
           </div>
         ) : null}
+        {canEdit && open ? (
+          <div className="mt-6 border-t border-line pt-5">
+            <h3 className="mb-3 text-[15px] font-semibold text-ink">Or let the candidate choose the time</h3>
+            <SlotOfferForm applicationId={app.id} people={people} status={await slotStatus(app.id)} />
+          </div>
+        ) : null}
       </Card>
 
       {offer || app.stage === "OFFER" ? (
@@ -157,6 +169,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             acceptedPrefill={offer?.state === "ACCEPTED" && app.stage === "HIRED" ? employeePrefillUrl({ name: app.candidate.name, email: app.candidate.email, title: app.job.title }) : undefined}
             createHint={app.stage === "OFFER" ? "No offer yet. A recruiter makes the draft." : null}
           />
+          {offer && canEdit ? await (async () => {
+            const [l, row] = await Promise.all([letterData(app.id), db.offer.findUnique({ where: { applicationId: app.id }, select: { id: true } })]);
+            return l && row ? <OfferLetterPanel applicationId={app.id} letter={{ offerId: row.id, state: l.state, startDate: l.startDate, validUntil: l.validUntil, terms: l.terms, signedName: l.signedName, signedAt: l.signedAt, declineReason: l.declineReason }} /> : null;
+          })() : null}
         </Card>
       ) : null}
 

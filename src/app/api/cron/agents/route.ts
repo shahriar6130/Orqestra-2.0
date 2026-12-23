@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { getEnv } from "@/env";
 import { cronAuthorized } from "@/server/request-guards";
 import { runDueAgents, sendWeeklyBriefing } from "@/server/agents";
+import { runReminders } from "@/server/reminders";
 import { runRetention } from "@/server/rights";
 
 // Scheduled work (Plan 5.4). Call every 5 minutes. Accepts only the bearer
@@ -15,5 +16,6 @@ export async function GET(request: Request) {
   const agents = await runDueAgents();
   const briefing = await sendWeeklyBriefing();
   const retention = await runRetention();
-  return Response.json({ agents, briefing, retention });
+  const reminders = await runReminders();
+  return Response.json({ agents, briefing, retention, reminders });
 }

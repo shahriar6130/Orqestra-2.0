@@ -159,9 +159,19 @@ model User {
   tasksReceived           WorkTask[]            @relation("TaskAssignee")
   tasksToReview           WorkTask[]            @relation("TaskReviewer")
   projectsOwned           Project[]             @relation("ProjectOwner")
+  salaryProposed          SalaryRevision[]      @relation("RevisionProposer")
+  salaryDecided           SalaryRevision[]      @relation("RevisionDecider")
+  payrollPrepared         PayrollRun[]          @relation("RunPreparer")
+  payrollApproved         PayrollRun[]          @relation("RunApprover")
+  payrollPaid             PayrollRun[]          @relation("RunPayer")
+  advancesDecided         SalaryAdvance[]       @relation("AdvanceDecider")
+  accountsVerified        PaymentAccount[]      @relation("AccountVerifier")
   projectMemberships      ProjectMember[]       @relation("ProjectMemberUser")
   projectInvitesSent      ProjectMember[]       @relation("ProjectInviter")
   workComments            WorkComment[]
+  notifications           Notification[]
+  /// Also send an email for the important notifications (when an email service is set up).
+  notifyEmail             Boolean               @default(true)
 }
 
 model AuthSession {
@@ -202,23 +212,27 @@ model Department {
 }
 
 model Employee {
-  id           String         @id @default(cuid())
-  userId       String         @unique
-  user         User           @relation(fields: [userId], references: [id])
-  departmentId String?
-  department   Department?    @relation(fields: [departmentId], references: [id])
-  managerId    String?
-  manager      Employee?      @relation("Reports", fields: [managerId], references: [id])
-  reports      Employee[]     @relation("Reports")
-  title        String
-  startDate    DateTime       @db.Date
-  endDate      DateTime?      @db.Date
-  status       EmployeeStatus @default(ACTIVE)
-  attendance   Attendance[]
-  leave        LeaveRequest[]
-  exitCases    ExitCase[]
-  ownedTasks   ExitTask[]     @relation("TaskOwner")
-  successions  ExitTask[]     @relation("Successor")
+  id              String           @id @default(cuid())
+  userId          String           @unique
+  user            User             @relation(fields: [userId], references: [id])
+  departmentId    String?
+  department      Department?      @relation(fields: [departmentId], references: [id])
+  managerId       String?
+  manager         Employee?        @relation("Reports", fields: [managerId], references: [id])
+  reports         Employee[]       @relation("Reports")
+  title           String
+  startDate       DateTime         @db.Date
+  endDate         DateTime?        @db.Date
+  status          EmployeeStatus   @default(ACTIVE)
+  attendance      Attendance[]
+  leave           LeaveRequest[]
+  exitCases       ExitCase[]
+  ownedTasks      ExitTask[]       @relation("TaskOwner")
+  successions     ExitTask[]       @relation("Successor")
+  salaryRevisions SalaryRevision[]
+  paymentAccount  PaymentAccount?
+  payslips        Payslip[]
+  salaryAdvances  SalaryAdvance[]
 }
 
 // ---------- attendance, leave, exit ----------
@@ -296,22 +310,22 @@ model ExitTask {
 // ---------- hiring, evidence ----------
 
 model Job {
-  id                   String        @id @default(cuid())
-  title                String
-  department           String?
-  workMode             String        @default("onsite") // onsite | hybrid | remote
-  description          String        @db.Text
-  criteria             Json // [{ id, label, must }]
-  status               JobStatus     @default(DRAFT)
-  createdAt            DateTime      @default(now())
+  id                      String        @id @default(cuid())
+  title                   String
+  department              String?
+  workMode                String        @default("onsite") // onsite | hybrid | remote
+  description             String        @db.Text
+  criteria                Json // [{ id, label, must }]
+  status                  JobStatus     @default(DRAFT)
+  createdAt               DateTime      @default(now())
   /// Candidates who apply through /jobs are invited to a written AI interview.
-  aiInterview          Boolean       @default(true)
-  aiInterviewQuestions Int           @default(5)
+  aiInterview             Boolean       @default(true)
+  aiInterviewQuestions    Int           @default(5)
   /// What HR wants the AI interviewer to focus on or avoid. Treated as guidance, never as a way around the fairness rules.
-  aiInterviewInstructions String?    @db.Text
-  aiInterviewLanguage  String        @default("en") // en | bn | candidate (the language the candidate writes in)
-  aiInterviewStyle     String        @default("standard") // friendly | standard | challenging
-  applications         Application[]
+  aiInterviewInstructions String?       @db.Text
+  aiInterviewLanguage     String        @default("en") // en | bn | candidate (the language the candidate writes in)
+  aiInterviewStyle        String        @default("standard") // friendly | standard | challenging
+  applications            Application[]
 }
 
 model Candidate {
@@ -395,6 +409,7 @@ model Application {
   interviews      Interview[]
   aiInterview     AiInterview?
   offer           Offer?
+  slotRequests    InterviewSlotRequest[]
 
   @@unique([jobId, candidateId])
 }
@@ -482,6 +497,24 @@ model Interview {
   mailAttemptAt  DateTime?
 }
 
+/// HR offers a few times; the candidate picks one and the interview is booked. One OPEN request per application.
+model InterviewSlotRequest {
+  id             String      @id @default(cuid())
+  applicationId  String
+  application    Application @relation(fields: [applicationId], references: [id])
+  slots          DateTime[]
+  interviewerIds String[]
+  mode           String      @default("video")
+  meetingDetails String?     @db.Text
+  requestedById  String
+  state          String      @default("OPEN") // OPEN | BOOKED | CANCELLED
+  interviewId    String?
+  chosenAt       DateTime?
+  createdAt      DateTime    @default(now())
+
+  @@index([applicationId, state])
+}
+
 model Offer {
   id            String          @id @default(cuid())
   applicationId String          @unique
@@ -493,6 +526,14 @@ model Offer {
   createdAt     DateTime        @default(now())
   decidedAt     DateTime?
   approvals     OfferApproval[]
+  /// The offer letter: what the candidate is told, and how they answered.
+  startDate     DateTime?       @db.Date
+  validUntil    DateTime?       @db.Date
+  terms         String?         @db.Text
+  sentAt        DateTime?
+  signedName    String? // the candidate typed their full name to accept
+  signedAt      DateTime?
+  declineReason String?
 }
 
 model OfferApproval {
@@ -888,10 +929,164 @@ model WorkComment {
   @@index([taskId, createdAt])
 }
 
+// ---------- salary and payroll ----------
+
+enum SalaryChangeState {
+  PROPOSED
+  APPROVED
+  REJECTED
+}
+
+enum PayrollState {
+  DRAFT
+  APPROVED
+  PAID
+}
+
+enum AdvanceState {
+  REQUESTED
+  APPROVED
+  REJECTED
+  REPAID
+  CANCELLED
+}
+
+/// One salary package for one person, from a date. The history of these is the person's pay history.
+model SalaryRevision {
+  id            String            @id @default(cuid())
+  employeeId    String
+  employee      Employee          @relation(fields: [employeeId], references: [id])
+  effectiveFrom DateTime          @db.Date
+  basic         Int
+  earnings      Json // [{ name, amount }] house rent, medical, conveyance ...
+  deductions    Json // [{ name, amount }] provident fund, income tax ... taken every month
+  currency      String            @default("BDT")
+  kind          String // HIRE | INCREMENT | PROMOTION | CORRECTION
+  reason        String?
+  state         SalaryChangeState @default(PROPOSED)
+  proposedById  String
+  proposedBy    User              @relation("RevisionProposer", fields: [proposedById], references: [id])
+  decidedById   String?
+  decidedBy     User?             @relation("RevisionDecider", fields: [decidedById], references: [id])
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime          @default(now())
+  payslips      Payslip[]
+
+  @@index([employeeId, effectiveFrom])
+  @@index([state])
+}
+
+/// Where a person is paid. They edit their own; HR confirms it.
+model PaymentAccount {
+  id            String    @id @default(cuid())
+  employeeId    String    @unique
+  employee      Employee  @relation(fields: [employeeId], references: [id])
+  method        String // BANK | BKASH | NAGAD | CASH
+  bankName      String?
+  branch        String?
+  accountName   String
+  accountNumber String
+  verifiedById  String?
+  verifiedBy    User?     @relation("AccountVerifier", fields: [verifiedById], references: [id])
+  verifiedAt    DateTime?
+  updatedAt     DateTime  @updatedAt
+}
+
+/// One month's pay for everyone. HR prepares it, the Super Admin approves it, and it is marked paid on payday.
+model PayrollRun {
+  id           String       @id @default(cuid())
+  month        String       @unique // 2026-12
+  state        PayrollState @default(DRAFT)
+  workingDays  Int
+  note         String?
+  preparedById String
+  preparedBy   User         @relation("RunPreparer", fields: [preparedById], references: [id])
+  approvedById String?
+  approvedBy   User?        @relation("RunApprover", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  paidById     String?
+  paidBy       User?        @relation("RunPayer", fields: [paidById], references: [id])
+  paidAt       DateTime?
+  paymentRef   String?
+  createdAt    DateTime     @default(now())
+  payslips     Payslip[]
+}
+
+model Payslip {
+  id               String          @id @default(cuid())
+  runId            String
+  run              PayrollRun      @relation(fields: [runId], references: [id], onDelete: Cascade)
+  employeeId       String
+  employee         Employee        @relation(fields: [employeeId], references: [id])
+  revisionId       String?
+  revision         SalaryRevision? @relation(fields: [revisionId], references: [id])
+  basic            Int
+  earnings         Json // the package lines at the time
+  deductions       Json // the recurring deductions at the time
+  adjustments      Json // [{ label, kind, amount }] bonuses, overtime, fines (HR adds these)
+  gross            Int
+  notEmployedCut   Int             @default(0)
+  unpaidCut        Int             @default(0)
+  advanceRepayment Int             @default(0)
+  advanceId        String?
+  totalDeductions  Int
+  net              Int
+  workingDays      Int
+  employedDays     Int
+  presentDays      Int
+  paidLeaveDays    Int
+  unpaidLeaveDays  Int
+  absentDays       Int
+  flags            Json
+  note             String?
+  createdAt        DateTime        @default(now())
+
+  @@unique([runId, employeeId])
+  @@index([employeeId])
+}
+
+model SalaryAdvance {
+  id           String       @id @default(cuid())
+  employeeId   String
+  employee     Employee     @relation(fields: [employeeId], references: [id])
+  amount       Int
+  installments Int
+  repaid       Int          @default(0)
+  reason       String
+  state        AdvanceState @default(REQUESTED)
+  decidedById  String?
+  decidedBy    User?        @relation("AdvanceDecider", fields: [decidedById], references: [id])
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime     @default(now())
+
+  @@index([employeeId, state])
+  @@index([state])
+}
+
 /// Files and settings kept in the database instead of on disk (STORAGE_DRIVER=db). Used on hosts such as
 /// Vercel whose disk is read-only or thrown away between requests.
 model StoredBlob {
   key       String   @id
   data      Bytes
   updatedAt DateTime @updatedAt
+}
+
+/// Something that happened that one person should know about. Written by server/notify-rules.ts from events.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // leave | task | project | offer | interview | salary | hiring | reminder
+  title     String
+  body      String?
+  href      String
+  /// Stops the same reminder being created twice for the same person.
+  dedupe    String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, dedupe])
+  @@index([userId, readAt, createdAt])
 }

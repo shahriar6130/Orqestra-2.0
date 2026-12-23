@@ -1,3 +1,4 @@
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
 import Link from "next/link";
 import { connection } from "next/server";
 import { NoAccess } from "@/components/ui/NoAccess";
@@ -24,7 +25,7 @@ export default async function AudiencePage({ searchParams }: { searchParams: Pro
         <thead className="sr-only"><tr><th>Name</th><th>Action</th></tr></thead>
         <tbody className="divide-y divide-line">{result.rows.map(person => (
           <tr key={person.id} className="hover:bg-tint">
-            <td className="break-words py-3 pr-3 font-medium text-ink">{person.name}</td>
+            <td className="break-words py-3 pr-3 font-medium text-ink"><span className="flex items-center gap-3"><PersonAvatar name={person.name} size={32} />{person.name}</span></td>
             <td className="text-right"><Link href={`/work/audience/${person.id}`} className="inline-flex min-h-11 items-center px-3 text-brand-strong underline underline-offset-4">View<span className="sr-only"> {person.name}</span></Link></td>
           </tr>
         ))}</tbody>

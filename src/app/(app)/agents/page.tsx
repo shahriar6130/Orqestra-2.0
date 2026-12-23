@@ -1,3 +1,5 @@
+import { WorkflowMap } from "@/components/agents/WorkflowMap";
+import { workflowSteps } from "@/server/agents/render-spec";
 import { agentText } from "@/lib/agent-text";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -26,7 +28,7 @@ export default async function AgentsPage() {
     throw error;
   }
   const tr = (text: string, values?: Record<string, string | number>) => agentText(locale, text, values);
-  const [agents, counts, policy] = await Promise.all([
+  const [agents, counts, policy, published, departments] = await Promise.all([
     db.agentDefinition.findMany({
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       include: {
@@ -36,9 +38,32 @@ export default async function AgentsPage() {
     }),
     db.agentProposal.groupBy({ by: ["agentId", "state"], where: { state: { in: ["ACCEPTED", "DISMISSED"] } }, _count: true }),
     getPolicy(),
+    db.agentVersion.findMany({
+      where: { publishedAt: { not: null }, agent: { status: { in: ["PUBLISHED", "PAUSED"] } } },
+      distinct: ["agentId"], orderBy: { number: "desc" },
+      select: { id: true, agentId: true, number: true, spec: true, publishedAt: true },
+    }),
+    db.department.findMany({ select: { id: true, name: true } }),
   ]);
   const byAgent = new Map(counts.map((count) => [`${count.agentId}:${count.state}`, count._count]));
   const date = new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: policy.timezone });
+  const current = new Map(published.map(v => [v.agentId, v]));
+  const names = new Map(departments.map(d => [d.id, d.name]));
+  const workflows = agents.flatMap(agent => {
+    const latest = agent.versions[0];
+    const active = current.get(agent.id);
+    const versions = active && active.id !== latest?.id ? [active, latest] : [latest];
+    return versions.filter(Boolean).map(version => {
+      const steps = workflowSteps(version.spec, locale, policy.timezone);
+      const run = agent.runs[0];
+      const state = version.publishedAt ? labels[agent.status] : "Draft";
+      return {
+        id: version.id, label: `${agent.name} · v${version.number} · ${tr(state)}`,
+        steps: steps && { ...steps, departments: steps.departments.map(id => names.get(id) ?? id) },
+        run: run?.versionId === version.id ? `${date.format(run.startedAt)} · ${tr(run.status)} · ${tr("Matched")}: ${run.matched} · ${tr("Created")}: ${run.created}` : null,
+      };
+    });
+  });
   const live = agents.filter((a) => a.status === "PUBLISHED").length;
   const accepted = counts.filter((c) => c.state === "ACCEPTED").reduce((n, c) => n + c._count, 0);
   const dismissed = counts.filter((c) => c.state === "DISMISSED").reduce((n, c) => n + c._count, 0);
@@ -70,6 +95,7 @@ export default async function AgentsPage() {
           </div>
         ))}
       </div>
+      {workflows.length > 0 && <WorkflowMap workflows={workflows} locale={locale} />}
       {agents.length === 0 ? (
         <p className="rounded-card border border-line bg-surface p-6 text-muted">{tr("Create your first agent to start reviewing proposals.")}</p>
       ) : (

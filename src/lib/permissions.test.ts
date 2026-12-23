@@ -17,6 +17,8 @@ describe("permissions matrix", () => {
     "tasks.monitor": ["SUPER_ADMIN", "ADMIN"],
     "projects.work": ["SUPER_ADMIN", "ADMIN", "EMPLOYEE"],
     "projects.oversee": ["SUPER_ADMIN", "ADMIN"],
+    "salary.manage": ["SUPER_ADMIN", "ADMIN"],
+    "salary.approve": ["SUPER_ADMIN"],
     "announcements.publish": ["SUPER_ADMIN", "ADMIN"],
     "announcements.submit": ["SUPER_ADMIN", "ADMIN", "EMPLOYEE"],
     "files.share": ["SUPER_ADMIN", "ADMIN", "EMPLOYEE"],

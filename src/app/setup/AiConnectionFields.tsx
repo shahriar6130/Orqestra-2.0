@@ -54,11 +54,10 @@ export function AiConnectionFields({ field, provider, url, token, model, serverC
         <div>
           <label htmlFor="aiModel" className={label}>Model</label>
           <div className="flex gap-2">
-            <input id="aiModel" list="setup-models" maxLength={150} spellCheck={false} autoComplete="off" className={field} value={model} placeholder="Type a model name, or press List models" aria-invalid={errors.aiModel ? true : undefined} onChange={(e) => { setStatus({}); set("aiModel", e.target.value); }} />
-            <button type="button" disabled={busy || !url.trim()} onClick={() => run(() => discoverSetupModels(input))} className="h-11 shrink-0 rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint disabled:opacity-60">{busy ? "Working…" : "List models"}</button>
+            <input id="aiModel" maxLength={150} spellCheck={false} autoComplete="off" className={field} value={model} placeholder="Type a model name, or press Find models" aria-invalid={errors.aiModel ? true : undefined} onChange={(e) => { setStatus({}); set("aiModel", e.target.value); }} />
+            <button type="button" disabled={busy || !url.trim()} onClick={() => run(() => discoverSetupModels(input))} className="h-11 shrink-0 rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint disabled:opacity-60">{busy ? "Working…" : "Find models"}</button>
           </div>
-          <datalist id="setup-models">{models.map((m) => <option key={m} value={m} />)}</datalist>
-          {models.length ? <select aria-label="Available models" className={`${field} mt-2`} value={models.includes(model) ? model : ""} onChange={(e) => set("aiModel", e.target.value)}><option value="">Choose from {models.length} found</option>{models.map((m) => <option key={m} value={m}>{m}</option>)}</select> : null}
+          {models.length ? <div role="group" aria-label="Models this service offers" className="mt-2 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">{models.map((m) => <button key={m} type="button" onClick={() => set("aiModel", m)} aria-pressed={m === model} className={`rounded-control border px-2.5 py-1 text-[13px] ${m === model ? "border-brand bg-tint text-brand-strong" : "border-line text-ink hover:bg-tint"}`}>{m}</button>)}</div> : null}
           {errors.aiModel ? <p role="alert" className="mt-1.5 text-[13px] text-danger">{errors.aiModel}</p> : null}
         </div>
         <div className="flex flex-wrap items-center gap-3">

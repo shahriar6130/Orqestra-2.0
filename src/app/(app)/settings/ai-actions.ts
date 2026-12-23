@@ -8,6 +8,7 @@ import { emit } from "@/server/events";
 import { Forbidden, requireRole } from "@/server/guard";
 import { AiSettingsSchema, clearAiSettings, readAiSettings, saveAiSettings, type AiSettings } from "@/server/ai-settings";
 import { listModels, testChat, testEmbedding } from "@/server/ai-tools";
+import { inferProvider } from "@/lib/model-discovery";
 import { heavyActionThrottle } from "@/server/throttle";
 
 export type AiFormState = { error?: string; ok?: string; models?: string[]; fieldErrors?: Record<string, string> };
@@ -18,7 +19,8 @@ function fromForm(form: FormData): { ok: true; value: AiSettings } | { ok: false
   const text = (k: string) => String(form.get(k) ?? "").trim();
   const typed = String(form.get("token") ?? "");
   const typedEmbed = String(form.get("embeddingToken") ?? "");
-  const provider = text("provider");
+  // The kind of service is worked out from the address; the sample AI is a tick box. There is no drop-down to get wrong.
+  const provider = form.get("sample") === "on" ? "mock" : inferProvider(text("url"));
   const parsed = AiSettingsSchema.safeParse({
     provider, url: text("url"), model: text("model"), embeddingUrl: text("embeddingUrl"), embeddingModel: text("embeddingModel"),
     token: typed || (old && old.provider === provider && old.url === text("url") ? old.token : undefined),

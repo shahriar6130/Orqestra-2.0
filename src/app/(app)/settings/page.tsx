@@ -24,6 +24,8 @@ import { DEFAULT_INTRO } from "@/lib/website";
 import { siteBase } from "@/lib/site-hosts";
 import { getWebsite } from "@/server/org/website";
 import { AiForm } from "@/components/settings/AiForm";
+import { InterviewSettingsForm } from "@/components/settings/InterviewSettingsForm";
+import { getInterviewSettings } from "@/server/interview-settings";
 import { publicAiSettings } from "@/server/ai-settings";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -85,6 +87,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {platform && tab === "ai" ? <Card>
         <h2 className="mb-3 text-[17px] font-semibold text-ink">AI connection</h2>
         <AiForm saved={publicAiSettings()} serverDefault={aiLabel} />
+      </Card> : null}
+
+      {platform && tab === "ai" ? <Card>
+        <h2 className="mb-3 text-[17px] font-semibold text-ink">AI interview</h2>
+        <InterviewSettingsForm saved={await getInterviewSettings()} />
       </Card> : null}
 
       {platform && tab === "database" ? <Card>

@@ -1,3 +1,4 @@
+import { getInterviewSettings } from "@/server/interview-settings";
 // The written AI interview behind /jobs. A candidate may only ever touch their own application's interview.
 // The AI asks one question at a time; when it is unavailable a fixed question bank takes over so nobody is stuck.
 // The result is advisory: a summary, evidence quotes that are checked against the candidate's own words, and
@@ -32,7 +33,7 @@ const asTurns = (i: Loaded): Turn[] => i.turns.map((t) => ({ role: t.role === "A
 /** Created when someone applies through /jobs (and the job has AI interviews on). Safe to call twice. */
 export async function inviteToInterview(applicationId: string): Promise<void> {
   const app = await db.application.findUnique({ where: { id: applicationId }, select: { job: { select: { aiInterview: true, aiInterviewQuestions: true } } } });
-  if (!app?.job.aiInterview) return;
+  if (!app?.job.aiInterview || !(await getInterviewSettings()).enabled) return; // the Super Admin can switch interviews off for everyone
   const existed = Boolean(await db.aiInterview.findUnique({ where: { applicationId }, select: { id: true } }));
   await db.aiInterview.upsert({ where: { applicationId }, create: { applicationId, questionCount: clampQuestions(app.job.aiInterviewQuestions) }, update: {} });
   if (!existed) await (await import("./mail")).sendAiInterviewEmail(applicationId); // once, when the interview is first created

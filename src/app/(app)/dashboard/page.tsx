@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AttendanceChart } from "@/components/dashboard/AttendanceChart";
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
 import { CountUp } from "@/components/dashboard/CountUp";
 import { Greeting } from "@/components/dashboard/Greeting";
 import { DotsLoader } from "@/components/ui/DotsLoader";
@@ -14,15 +15,9 @@ import { staffEntry } from "@/lib/site-hosts";
 // Gated on the database, so the route is rendered per request.
 export const instant = false;
 
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
 
 function Avatar({ name }: { name: string }) {
-  return (
-    <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-tint text-[12px] font-semibold text-brand-strong">
-      {initials(name)}
-    </span>
-  );
+  return <span aria-hidden className="shrink-0"><PersonAvatar name={name} size={36} /></span>;
 }
 
 function Panel({ title, aside, href, children, className = "" }: { title: string; aside?: string; href?: string; children: React.ReactNode; className?: string; delay?: number }) {
