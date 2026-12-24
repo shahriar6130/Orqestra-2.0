@@ -29,15 +29,17 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const active = [sp.mode, sp.dept].filter(Boolean).length;
 
   return (
-    <JobsFrame flush>
-      <section className="relative">
-        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pb-12 pt-14 text-center sm:pt-20">
-          <Link href="/#how" className="inline-flex items-center gap-1.5 bg-[#f1f1f8] px-5 py-2 text-[15px] text-ink/80 transition-colors duration-fast hover:bg-[#e8e8f3]" style={{ borderRadius: 999 }}>Interview by voice or text, any time<ArrowUpRight size={14} aria-hidden className="text-brand-strong" /></Link>
-          <h1 className="mt-8 text-[44px] font-medium leading-[1.05] tracking-[-0.02em] text-ink sm:text-[56px]">{site.headline}</h1>
-          <p className="mt-5 max-w-[46ch] text-[19px] leading-8 text-ink/70">{site.intro}</p>
+    <JobsFrame flush hero>
+      <section className="relative isolate text-white">
+        <div aria-hidden className="pub-slides"><i /><i /><i /></div>
+        <div aria-hidden className="pub-shade" />
+        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pb-12 pt-36 text-center sm:pt-44">
+          <Link href="/#how" className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-black/30 px-5 py-2 text-[15px] text-white backdrop-blur transition-colors duration-fast hover:bg-white hover:text-[#0d1b2d]">Interview by voice or text, any time<ArrowUpRight size={14} aria-hidden /></Link>
+          <h1 className="mt-8 text-[44px] font-semibold leading-[1.05] tracking-[-0.03em] text-white [text-shadow:0_2px_30px_rgb(0_0_0/0.35)] sm:text-[60px]">{site.headline}</h1>
+          <p className="mt-5 max-w-[46ch] text-[19px] leading-8 text-white/90">{site.intro}</p>
         </div>
 
-        <form action="/jobs" className="relative z-20 mx-auto -mb-2 max-w-3xl px-5">
+        <form action="/jobs" className="relative z-20 mx-auto max-w-3xl px-5 pb-24">
           <div className="pub-search">
             <div className="relative flex items-center bg-white" style={{ borderRadius: 16 }}>
               <button type="submit" aria-label="Search" className="grid h-16 w-14 shrink-0 place-items-center text-muted hover:text-ink"><Search size={20} aria-hidden /></button>
@@ -56,7 +58,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         </form>
       </section>
 
-      <section id="roles" aria-label="Open roles" className="mx-auto max-w-[1180px] scroll-mt-6 px-5 pb-10 pt-16">
+      <section id="roles" aria-label="Open roles" className="mx-auto max-w-[1180px] scroll-mt-6 px-5 pb-10 pt-4">
         <p className="mb-6 text-[15px] text-muted" aria-live="polite">{jobs.length} open role{jobs.length === 1 ? "" : "s"}{filtered ? " match" : ""}</p>
         {jobs.length === 0 ? (
           <p className="border border-line p-12 text-center text-[17px] text-muted">No roles match. Try a different search, or check back soon.</p>
@@ -83,7 +85,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       </section>
 
       <section id="how" aria-labelledby="how-h" className="mx-auto max-w-[1180px] scroll-mt-6 px-5 py-20">
-        <h2 id="how-h" className="text-center text-[36px] font-medium tracking-[-0.02em] text-ink">How hiring works here</h2>
+        <h2 id="how-h" className="text-center text-[36px] font-semibold tracking-[-0.02em] text-ink">How hiring works here</h2>
         <ol className="mt-12 grid gap-10 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.title} className="text-center">
@@ -97,10 +99,17 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
 
       {site.about ? (
         <section id="about" aria-labelledby="about-h" className="mx-auto max-w-3xl scroll-mt-6 px-5 pb-20 text-center">
-          <h2 id="about-h" className="text-[36px] font-medium tracking-[-0.02em] text-ink">About {site.company}</h2>
+          <h2 id="about-h" className="text-[36px] font-semibold tracking-[-0.02em] text-ink">About {site.company}</h2>
           <p className="mt-5 whitespace-pre-line text-[19px] leading-8 text-ink/75">{site.about}</p>
         </section>
       ) : null}
+      <section aria-label="Apply" className="pub-band -mb-16 mt-4">
+        <div className="mx-auto max-w-3xl px-5 py-24 text-center">
+          <h2 className="text-[36px] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[44px]">Find the role that fits you</h2>
+          <p className="mx-auto mt-4 max-w-[44ch] text-[18px] leading-7 text-white/85">Create a profile once, apply in a minute, and talk to our AI interviewer whenever suits you. A person makes every decision.</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="#roles" className="inline-flex h-12 items-center rounded-xl bg-white px-7 text-[16px] font-semibold text-[#0d1b2d] transition-colors duration-fast hover:bg-[#0d1b2d] hover:text-white hover:ring-1 hover:ring-white/60">See open roles</Link><Link href="/jobs/sign-up" className="inline-flex h-12 items-center rounded-xl border border-white/60 px-7 text-[16px] font-semibold text-white transition-colors duration-fast hover:bg-white hover:text-[#0d1b2d]">Create account</Link></div>
+        </div>
+      </section>
     </JobsFrame>
   );
 }

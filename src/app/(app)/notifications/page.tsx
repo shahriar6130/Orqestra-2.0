@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { db } from "@/server/db";
@@ -8,8 +9,10 @@ import { listNotifications } from "@/server/notifications";
 import { markAllReadAction, setEmailAction } from "./actions";
 
 export const metadata = { title: "Notifications" };
+export const instant = false;
 
 export default async function NotificationsPage() {
+  await connection();
   const user = await getSignedInUser();
   if (!user) redirect("/");
   const [items, pref] = await Promise.all([listNotifications(user.id, 100), db.user.findUnique({ where: { id: user.id }, select: { notifyEmail: true } })]);
