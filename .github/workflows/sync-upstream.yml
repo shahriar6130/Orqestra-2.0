@@ -2,9 +2,15 @@ name: Sync Upstream
 
 on:
   schedule:
-    # Runs every 6 hours (adjust cron as needed)
-    - cron: "0 */6 * * *"
-  workflow_dispatch: # Allows manual trigger from the Actions tab
+    # Check upstream every 5 minutes, offset from the start of the hour.
+    - cron: "2-57/5 * * * *"
+  repository_dispatch:
+    types: [upstream-main-updated]
+  workflow_dispatch:
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -16,6 +22,7 @@ jobs:
       - name: Checkout your repo
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Configure Git
@@ -26,8 +33,8 @@ jobs:
       - name: Fetch and merge upstream
         run: |
           git remote add upstream https://github.com/farhanlabibahan/Orqestra.git
-          git fetch upstream
+          git fetch upstream main
           git merge upstream/main --no-edit
 
       - name: Push to origin
-        run: git push origin main
+        run: git push origin HEAD:main
