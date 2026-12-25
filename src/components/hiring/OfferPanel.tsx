@@ -65,10 +65,10 @@ function AmountForm({ initial, submitLabel, onSave, pending }: { initial?: { cur
   );
 }
 
-export function OfferPanel({ applicationId, offer, steps, canCreate, createHint }: { applicationId: string; offer: OfferView | null; steps: Step[]; canCreate: boolean; createHint: string | null }) {
+export function OfferPanel({ applicationId, offer, steps, canCreate, createHint, canInvite, acceptedPrefill }: { applicationId: string; offer: OfferView | null; steps: Step[]; canCreate: boolean; createHint: string | null; canInvite: boolean; acceptedPrefill?: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [prefill, setPrefill] = useState<string | null>(null);
+  const [prefill, setPrefill] = useState<string | null>(acceptedPrefill ?? null);
   const [rejecting, setRejecting] = useState(false);
   const [pending, start] = useTransition();
 
@@ -79,6 +79,7 @@ export function OfferPanel({ applicationId, offer, steps, canCreate, createHint 
       if (!r.ok) return setError(r.error);
       setRejecting(false);
       if (r.warning) { setError(r.warning); setPrefill(r.prefillUrl ?? null); router.refresh(); return; }
+      if (r.prefillUrl && !canInvite) { setPrefill(r.prefillUrl); router.refresh(); return; }
       if (r.prefillUrl) return router.push(r.prefillUrl);
       router.refresh();
     });
@@ -167,7 +168,7 @@ export function OfferPanel({ applicationId, offer, steps, canCreate, createHint 
       {offer.state === "SENT" || offer.state === "APPROVED" ? <p className="text-[13px] text-muted">Send the offer letter yourself; Orqestra records the steps but does not write the letter.</p> : null}
 
       {error ? <p role="alert" className="text-[14px] text-danger">{error}</p> : null}
-      {prefill ? <a href={prefill} className="text-[14px] text-brand-strong underline">Continue to the prefilled employee form</a> : null}
+      {prefill || acceptedPrefill ? <div className="space-y-2"><p role="status" className="text-[14px] text-ink">{canInvite ? "Continue to issue the account." : "The offer was accepted. A Super Admin must issue the company account; share this prefilled link with them securely."}</p><a href={prefill ?? acceptedPrefill} className="text-[14px] text-brand-strong underline">Prefilled employee form</a></div> : null}
     </div>
   );
 }

@@ -57,8 +57,14 @@ export const ipKey = (ip: string) => `ip:${ip}`;
 
 /** Extract the forwarded client IP when available, or null for direct/local calls. */
 export function requestIp(headerStore: Pick<Headers, "get">): string | null {
-  const fwd = headerStore.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (fwd) return fwd;
+  // Only an address a trusted proxy wrote counts: a client can put anything in the first x-forwarded-for entry.
+  // Vercel sets x-vercel-forwarded-for itself. Behind your own proxy, TRUSTED_PROXY_HOPS (default 1) says how many
+  // addresses at the end of x-forwarded-for were added by proxies you run; the one just before them is the client.
+  const platform = headerStore.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  if (platform) return platform;
+  const chain = headerStore.get("x-forwarded-for")?.split(",").map((x) => x.trim()).filter(Boolean) ?? [];
+  const hops = Math.max(1, Number(process.env.TRUSTED_PROXY_HOPS) || 1);
+  if (chain.length) return chain[Math.max(0, chain.length - hops)];
   const real = headerStore.get("x-real-ip")?.trim();
   return real || null;
 }

@@ -16,7 +16,7 @@ const form = (email: string) => { const fd = new FormData(); fd.set("email", ema
 describe("forgot password (issue #10)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv("SMTP_URL", "smtp://mail.test:25");
+    vi.stubEnv("BREVO_API_KEY", "xkeysib-test-key-1234567890");
     deps.hit.mockReturnValue({ allowed: true });
     deps.token.mockResolvedValue({ link: "https://orq.test/set-password?token=t" });
     deps.mail.mockResolvedValue({ sent: true });
@@ -39,11 +39,11 @@ describe("forgot password (issue #10)", () => {
     expect(deps.mail).not.toHaveBeenCalled();
   });
 
-  it("without an SMTP server stores the link in the local outbox and still answers the same way (issue #32)", async () => {
-    vi.stubEnv("SMTP_URL", "");
+  it("without an email service stores the link in the local outbox and still answers the same way (issue #32)", async () => {
+    vi.stubEnv("BREVO_API_KEY", "");
     vi.stubEnv("STORAGE_DIR", "/nonexistent-orqestra-test");
     deps.find.mockResolvedValue({ id: "u1", active: true, onboardingPending: false, passwordHash: "h" });
-    deps.mail.mockResolvedValue({ sent: false, stored: true, reason: "No mail server is configured." });
+    deps.mail.mockResolvedValue({ sent: false, stored: true, reason: "No email service is set up." });
     expect(await requestPasswordReset({}, form("member@company.test"))).toEqual({ sent: true, outbox: true });
     expect(deps.mail.mock.calls[0][3]).toEqual({ outbox: true });
   });

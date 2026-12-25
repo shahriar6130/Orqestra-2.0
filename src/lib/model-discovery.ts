@@ -25,3 +25,12 @@ export function modelIds(payload: unknown): string[] {
   });
   return [...new Set(ids)].sort();
 }
+
+/** Which adapter an address needs. Anthropic has its own; everything else speaks the OpenAI-style API (Ollama included). */
+export function inferProvider(url: string): "http" | "ollama" | "anthropic" {
+  let host = "", port = "";
+  try { const u = new URL(url); host = u.hostname; port = u.port; } catch { return "http"; }
+  if (host === "api.anthropic.com") return "anthropic";
+  if (port === "11434") return "ollama";
+  return "http";
+}

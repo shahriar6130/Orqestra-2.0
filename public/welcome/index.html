@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orqestra: HR and hiring for small companies, in one app</title>
+<meta name="description" content="Orqestra puts people, attendance, leave, payroll, projects and hiring in one app, with a voice or text AI interview where a person always makes the decision. Try the live demo.">
+<meta name="theme-color" content="#3669a6">
+<meta property="og:title" content="Orqestra: HR and hiring for small companies">
+<meta property="og:description" content="People, leave, payroll, projects and evidence based hiring in one app. A person, never the AI, decides.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/welcome/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/welcome/assets/favicon.png">
+<link rel="preload" href="/welcome/assets/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+
+<link rel="stylesheet" href="/welcome/assets/styles.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Orqestra","applicationCategory":"BusinessApplication","description":"HR and hiring software for small companies.","operatingSystem":"Web, macOS, Windows, Linux"}</script>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<canvas id="bg" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></symbol>
+
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-mega" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M13 4h3a2 2 0 0 1 2 2v14"/><path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/><path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-dash" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M9.94 14.06 3 12l6.94-2.06L12 3l2.06 6.94L21 12l-6.94 2.06L12 21z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+  </defs>
+</svg>
+
+<header class="frame" id="top">
+  <div class="slides" id="slides" role="img" aria-label="Orqestra scenery"><div class="sl on" style="background-image:url(/welcome/assets/img/office.jpg)"></div><div class="sl" style="background-image:url(/welcome/assets/img/pavilion.jpg)"></div><div class="sl" style="background-image:url(/welcome/assets/img/marsh.jpg)"></div><div class="sl" style="background-image:url(/welcome/assets/img/confluence.jpg)"></div></div><div class="hero-shade"></div>
+  
+  <div class="nav" id="nav">
+    <div class="nav-in">
+      <a class="brand" href="#top" aria-label="Orqestra home"><img class="lg-c" src="/welcome/assets/logo.png" width="36" height="36" alt=""><span>Orqestra</span></a>
+      <nav class="links" aria-label="Main">
+        <a href="#features">Features</a><a href="#how">How to use</a><a href="#security">Security</a><a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-light btn-sm hide-m" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Live demo</a>
+        <button class="btn btn-dark btn-sm" data-download>Download</button>
+        <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap hero" id="main">
+    
+    <h1 class="hero-h"><span class="ln"><span>Run your people.</span></span><span class="ln"><span class="hl">Hire on evidence.</span></span></h1>
+    <p class="sub">Orqestra is HR and hiring for small companies in one app. Attendance, leave, pay, projects and a voice or text AI interview, where a person, never the AI, makes every decision.</p>
+    <div class="cta">
+      <button class="btn btn-light btn-lg" data-download><svg class="i"><use href="#i-download"/></svg>Download Orqestra</button>
+      <a class="btn btn-line btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Try the live demo<svg class="i"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="assure">
+      <span><svg class="i"><use href="#i-check"/></svg>One click sign in on the demo</span>
+      <span><svg class="i"><use href="#i-check"/></svg>Runs on your own database</span>
+      <span><svg class="i"><use href="#i-check"/></svg>No scores, no auto rejection</span>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="chip c1"><i><svg class="i"><use href="#i-cal"/></svg></i><div><b>Leave approved</b><small>Annual leave, 3 days</small></div></div>
+      <div class="chip c2"><i><svg class="i"><use href="#i-wallet"/></svg></i><div><b>Payslip is ready</b><small>Download as PDF</small></div></div>
+      <div class="device"><div class="screen"><img src="/welcome/assets/shots/dashboard.webp" width="1600" height="1000" alt="Orqestra dashboard showing who is present today, leave requests, attendance and open roles"></div></div>
+      <div class="chip c3"><i><svg class="i"><use href="#i-brief"/></svg></i><div><b>New application</b><small>Senior Frontend Engineer</small></div></div>
+      <div class="chip c4"><i><svg class="i"><use href="#i-mic"/></svg></i><div><b>AI interview done</b><small>Evidence ready to review</small></div></div>
+    </div>
+    <div class="hero-fade"></div>
+  </div>
+</header>
+
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <a class="l" href="#features">Features</a><a class="l" href="#how">How to use</a><a class="l" href="#security">Security</a><a class="l" href="#faq">FAQ</a>
+  <a class="l" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Live demo</a>
+  <button class="btn btn-light btn-lg" data-download>Download Orqestra</button>
+</aside>
+
+<div class="strip rv">
+  <ul>
+    <li><i><svg class="i"><use href="#i-users"/></svg></i><div><b>One app</b><small>Two doors: office and jobs site</small></div></li>
+    <li><i><svg class="i"><use href="#i-shield"/></svg></i><div><b>4 roles</b><small>Checked on every action</small></div></li>
+    <li><i><svg class="i"><use href="#i-mic"/></svg></i><div><b>Voice or text</b><small>AI interviews for candidates</small></div></li>
+    <li><i><svg class="i"><use href="#i-file"/></svg></i><div><b>PDF ready</b><small>Payslips, offers, reports</small></div></li>
+    <li><i><svg class="i"><use href="#i-lock"/></svg></i><div><b>Your data</b><small>Your PostgreSQL, your server</small></div></li>
+  </ul>
+</div>
+
+<main>
+<section class="sec white" id="features" style="margin-top:-72px;padding-top:168px">
+  <div class="wrap center rv">
+    <span class="eyebrow">See it working</span>
+    <h2 class="sec-h">Everything a small company needs, one tab at a time</h2>
+    <p class="sec-p">These are real screens from the live demo. Pick a part of the company and look inside.</p>
+  </div>
+  <div class="wrap rv">
+    <div class="tabs" role="tablist" aria-label="Product areas">
+      <button class="tab" role="tab" aria-selected="true" data-i="0"><svg class="i"><use href="#i-users"/></svg>People</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="1"><svg class="i"><use href="#i-cal"/></svg>Leave</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="2"><svg class="i"><use href="#i-brief"/></svg>Hiring</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="3"><svg class="i"><use href="#i-wallet"/></svg>Pay</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="4"><svg class="i"><use href="#i-flow"/></svg>Agents</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="5"><svg class="i"><use href="#i-bot"/></svg>Orqi</button>
+    </div>
+    <div class="show">
+      <div class="txt">
+        <div class="pane on" data-i="0"><h3>A directory your team can actually use</h3><p>Search by name, title or department, see managers and status, import from CSV and invite accounts. Merging departments keeps their history.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Attendance with late detection from your work policy</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Exit cases with a handover list and a successor</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Tasks and projects people can accept or decline</li></ul></div>
+        <div class="pane" data-i="1"><h3>Leave that gets decided, not forgotten</h3><p>Balances by leave type, requests with an approval note, a calendar of who is away, and a personal calendar feed for every employee.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Reminders when a request has waited two days</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Approved days by month, type and department</li><li><i><svg class="i"><use href="#i-check"/></svg></i>A bell and an email when a decision is made</li></ul></div>
+        <div class="pane" data-i="2"><h3>A hiring pipeline with evidence, not scores</h3><p>Move people through stages, run scorecards, and let candidates pick their own interview time. Applicants are ordered by evidence against your criteria, with reasons.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Offer letters as PDF, answered by the candidate online</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Nothing about the person (name, age, gender) is used</li><li><i><svg class="i"><use href="#i-check"/></svg></i>A person moves every candidate, never the AI</li></ul></div>
+        <div class="pane" data-i="3"><h3>Pay that explains itself</h3><p>Salary packages, advances, monthly payroll and payslips that show what was worked out from attendance and leave. Only the person, HR and the Super Admin can see it.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Payslip as a PDF, one click</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Payroll and headcount reports as CSV or PDF</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Every download is written to the logbook</li></ul></div>
+        <div class="pane" data-i="4"><h3>Describe a watcher in plain words</h3><p>Type “tell me when someone is late three days in a row”. It becomes a checked workflow on a schedule, and anything it wants to do waits for a person to approve.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>A visible map of schedule, conditions, limits and result</li><li><i><svg class="i"><use href="#i-check"/></svg></i>API keys and signed webhooks for your other tools</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Limits per run, so a bad rule cannot flood anyone</li></ul></div>
+        <div class="pane" data-i="5"><h3>Ask Orqi about your own company</h3><p>“Who is late today?” “Who is leaving soon?” Orqi answers from your data, reads only and never changes anything, and company wide questions are logged.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Works with the AI endpoint you choose</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Respects each person's role and what they may see</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Floating on every page, one click away</li></ul></div>
+      </div>
+      <div class="win"><div class="bar"><span></span><span></span><span></span></div>
+        <div class="shot" id="shot">
+          <img class="on" src="/welcome/assets/shots/employees.webp" width="1600" height="1000" alt="Employees directory in Orqestra">
+          <img src="/welcome/assets/shots/leave.webp" width="1600" height="1000" alt="Team leave overview with approved days by month" loading="lazy">
+          <img src="/welcome/assets/shots/pipeline.webp" width="1600" height="1000" alt="Hiring pipeline showing where people are by stage" loading="lazy">
+          <img src="/welcome/assets/shots/salary.webp" width="1600" height="1000" alt="Salary page with the pay package and this month so far" loading="lazy">
+          <img src="/welcome/assets/shots/agents.webp" width="1600" height="1000" alt="Agent workflow map with schedule, conditions, limits and result" loading="lazy">
+          <img src="/welcome/assets/shots/assistant.webp" width="1600" height="1000" alt="Orqi assistant answering questions about the company" loading="lazy">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<div class="marq" aria-hidden="true"><div class="track" id="marq"></div></div>
+
+<section class="sec ph" id="live" style="--img:url(/welcome/assets/img/team.jpg);--pos:center 40%;color:#fff">
+  <div class="wrap">
+    <div class="center rv"><span class="eyebrow" style="color:#7fd0ff">Watch it work</span><h2 class="sec-h" style="color:#fff">Four things that happen while you do something else</h2><p class="sec-p" style="color:#b9d6ec">Small animated previews of real Orqestra moments.</p></div>
+    <div class="live rv">
+      <article class="lv"><div class="lv-h"><svg class="i"><use href="#i-brief"/></svg><b>Hiring pipeline</b></div>
+        <div class="board" id="board"><div class="col"><h4>Applied</h4></div><div class="col"><h4>Screen</h4></div><div class="col"><h4>Interview</h4></div><div class="col"><h4>Offer</h4></div></div>
+        <p>People move stage by stage. A person drags every card, the AI never does.</p></article>
+      <article class="lv"><div class="lv-h"><svg class="i"><use href="#i-mic"/></svg><b>AI interview</b></div>
+        <div class="orb-wrap"><canvas id="orb" width="320" height="320" aria-hidden="true"></canvas></div>
+        <div class="q" id="iq">Tell me about a time a plan changed late.</div>
+        <p>One question at a time, by voice or by typing.</p></article>
+      <article class="lv"><div class="lv-h"><svg class="i"><use href="#i-bell"/></svg><b>Notifications</b></div>
+        <div class="toasts" id="toasts"></div>
+        <p>Leave, tasks, interviews and payslips arrive in the bell, and by email if you want.</p></article>
+      <article class="lv"><div class="lv-h"><svg class="i"><use href="#i-flow"/></svg><b>Agents</b></div>
+        <div class="flow"><svg viewBox="0 0 320 190" width="100%" aria-hidden="true"><path class="wire" d="M60 40 C 130 40, 110 95, 160 95 S 230 150, 262 150"/><path class="wire w2" d="M60 150 C 120 150, 110 95, 160 95"/></svg>
+          <div class="node n1"><svg class="i"><use href="#i-clock"/></svg>Every day 9:00</div><div class="node n2"><svg class="i"><use href="#i-users"/></svg>Late 3 days?</div><div class="node n3"><svg class="i"><use href="#i-check"/></svg>Ask HR to approve</div></div>
+        <p>Describe a watcher in words. It asks a person before it acts.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="sec white" id="all">
+  <div class="wrap">
+    <div class="center rv"><span class="eyebrow">Every feature</span><h2 class="sec-h">If a small company needs it, it is in here</h2><p class="sec-p">The main ones come first. Swipe, drag, use the arrows, or filter by what you care about.</p></div>
+    <div class="fchips rv" role="group" aria-label="Filter features"><button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="people">People</button><button aria-pressed="false" data-f="work">Work</button><button aria-pressed="false" data-f="hiring">Hiring</button><button aria-pressed="false" data-f="money">Money and reports</button><button aria-pressed="false" data-f="ai">AI</button><button aria-pressed="false" data-f="trust">Trust and setup</button></div>
+    <div class="car"><button class="cb prev" aria-label="Previous features"><svg class="i"><use href="#i-arrow" transform="rotate(180 12 12)"/></svg></button><div class="fgrid" id="fgrid" tabindex="0" aria-label="Feature cards, scroll sideways"></div><button class="cb next" aria-label="Next features"><svg class="i"><use href="#i-arrow"/></svg></button></div><div class="cdots" id="cdots"></div>
+  </div>
+</section>
+
+<section class="tag ph" aria-label="Our idea" style="--img:url(/welcome/assets/img/hire.jpg);--pos:center 30%">
+  <div class="wrap"><p id="tagline">Every hiring decision should be made by a person, with the evidence in front of them. Orqestra gathers the evidence, keeps the paperwork tidy, and then gets out of the way.</p></div>
+</section>
+
+
+<section class="stats ph" style="--img:url(/welcome/assets/img/hall.jpg);--pos:center 55%"><div class="wrap sgrid">
+  <div class="rv"><b data-n="4">0</b><span>roles, checked on every action</span></div>
+  <div class="rv"><b data-n="5">0</b><span>reports as CSV or PDF</span></div>
+  <div class="rv"><b data-n="5" data-pre="2 to ">0</b><span>interview times a candidate can choose from</span></div>
+  <div class="rv"><b data-n="0" data-text="0">0</b><span>scores or auto rejections from the AI</span></div>
+</div></section>
+
+<section class="sec light">
+  <div class="wrap">
+    <div class="rv"><span class="eyebrow">What is inside</span><h2 class="sec-h">Less admin, clearer decisions</h2><p class="sec-p">Each part works alone and works better together, because it is one database and one login.</p></div>
+    <div class="bento rv">
+      <div class="card dark b-a"><div class="ic"><svg class="i"><use href="#i-mic"/></svg></div><h3>An AI interview candidates can finish on their phone</h3><p>One question at a time, answered by voice (it runs on the candidate's own device) or by typing. You switch voice, typing and read aloud on or off in settings.</p>
+        <p style="font-size:12px;line-height:16px;margin-top:24px;opacity:.7;text-transform:uppercase;letter-spacing:.08em">Example of how a job page reads</p><div class="rank" style="margin-top:8px"><div><em>1</em>Senior Frontend Engineer<span>4 of 5 must haves found</span></div><div><em>2</em>Product Designer<span>3 of 4 found, 1 to confirm</span></div><div><em>3</em>Sales Executive<span>Not checked yet</span></div></div></div>
+      <div class="card b-b"><div class="ic"><svg class="i"><use href="#i-shield"/></svg></div><h3>Best evidence first</h3><p>Applicants listed with reasons and gaps. No score, no percentage, and real ties are shown as ties.</p><div class="mini" style="aspect-ratio:16/9"><img src="/welcome/assets/shots/pipeline.webp" width="1600" height="900" loading="lazy" alt="Hiring pipeline with people by stage"></div></div>
+      <div class="card blue b-c"><div class="ic"><svg class="i"><use href="#i-file"/></svg></div><h3>Offer letters</h3><p>Start date, reply by date and terms in a PDF. The candidate accepts by typing their name, or declines.</p></div>
+      <div class="card b-d"><div class="ic"><svg class="i"><use href="#i-bell"/></svg></div><h3>A bell that matters</h3><p>Leave, tasks, projects, interviews, payslips. Important ones are also emailed, and each person can turn that off.</p></div>
+      <div class="card b-e"><div class="ic"><svg class="i"><use href="#i-chart"/></svg></div><h3>Reports in one click</h3><p>Attendance, leave, hiring funnel, payroll and headcount as CSV or PDF.</p></div>
+      <div class="card b-f"><div class="ic"><svg class="i"><use href="#i-globe"/></svg></div><h3>A public jobs site, built in</h3><p>Open roles, candidate sign up, applications, interview times and status pages. Switch it off whenever you like.</p><div class="mini"><img src="/welcome/assets/shots/jobs.webp" width="1600" height="700" loading="lazy" alt="The public jobs site with a search box and open roles"></div></div>
+      <div class="card b-g"><div class="ic"><svg class="i"><use href="#i-brief"/></svg></div><h3>Projects and tasks with consent</h3><p>Anyone can start a project and invite people. Invitees accept, or decline with a reason. Work moves To do, In progress, In review, Done.</p><div class="mini"><img src="/welcome/assets/shots/projects.webp" width="1600" height="700" loading="lazy" alt="Projects list with owners, progress and due dates"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec white" id="how">
+  <div class="wrap">
+    <div class="center rv"><span class="eyebrow">How to use</span><h2 class="sec-h">From download to your first hire in an afternoon</h2><p class="sec-p">You need Node 20 or newer and a PostgreSQL database. Online ones such as Neon or Supabase work too.</p></div>
+    <div class="steps rv">
+      <div class="step"><h3>Get Orqestra</h3><p>Download the app, or clone the code. The installer link is coming; the code route works today.</p></div>
+      <div class="step"><h3>Start it</h3><p>Install, copy the settings file and run. It opens at 127.0.0.1:3000.</p></div>
+      <div class="step"><h3>Set up your company</h3><p>Paste your database address and press Test. Add company details and the first Super Admin.</p></div>
+      <div class="step"><h3>Invite and hire</h3><p>Add people, connect an AI endpoint, post a job. It appears on your jobs site at once.</p></div>
+    </div>
+    <div class="term rv"><div class="th"><span>Terminal</span><button class="copy" data-copy="npm install&#10;cp .env.example .env&#10;npm run dev"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+<pre><span class="c"># 1. install and copy the settings file (the defaults are enough to start)</span>
+<span class="p">$</span> npm install
+<span class="p">$</span> cp .env.example .env
+<span class="c"># 2. run it, then open http://127.0.0.1:3000 for company setup</span>
+<span class="p">$</span> npm run dev
+<span class="c"># Slow on an older computer? Build once and run in fast mode</span>
+<span class="p">$</span> npm run local</pre></div>
+
+    <div class="roles rv">
+      <div class="rtabs" role="tablist" aria-label="Roles">
+        <button class="rtab" role="tab" aria-selected="true" data-r="0"><svg class="i"><use href="#i-shield"/></svg><div>Super Admin<small>Owns the company</small></div></button>
+        <button class="rtab" role="tab" aria-selected="false" data-r="1"><svg class="i"><use href="#i-users"/></svg><div>HR Admin<small>Runs people and hiring</small></div></button>
+        <button class="rtab" role="tab" aria-selected="false" data-r="2"><svg class="i"><use href="#i-cal"/></svg><div>Employee<small>Own portal</small></div></button>
+        <button class="rtab" role="tab" aria-selected="false" data-r="3"><svg class="i"><use href="#i-brief"/></svg><div>Candidate<small>Outside the office</small></div></button>
+      </div>
+      <div>
+        <div class="rpane" data-r="0"><h3>Super Admin: set it up once, keep it safe</h3><ol><li><div><b>Connect the AI</b><span>Enter the endpoint, key and model, then press Test. Turn interview voice, typing and read aloud on or off.</span></div></li><li><div><b>Set the work policy</b><span>Working days, hours and holidays. Late detection and payroll both use it.</span></div></li><li><div><b>Check the logbook</b><span>Every important action, with who and when. Only you can read it.</span></div></li></ol></div>
+        <div class="rpane" data-r="1" hidden><h3>HR Admin: the daily loop</h3><ol><li><div><b>Decide leave and attendance</b><span>The dashboard shows who is in, late and away, and what is waiting for you.</span></div></li><li><div><b>Post a job and read the evidence</b><span>Open the job to see applicants ordered with reasons. Offer 2 to 5 interview times.</span></div></li><li><div><b>Send an offer, run payroll</b><span>Write the letter, send it, and download payslips and reports as PDF.</span></div></li></ol></div>
+        <div class="rpane" data-r="2" hidden><h3>Employee: five minutes a day</h3><ol><li><div><b>Check in and out</b><span>Your hours feed attendance and pay.</span></div></li><li><div><b>Ask for leave</b><span>See your balance, send the request, get the answer in the bell.</span></div></li><li><div><b>Take on work</b><span>Accept tasks and project invitations, submit for review, read your payslip.</span></div></li></ol></div>
+        <div class="rpane" data-r="3" hidden><h3>Candidate: apply, interview, answer</h3><ol><li><div><b>Apply with a résumé</b><span>Make an account, confirm your email, apply to a role.</span></div></li><li><div><b>Take the interview your way</b><span>Voice or typing, about twenty minutes, one question at a time.</span></div></li><li><div><b>Pick a time, answer the offer</b><span>Choose from the times offered, read the PDF letter, accept or decline.</span></div></li></ol></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dl ph" id="download" style="--img:url(/welcome/assets/img/window.jpg);--pos:center 40%">
+  <div class="wrap grid">
+    <div class="rv"><span class="eyebrow" style="color:#7fd0ff">Download</span><h2>Take Orqestra home</h2><p class="s">Run it on your own computer or server, with your own database. The installers are being prepared, and this page will link them the day they are ready.</p>
+      <div class="cta"><button class="btn btn-light btn-lg" data-download><svg class="i"><use href="#i-download"/></svg>Download Orqestra <span class="soon" data-soon>Soon</span></button><a class="btn btn-line btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Try the demo first</a></div></div>
+    <div class="os rv">
+      <div><i><svg class="i"><use href="#i-apple"/></svg></i><b>macOS<small>Apple silicon and Intel</small></b><span class="soon" data-soon>Soon</span></div>
+      <div><i><svg class="i"><use href="#i-apple"/></svg></i><b>Windows<small>Windows 10 and 11</small></b><span class="soon" data-soon>Soon</span></div>
+      <div><i><svg class="i"><use href="#i-term"/></svg></i><b>Linux or your own server<small>Run from source with Node 20</small></b><a class="btn btn-light btn-sm" href="#how">How</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec light" id="security">
+  <div class="wrap">
+    <div class="center rv"><span class="eyebrow">Security and privacy</span><h2 class="sec-h">Built so you can trust it with people's data</h2><p class="sec-p">HR data is the most private data a company has. These are not add ons.</p></div>
+    <div class="sec-grid rv">
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-shield"/></svg></div><h3>Roles checked on the server</h3><p>Every page and every action checks who is asking. Hiding a button is never the only protection.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div><h3>Secrets sealed at rest</h3><p>AI, FTP and email keys are encrypted with AES 256 GCM before they are stored, and never sent to the browser.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-users"/></svg></div><h3>Candidate privacy</h3><p>Consent records, a copy of their data on request, withdrawal, anonymising and retention rules.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-file"/></svg></div><h3>A logbook of what happened</h3><p>Important actions, downloads and company wide Orqi questions are written down with who and when.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-bot"/></svg></div><h3>The AI only advises</h3><p>No scores, nothing about the person is used, and every hiring decision is made by a human.</p></div>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-globe"/></svg></div><h3>Your server, your database</h3><p>Self host with your PostgreSQL. Optional single sign on through any OpenID Connect provider.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec white" id="faq">
+  <div class="wrap">
+    <div class="center rv"><span class="eyebrow">Questions</span><h2 class="sec-h">Answers before you ask</h2></div>
+    <div class="faq rv">
+      <details open><summary>Who is Orqestra for?<svg class="i"><use href="#i-plus"/></svg></summary><p>Small companies that want people, attendance, leave, pay and hiring in one place, without stitching together five tools.</p></details>
+      <details><summary>Can I try it without installing anything?<svg class="i"><use href="#i-plus"/></svg></summary><p>Yes. The live demo has a sample company. Sign in as Super Admin, HR Admin, Employee or Candidate with one click. It resets every day.</p></details>
+      <details><summary>Does the AI decide who gets hired?<svg class="i"><use href="#i-plus"/></svg></summary><p>Never. It gathers evidence against your criteria and lists applicants with reasons. It gives no score, uses nothing about the person, and a human moves every candidate.</p></details>
+      <details><summary>Which AI do I connect?<svg class="i"><use href="#i-plus"/></svg></summary><p>Any endpoint you choose. Enter its address, key and model name in settings and press Test. The same connection powers Orqi and the interview.</p></details>
+      <details><summary>Where is my data kept?<svg class="i"><use href="#i-plus"/></svg></summary><p>In your own PostgreSQL database. Files can sit on your FTP server or in the database.</p></details>
+      <details><summary>Is the offer letter signature legally binding?<svg class="i"><use href="#i-plus"/></svg></summary><p>The candidate types their full name, and the date is recorded. That is a clear record of agreement. For legal weight in your country, ask your lawyer.</p></details>
+      <details><summary>When can I download it?<svg class="i"><use href="#i-plus"/></svg></summary><p>The installers are being prepared. Until then you can run it from source in a few minutes, as shown in How to use.</p></details>
+      <details><summary>Does it work in other languages?<svg class="i"><use href="#i-plus"/></svg></summary><p>The interface has English and Bangla text. PDF documents currently print Latin characters only.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<section class="final ph" style="--img:url(/welcome/assets/img/talk.jpg);--pos:center 40%">
+  <span class="plus" style="left:20px;top:20px"></span><span class="plus" style="right:20px;top:20px"></span>
+  <div class="wrap rv"><h2>See Orqestra with your own eyes</h2><p>The demo opens in one click. No account, no card.</p>
+  <div class="cta"><a class="btn btn-dark btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Open the live demo<svg class="i"><use href="#i-arrow"/></svg></a><button class="btn btn-line btn-lg" data-download><svg class="i"><use href="#i-download"/></svg>Download</button></div></div>
+</section>
+
+<footer>
+  <div class="wrap row">
+    <a class="brand" href="#top" style="color:var(--ink)"><img class="lg-c" src="/welcome/assets/logo.png" width="36" height="36" alt=""><span>Orqestra</span></a>
+    <nav aria-label="Footer"><a href="#features">Features</a><a href="#how">How to use</a><a href="#download">Download</a><a href="#security">Security</a><a href="#faq">FAQ</a></nav>
+    <span>© 2026 Orqestra</span>
+  </div>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <div class="dlg" style="position:relative">
+    <button class="x" id="dlg-x" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+    <h3 id="dlg-t">The download is coming soon</h3>
+    <p>The installer is not published yet. You can still use Orqestra today:</p>
+    <div class="acts">
+      <a class="btn btn-blue" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Try the live demo<svg class="i"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-dark" href="#how" id="dlg-how">Run it from source<svg class="i"><use href="#i-term"/></svg></a>
+    </div>
+  </div>
+</dialog>
+
+<script src="/welcome/assets/config.js"></script>
+<script src="/welcome/assets/site.js"></script>
+</body>
+</html>

@@ -7,8 +7,11 @@ const REASON = "Private medical appointment 7391";
 
 describe.skipIf(!enabled)("leave reason is private (FR-M4-07)", () => {
   let browser: Browser;
-  // 60+ days ahead never lands on the Sunday roles.spec books (futureSunday(40)), so the two requests cannot overlap.
-  const start = futureSunday(60);
+  // Select a workday that is neither a seeded holiday nor the other browser test's date.
+  let start = futureSunday(60);
+  while (["2026-12-16", "2026-12-25", "2027-02-21", futureSunday(40)].includes(start)) {
+    start = new Date(Date.parse(`${start}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+  }
   beforeAll(async () => { browser = await launch(); });
   afterAll(async () => { await browser?.close(); });
 

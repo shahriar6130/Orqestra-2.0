@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { jobsReturn } from "@/lib/jobs-return";
 import Link from "next/link";
 import { connection } from "next/server";
 import { requireOffice } from "@/server/hiring/jobs-portal";
@@ -21,7 +22,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
         <>
           <h1 className="font-display text-[34px] leading-[42px] text-ink">Choose a password</h1>
           <p className="mb-7 mt-2 text-[15px] text-muted">This confirms your email. You will be signed in straight after.</p>
-          <div className="border border-line bg-surface/90 p-6"><SetPasswordForm token={token} next={sp.next?.startsWith("/jobs") && !sp.next.startsWith("//") ? sp.next : "/jobs/me"} min={MIN_PASSWORD} /></div>
+          <div className="border border-line bg-surface/90 p-6"><SetPasswordForm token={token} next={jobsReturn(sp.next)} min={MIN_PASSWORD} /></div>
         </>
       ) : (
         <div role="alert" className="border border-line bg-surface p-8">

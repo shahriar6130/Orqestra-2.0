@@ -98,7 +98,7 @@ async function main() {
     if (!ready) throw new Error(`E2E server did not become healthy; see ${logPath}`);
     try {
       // Asynchronous on purpose: the test OpenID provider lives in this process and must keep answering requests.
-      code = await new Promise<number>((resolve) => {
+      code = process.env.E2E_AGENT_ONLY === "1" ? 0 : await new Promise<number>((resolve) => {
         const child = spawn("npx", ["vitest", "run", "--config", "vitest.e2e.config.mts", ...process.argv.slice(2)], { stdio: "inherit", env: { ...env, ...e2eSetup, E2E_BASE_URL: base } });
         child.once("error", () => resolve(1));
         child.on("exit", (c) => resolve(c ?? 1));
@@ -106,7 +106,7 @@ async function main() {
       // Agent Studio uses Playwright Test rather than Vitest, against the same disposable app.
       if (process.env.E2E_EMPTY !== "1" && process.argv.slice(2).length === 0) {
         const agentCode = await new Promise<number>((resolve) => {
-          const child = spawn("npx", ["playwright", "test", "--config", "playwright.agent.config.ts"], {
+          const child = spawn("npx", ["playwright", "test", "--config", "playwright.agent.config.ts", ...(process.env.E2E_AGENT_GREP ? ["--grep", process.env.E2E_AGENT_GREP] : [])], {
             stdio: "inherit",
             env: { ...env, AGENT_TEST_DATABASE_URL: url.toString(), AGENT_E2E_BASE_URL: base },
           });

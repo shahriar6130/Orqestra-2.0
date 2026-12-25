@@ -1,4 +1,4 @@
-import { CheckCircle2, MessageSquareText, Sparkles } from "lucide-react";
+import { CalendarClock, CheckCircle2, MessageSquareText, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -7,6 +7,9 @@ import { redirect } from "next/navigation";
 import { JobsFrame } from "@/components/jobs/JobsFrame";
 import { getCandidate } from "@/server/hiring/candidate-auth";
 import { myApplications } from "@/server/hiring/jobs-portal";
+import { OfferReply, SlotPicker } from "@/components/jobs/CandidateReplies";
+import { offersForCandidate } from "@/server/hiring/offer-letter";
+import { interviewsForCandidate, slotsForCandidate } from "@/server/hiring/slots";
 
 export const instant = false;
 export const metadata: Metadata = { title: "My applications", robots: { index: false } };
@@ -17,7 +20,7 @@ export default async function MyApplicationsPage() {
   await requireOffice();
   const me = await getCandidate();
   if (!me) redirect("/jobs/sign-in?next=/jobs/me");
-  const apps = await myApplications(me.id);
+  const [apps, slots, offers, booked] = await Promise.all([myApplications(me.id), slotsForCandidate(me.id), offersForCandidate(me.id), interviewsForCandidate(me.id)]);
   return (
     <JobsFrame wide>
       <h1 className="font-display text-[38px] leading-[46px] text-ink">My applications</h1>
@@ -40,11 +43,16 @@ export default async function MyApplicationsPage() {
                   ) : (
                     <>
                       <p className="inline-flex items-center gap-2 text-[15px] text-ink"><Sparkles size={17} aria-hidden className="text-brand-strong" />{a.interview.state === "IN_PROGRESS" ? `AI interview in progress: ${a.interview.answered} of ${a.interview.total} answered` : `Your AI interview is ready: ${a.interview.total} short questions`}</p>
-                      <Link href={`/jobs/me/interview/${a.id}`} className="inline-flex h-11 items-center gap-2 bg-action px-5 text-[15px] font-medium text-on-action hover:bg-action-hover"><MessageSquareText size={16} aria-hidden />{a.interview.state === "IN_PROGRESS" ? "Continue interview" : "Start interview"}</Link>
+                      <Link href={`/interview/${a.id}`} className="inline-flex h-11 items-center gap-2 bg-action px-5 text-[15px] font-medium text-on-action hover:bg-action-hover"><MessageSquareText size={16} aria-hidden />{a.interview.state === "IN_PROGRESS" ? "Continue interview" : "Start interview"}</Link>
                     </>
                   )}
                 </div>
               ) : null}
+              {booked.filter((x) => x.applicationId === a.id).map((x) => (
+                <p key={x.at} className="mt-5 border-t border-line pt-4 text-[15px] text-ink"><CalendarClock size={17} aria-hidden className="mr-2 inline text-brand-strong" />Your {x.mode === "onsite" ? "on-site" : x.mode} interview: <strong>{new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(x.at))}</strong> (Dhaka time).{x.meetingDetails ? <> {x.meetingDetails}</> : null}</p>
+              ))}
+              {slots.filter((x) => x.applicationId === a.id).map((x) => <SlotPicker key={x.requestId} requestId={x.requestId} jobTitle={x.jobTitle} mode={x.mode} slots={x.slots} />)}
+              {offers.filter((x) => x.applicationId === a.id).map((x) => <OfferReply key={x.applicationId} o={x} candidateName={me.name} />)}
             </li>
           ))}
         </ul>

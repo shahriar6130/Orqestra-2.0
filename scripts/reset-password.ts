@@ -1,4 +1,4 @@
-// Issue #10: last-resort recovery for a local installation without a mail server, e.g. the only
+// Issue #10: last-resort recovery for a local installation without an email service, e.g. the only
 // Super Admin forgot their password. Run on the computer that runs Orqestra (it needs the database):
 //   npm run reset-password -- owner@company.com
 // It prints a one-time reset link (the same kind an admin can send) and records the request.

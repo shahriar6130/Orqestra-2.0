@@ -15,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
       },
     });
   } catch (e) {
-    console.error("portal export failed", e);
+    console.error("portal export failed", e instanceof Error ? e.name : "unknown");
     return new Response("Something went wrong. Please try again.", { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { refuseBigBody } from "@/server/request-guards";
 import { Forbidden } from "@/server/guard";
 import { MAX_UPLOAD_BYTES, MSG } from "@/server/hiring/intake";
 import { submitApplication } from "@/server/hiring/intake-server";
@@ -13,8 +14,7 @@ const json = (body: unknown, status: number, headers?: Record<string, string>) =
 
 export async function POST(req: Request) {
   try {
-    const declared = Number(req.headers.get("content-length") ?? 0);
-    if (declared > BODY_CEILING) return json({ ok: false, error: MSG.tooBig }, 413);
+    if (refuseBigBody(req.headers, BODY_CEILING)) return json({ ok: false, error: MSG.tooBig }, 413);
 
     let form: FormData;
     try {
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   } catch (e) {
     if (e instanceof Forbidden) return json({ ok: false, error: "You do not have access to add applications." }, 403);
     // Never a stack trace to the caller.
-    console.error("applications POST failed", e);
+    console.error("applications POST failed", e instanceof Error ? e.name : "unknown");
     return json({ ok: false, error: MSG.generic }, 500);
   }
 }

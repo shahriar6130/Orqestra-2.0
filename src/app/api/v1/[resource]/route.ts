@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { feedThrottle, ipKey, requestIp, tooManyResponse } from "@/server/throttle";
 import { authorizeApiKey } from "@/server/agents/api-keys";
 import { RESOURCES, readResource, type Resource } from "@/server/agents/read-api";
 
@@ -9,6 +10,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ reso
   const { resource: name } = await params;
   if (!Object.hasOwn(RESOURCES, name)) return Response.json({ error: "Resource not found" }, { status: 404, headers });
   const resource = name as Resource;
+  const hit = feedThrottle.hit(`v1:${ipKey(requestIp(request.headers) ?? "local")}`);
+  if (!hit.allowed) return tooManyResponse(hit.retryAfterMs ?? 60_000);
   try {
     const status = await authorizeApiKey(request.headers.get("authorization"), RESOURCES[resource].scope);
     if (status === 401) return Response.json({ error: "A valid API key is required" }, { status, headers: { ...headers, "WWW-Authenticate": "Bearer" } });

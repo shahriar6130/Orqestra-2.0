@@ -2,6 +2,8 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { TaskRow } from "@/components/tasks/TaskRow";
+import { WorkTabs } from "@/components/tasks/WorkTabs";
+import { projectRequestsCount } from "@/server/projects";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { db } from "@/server/db";
@@ -27,8 +29,8 @@ export default async function MyTasksPage() {
   await connection();
   const user = await requireRole();
   keepAdminsOutOfPortal(user.role);
-  const [employee, t, locale, mine] = await Promise.all([
-    db.employee.findUnique({ where: { userId: user.id }, select: { id: true } }), getT(), getLocale(), listMyTasks(),
+  const [employee, t, locale, mine, requests] = await Promise.all([
+    db.employee.findUnique({ where: { userId: user.id }, select: { id: true } }), getT(), getLocale(), listMyTasks(), projectRequestsCount(user.id),
   ]);
   const handover = employee ? await db.exitTask.findMany({
     where: { state: "OPEN", case: { state: "OPEN" }, OR: [{ ownerId: employee.id }, { successorId: employee.id }] },
@@ -38,9 +40,10 @@ export default async function MyTasksPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("nav.tasks")} action={<Link href="/tasks/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover"><Plus size={16} aria-hidden />Assign a task</Link>} />
+      <WorkTabs current="tasks" requests={requests} />
       <Section title="Waiting for your answer" tasks={mine.toAnswer} viewerId={user.id} />
       <Section title="Waiting for your review" tasks={mine.sentToReview} viewerId={user.id} showAssignee />
-      <Section title="In progress" tasks={mine.active} viewerId={user.id} empty="Nothing in progress. Accepted tasks and your own to-dos appear here." />
+      <Section title="To do and in progress" tasks={mine.active} viewerId={user.id} empty="Nothing open. Accepted tasks, project tasks and your own to-dos appear here." />
       <Section title="Submitted by you" tasks={mine.inReview} viewerId={user.id} />
       <Section title="Tasks you assigned" tasks={mine.sentWaiting} viewerId={user.id} showAssignee />
       <Section title="Recently done" tasks={mine.recentDone} viewerId={user.id} />

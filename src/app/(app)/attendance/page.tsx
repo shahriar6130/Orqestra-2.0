@@ -1,10 +1,12 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { NavTitle } from "@/components/layout/NavTitle";
+import { AttendanceFrame } from "@/components/layout/frames";
 import { DateTime } from "luxon";
 import { TeamMonitor } from "@/components/attendance/TeamMonitor";
 import { isMonth } from "@/lib/attendance-summary";
 import { connection } from "next/server";
 import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { fmtDate } from "@/lib/format";
 import { localDate } from "@/lib/hr-policy";
 import { can } from "@/lib/roles";
@@ -16,7 +18,19 @@ import { staffEntry } from "@/lib/site-hosts";
 
 export const instant = false;
 
-export default async function AttendancePage({ searchParams }: { searchParams: Promise<{ month?: string; date?: string; employee?: string }> }) {
+type Search = Promise<{ month?: string; date?: string; employee?: string }>;
+
+// The title and the card frame are on screen at once; only what is inside the card waits for the database.
+export default function AttendancePage({ searchParams }: { searchParams: Search }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <NavTitle fallback="Team attendance" />
+      <Suspense fallback={<AttendanceFrame />}><AttendanceBody searchParams={searchParams} /></Suspense>
+    </div>
+  );
+}
+
+async function AttendanceBody({ searchParams }: { searchParams: Search }) {
   await connection();
   const t = await getT();
   const locale = await getLocale();
@@ -37,8 +51,6 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const counts = team.reduce<Record<string, number>>((m, p) => ((m[p.status] = (m[p.status] ?? 0) + 1), m), {});
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title={t("attendance.team_title")} />
       <Card>
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <form className="flex items-center gap-2">
@@ -52,6 +64,5 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
         </div>
         <TeamMonitor key={day} team={team} timezone={policy.timezone} day={day} />
       </Card>
-    </div>
   );
 }

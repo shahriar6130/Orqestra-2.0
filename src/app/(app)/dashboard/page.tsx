@@ -1,10 +1,13 @@
 import { ArrowUpRight, Briefcase, CalendarClock, ChevronRight, Clock3, UsersRound, Sun, Inbox } from "lucide-react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AttendanceChart } from "@/components/dashboard/AttendanceChart";
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
 import { CountUp } from "@/components/dashboard/CountUp";
 import { Greeting } from "@/components/dashboard/Greeting";
+import { DotsLoader } from "@/components/ui/DotsLoader";
 import { getSignedInUser } from "@/server/current-user";
 import { getDashboard } from "@/server/dashboard";
 import { staffEntry } from "@/lib/site-hosts";
@@ -12,20 +15,14 @@ import { staffEntry } from "@/lib/site-hosts";
 // Gated on the database, so the route is rendered per request.
 export const instant = false;
 
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
 
 function Avatar({ name }: { name: string }) {
-  return (
-    <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-tint text-[12px] font-semibold text-brand-strong">
-      {initials(name)}
-    </span>
-  );
+  return <span aria-hidden className="shrink-0"><PersonAvatar name={name} size={36} /></span>;
 }
 
-function Panel({ title, aside, href, children, className = "", delay = 0 }: { title: string; aside?: string; href?: string; children: React.ReactNode; className?: string; delay?: number }) {
+function Panel({ title, aside, href, children, className = "" }: { title: string; aside?: string; href?: string; children: React.ReactNode; className?: string; delay?: number }) {
   return (
-    <section className={`rise rounded-card border border-line bg-surface p-5 sm:p-6 ${className}`} style={{ animationDelay: `${delay}ms` }}>
+    <section className={`rounded-card border border-line bg-surface p-5 sm:p-6 ${className}`}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-[17px] font-semibold text-ink">{title}</h2>
         {href ? (
@@ -68,7 +65,75 @@ function sentence(a: { verb: string; actor: string; meta: Record<string, unknown
   }
 }
 
-export default async function DashboardPage() {
+function Shell({ greeting, strip, leave, attendance, today, teams, hiring, activity }: { greeting: React.ReactNode; strip: React.ReactNode; leave: React.ReactNode; attendance: React.ReactNode; today: React.ReactNode; teams: React.ReactNode; hiring: React.ReactNode; activity: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 pb-6 md:gap-5 xl:grid-cols-12">
+      <div className="xl:col-span-full">{greeting}</div>
+      {strip}
+      <div className="grid grid-cols-1 gap-[inherit] xl:col-span-full xl:grid-cols-subgrid">
+        {leave}
+        {attendance}
+      </div>
+      <div className="grid gap-[inherit] xl:col-span-full xl:grid-cols-3">
+        {today}
+        {teams}
+        {hiring}
+      </div>
+      {activity}
+    </div>
+  );
+}
+
+const STAT_LABELS = ["Present today", "Late arrivals", "On leave", "Pending"];
+const indicators = [UsersRound, Clock3, Sun, Inbox];
+
+/** The four numbers across the top. With no data yet the labels are there and the numbers show a dash. */
+function Strip({ stats }: { stats: { label: string; value: number; suffix: string; note: string }[] | null }) {
+  return (
+    <section aria-label="Today" className="office-summary grid grid-cols-2 overflow-hidden rounded-card border md:grid-cols-4 xl:col-span-full">
+      {STAT_LABELS.map((label, i) => {
+        const Icon = indicators[i];
+        const s = stats?.[i];
+        return (
+          <div key={label} className="min-w-0 border-line p-4 even:border-l max-md:nth-[n+3]:border-t md:not-first:border-l xl:px-6 xl:py-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] font-medium">
+              {label}
+              <span className="hidden size-7 place-items-center rounded-icon border border-white/15 bg-white/10 text-sky-100 min-[365px]:grid md:max-xl:hidden">
+                <Icon size={17} aria-hidden />
+              </span>
+            </div>
+            <p className="mt-1 text-[29px] font-semibold leading-none tracking-tight">
+              {s ? <CountUp value={s.value} ms={360} /> : <span className="opacity-60">–</span>}
+              {s?.suffix ? <span className="ml-1.5 font-sans text-[18px] tracking-normal text-muted">{s.suffix}</span> : null}
+            </p>
+            <p className="mt-1 break-words text-[13px] text-muted">{s?.note ?? "\u00a0"}</p>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+const Wait = () => <div role="status" aria-busy="true" aria-label="Loading" className="grid place-items-center py-10"><DotsLoader /></div>;
+
+/** What the dashboard shows the moment it opens: every card and its title are already there, only what is inside is on its way. */
+function DashboardFrame() {
+  return (
+    <Shell greeting={<Greeting />} strip={<Strip stats={null} />}
+      leave={<Panel title="Leave requests" href="/leave/team" className="min-w-0 xl:col-span-5"><Wait /></Panel>}
+      attendance={<Panel title="Attendance" className="min-w-0 xl:col-span-7"><Wait /></Panel>}
+      today={<Panel title="In today" href="/attendance" className="min-w-0"><Wait /></Panel>}
+      teams={<Panel title="Teams" href="/employees"><Wait /></Panel>}
+      hiring={<Panel title="Hiring" href="/hiring"><Wait /></Panel>}
+      activity={<Panel title="Recent activity" aside="" className="min-w-0 xl:col-span-full"><Wait /></Panel>} />
+  );
+}
+
+export default function DashboardPage() {
+  return <Suspense fallback={<DashboardFrame />}><DashboardBody /></Suspense>;
+}
+
+async function DashboardBody() {
   await connection();
   const user = await getSignedInUser();
   if (!user) redirect(staffEntry());
@@ -77,7 +142,6 @@ export default async function DashboardPage() {
   const first = d.me.name.split(" ")[0];
   const maxDept = Math.max(1, ...d.departments.map((x) => x.count));
 
-  const indicators = [UsersRound, Clock3, Sun, Inbox];
   const stats = [
     { label: "Present today", value: d.present, suffix: d.headcount ? `/ ${d.headcount}` : "", note: d.weekend ? "Weekend" : d.headcount ? `${Math.round((d.present / d.headcount) * 100)}% of the team` : "No employees yet" },
     { label: "Late arrivals", value: d.late, suffix: "", note: d.late ? "After the grace period" : "Everyone on time" },
@@ -86,32 +150,9 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-4 pb-6 md:gap-5 xl:grid-cols-12">
-      <div className="xl:col-span-full"><Greeting name={first} dateLabel={d.todayLabel} /></div>
-
-      <section aria-label="Today" className="office-summary grid grid-cols-2 overflow-hidden rounded-card border md:grid-cols-4 xl:col-span-full">
-        {stats.map((s, i) => {
-          const Icon = indicators[i];
-          return (
-          <div key={s.label} className="min-w-0 border-line p-4 even:border-l max-md:nth-[n+3]:border-t md:not-first:border-l xl:px-6 xl:py-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] font-medium">
-              {s.label}
-              <span className="hidden size-7 place-items-center rounded-icon border border-white/15 bg-white/10 text-sky-100 min-[365px]:grid md:max-xl:hidden">
-                <Icon size={17} aria-hidden />
-              </span>
-            </div>
-            <p className="mt-1 text-[29px] font-semibold leading-none tracking-tight">
-              <CountUp value={s.value} ms={360} />
-              {s.suffix ? <span className="ml-1.5 font-sans text-[18px] tracking-normal text-muted">{s.suffix}</span> : null}
-            </p>
-            <p className="mt-1 break-words text-[13px] text-muted">{s.note}</p>
-          </div>
-          );
-        })}
-      </section>
-
-      <div className="grid grid-cols-1 gap-[inherit] xl:col-span-full xl:grid-cols-subgrid">
-        <Panel title="Leave requests" href="/leave/team" aside={d.pendingCount ? `Review (${d.pendingCount})` : "View all"} className="min-w-0 xl:col-span-5" delay={80}>
+    <Shell greeting={<Greeting name={first} dateLabel={d.todayLabel} />} strip={<Strip stats={stats} />}
+      leave={
+        <Panel title="Leave requests" href="/leave/team" aside={d.pendingCount ? `Review (${d.pendingCount})` : "View all"} className="min-w-0 xl:col-span-5">
           {d.pending.length === 0 ? (
             <Empty>Nothing needs a decision.</Empty>
           ) : (
@@ -133,14 +174,14 @@ export default async function DashboardPage() {
             </ul>
           )}
         </Panel>
-
-        <Panel title="Attendance" aside={d.series.some((s) => s.present) ? `${d.averagePct}% average, last ${d.series.length} working days` : undefined} className="min-w-0 xl:col-span-7" delay={120}>
+      }
+      attendance={
+        <Panel title="Attendance" aside={d.series.some((s) => s.present) ? `${d.averagePct}% average, last ${d.series.length} working days` : undefined} className="min-w-0 xl:col-span-7">
           <AttendanceChart series={d.series} />
         </Panel>
-      </div>
-
-      <div className="grid gap-[inherit] xl:col-span-full xl:grid-cols-3">
-        <Panel title="In today" href="/attendance" className="min-w-0" delay={150}>
+      }
+      today={
+        <Panel title="In today" href="/attendance" className="min-w-0">
           {d.weekend ? (
             <Empty>It&rsquo;s the weekend.</Empty>
           ) : d.checkIns.length === 0 ? (
@@ -163,8 +204,9 @@ export default async function DashboardPage() {
             </ul>
           )}
         </Panel>
-
-        <Panel title="Teams" aside={d.headcount ? `${d.headcount} people` : undefined} href="/employees" delay={160}>
+      }
+      teams={
+        <Panel title="Teams" aside={d.headcount ? `${d.headcount} people` : undefined} href="/employees">
           {d.departments.length === 0 ? (
             <Empty>No teams yet.</Empty>
           ) : (
@@ -184,8 +226,9 @@ export default async function DashboardPage() {
           )}
           {d.onNotice ? <p className="mt-5 border-t border-line pt-4 text-[13px] text-muted">{d.onNotice} on notice, handover in progress</p> : null}
         </Panel>
-
-        <Panel title="Hiring" href="/hiring" delay={170}>
+      }
+      hiring={
+        <Panel title="Hiring" href="/hiring">
           {d.jobs.length === 0 ? (
             <Empty>No open roles.</Empty>
           ) : (
@@ -212,9 +255,9 @@ export default async function DashboardPage() {
             </p>
           ) : null}
         </Panel>
-      </div>
-
-      <Panel title="Recent activity" aside={d.activity.length ? undefined : ""} className="min-w-0 xl:col-span-full" delay={180}>
+      }
+      activity={
+      <Panel title="Recent activity" aside={d.activity.length ? undefined : ""} className="min-w-0 xl:col-span-full">
         {d.activity.length === 0 ? (
           <Empty>Activity will show up here.</Empty>
         ) : (
@@ -229,6 +272,6 @@ export default async function DashboardPage() {
           </ul>
         )}
       </Panel>
-    </div>
+      } />
   );
 }

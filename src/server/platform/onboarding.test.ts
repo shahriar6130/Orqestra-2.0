@@ -77,8 +77,8 @@ describe("company account provisioning", () => {
     expect(deps.tx.user.create).not.toHaveBeenCalled();
   });
 
-  it("leaves the pending account available for resend when SMTP rejects delivery", async () => {
-    deps.mail.mockResolvedValue({ sent: false, reason: "The mail server did not accept the message." });
+  it("leaves the pending account available for resend when the email service rejects delivery", async () => {
+    deps.mail.mockResolvedValue({ sent: false, reason: "Brevo did not accept the message: Sender is not valid" });
     await expect(createEmployee(input)).resolves.toEqual({ id: "employee", emailed: false, error: expect.stringContaining("LB-safe-reference") });
     expect(deps.log).toHaveBeenCalledWith("invite.delivery_failed");
   });
@@ -90,16 +90,16 @@ describe("company account provisioning", () => {
     expect(deps.mail.mock.calls[0][0]).toBe("reachable@personal.test");
   });
 
-  it("shows a password reset link on screen when no mail server is configured (issue #23)", async () => {
+  it("shows a password reset link on screen when no email service is set up (issue #23)", async () => {
     deps.db.user.findUnique.mockResolvedValue({ email: "member@company.test", onboardingEmail: null, active: true, onboardingPending: false });
-    deps.mail.mockResolvedValue({ sent: false, reason: "No mail server is configured." });
+    deps.mail.mockResolvedValue({ sent: false, reason: "No email service is set up." });
     await expect(resendInvite("member")).resolves.toEqual({ emailed: false, link });
     expect(deps.token).toHaveBeenCalledWith("RESET", "member");
   });
 
-  it("still reports a failed reset delivery when a configured mail server rejects it", async () => {
+  it("still reports a failed reset delivery when the configured email service rejects it", async () => {
     deps.db.user.findUnique.mockResolvedValue({ email: "member@company.test", onboardingEmail: null, active: true, onboardingPending: false });
-    deps.mail.mockResolvedValue({ sent: false, reason: "The mail server did not accept the message." });
+    deps.mail.mockResolvedValue({ sent: false, reason: "Brevo did not accept the message: Sender is not valid" });
     const out = await resendInvite("member");
     expect(out).toEqual({ emailed: false, error: expect.stringContaining("Email was not delivered") });
     expect(out).not.toHaveProperty("link");

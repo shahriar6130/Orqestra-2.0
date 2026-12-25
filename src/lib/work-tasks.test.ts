@@ -81,3 +81,40 @@ describe("task numbers", () => {
     expect(summariseTasks([], today)).toMatchObject({ toAnswer: 0, overdue: 0, onTimeRate: null, byPerson: [] });
   });
 });
+
+describe("project tasks: start, a separate reviewer, and the project lead", () => {
+  const pt = (o: Partial<TaskCore> = {}): TaskCore => ({ state: "ACTIVE", assignerId: "lead", assigneeId: "emp", forced: true, projectId: "p1", reviewerId: "rev", startedAt: false, ...o });
+  const lead = { id: "lead", isAdmin: false, isProjectLead: true }, reviewer = { id: "rev", isAdmin: false };
+
+  it("the assignee starts a project task once, and nobody else can", () => {
+    expect(transition(pt(), emp, "start")).toEqual({ ok: true, state: "ACTIVE", sets: { startedAt: true } });
+    expect(transition(pt({ startedAt: true }), emp, "start").ok).toBe(false);
+    expect(transition(pt(), lead, "start").ok).toBe(false);
+    expect(transition(pt({ state: "SUBMITTED" }), emp, "start").ok).toBe(false);
+    expect(transition(t({ state: "ACTIVE" }), emp, "start").ok).toBe(false); // plain tasks have no start step
+  });
+
+  it("goes to review by the named reviewer, who may approve or send it back", () => {
+    expect(transition(pt({ startedAt: true }), emp, "submit", { note: "Built and tested" })).toMatchObject({ ok: true, state: "SUBMITTED" });
+    const sub = pt({ state: "SUBMITTED", startedAt: true });
+    expect(transition(sub, reviewer, "approve")).toMatchObject({ ok: true, state: "DONE" });
+    expect(transition(sub, reviewer, "changes", { note: "Handle the empty state" })).toMatchObject({ ok: true, state: "ACTIVE" });
+    expect(transition(sub, lead, "approve").ok).toBe(true); // the lead can always step in
+    expect(transition(sub, admin, "approve").ok).toBe(true);
+    expect(transition(sub, { id: "lead", isAdmin: false }, "approve").ok).toBe(false); // the creator who is not the reviewer or a lead has no say
+    expect(transition(sub, emp, "approve").ok).toBe(false);
+    expect(transition(sub, other, "changes", { note: "no" }).ok).toBe(false);
+  });
+
+  it("skips review only when the assignee is their own reviewer", () => {
+    expect(transition(pt({ reviewerId: "emp" }), emp, "submit", { note: "Done it" })).toMatchObject({ ok: true, state: "DONE", sets: { completedAt: true } });
+    expect(transition(pt({ reviewerId: null, assignerId: "emp" }), emp, "submit", { note: "Done it" })).toMatchObject({ state: "DONE" });
+  });
+
+  it("the reviewer or lead can cancel an open project task", () => {
+    expect(transition(pt(), reviewer, "cancel").ok).toBe(true);
+    expect(transition(pt(), lead, "cancel").ok).toBe(true);
+    expect(transition(pt(), emp, "cancel").ok).toBe(false);
+    expect(transition(pt({ state: "DONE" }), lead, "cancel").ok).toBe(false);
+  });
+});

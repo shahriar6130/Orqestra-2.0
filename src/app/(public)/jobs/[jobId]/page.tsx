@@ -1,3 +1,4 @@
+import { getInterviewSettings } from "@/server/interview-settings";
 import { ArrowRight, Building2, Check, ChevronLeft, FileUp, Home, MapPin, Mic, Sparkles, UserCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,7 +25,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
   if (!job) return <JobsFrame wide>{back}<p role="status" className="mt-6 border border-line bg-surface p-8 text-[15px] text-ink">This role is closed or does not exist.</p></JobsFrame>;
 
   const extra = await db.job.findUnique({ where: { id: job.id }, select: { aiInterview: true, aiInterviewQuestions: true } });
-  const interview = extra?.aiInterview ?? false;
+  const interview = (extra?.aiInterview ?? false) && (await getInterviewSettings()).enabled;
   const existing = me ? await db.application.findFirst({ where: { jobId: job.id, candidateId: me.id }, select: { id: true } }) : null;
   const notice = me && !existing ? await readNotice("en").catch(() => null) : null;
   const Mode = MODE[job.workMode] ?? MODE.onsite;

@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { CardFrame } from "@/components/layout/frames";
 import { CalendarClock, CircleCheck, Clock3, HandCoins, Hourglass, Users } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -27,7 +29,17 @@ function Tile({ icon, label, value, hint }: { icon: ReactNode; label: string; va
 }
 
 // Issues #39 and #48: the pipeline has its own page, for the Super Admin and HR Admin, with the numbers around the board.
-export default async function PipelinePage({ searchParams }: { searchParams?: Promise<{ sort?: string; job?: string }> }) {
+// The title and a card frame are on screen at once; only what is inside waits for the database.
+export default function PipelinePage({ searchParams }: { searchParams?: Promise<{ sort?: string; job?: string }> }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Pipeline" action={<Link href="/hiring/jobs/new" className={linkButtonCls}>New job</Link>} />
+      <Suspense fallback={<CardFrame />}><PipelinePageBody searchParams={searchParams} /></Suspense>
+    </div>
+  );
+}
+
+async function PipelinePageBody({ searchParams }: { searchParams?: Promise<{ sort?: string; job?: string }> }) {
   await connection();
   const role = (await getSignedInUser())?.role;
   if (!role || !(BOARD_ROLES as readonly string[]).includes(role)) return <NoAccess />;
@@ -43,7 +55,6 @@ export default async function PipelinePage({ searchParams }: { searchParams?: Pr
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Pipeline" action={<Link href="/hiring/jobs/new" className={linkButtonCls}>New job</Link>} />
       <form method="get" className="flex flex-wrap items-center gap-2">
         <label htmlFor="pipeline-job" className="text-[13px] text-muted">Job</label>
         <select id="pipeline-job" name="job" defaultValue={jobFilter ?? ""} className="h-10 rounded-control border border-line bg-surface px-3 text-[14px] text-ink">

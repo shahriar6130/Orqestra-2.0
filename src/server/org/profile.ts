@@ -7,6 +7,7 @@ import { rolesFor } from "@/lib/roles";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
+import { forgetOrganisation } from "@/server/org/setup";
 
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const text = (max: number) => z.preprocess(blank, z.string().trim().max(max).optional());
@@ -47,6 +48,7 @@ export async function updateCompanyProfile(raw: unknown): Promise<string[]> {
     phone: d.phone ?? null, website: d.website ?? null, country: d.country, emailDomain: d.emailDomain || null,
   };
   await db.organisation.update({ where: { id: org.id }, data });
+  forgetOrganisation();
   await emit(actor.id, "settings.updated", "Organisation", org.id, { fields: Object.keys(data) });
   return Object.keys(data);
 }
@@ -62,6 +64,7 @@ export async function setCompanyLogo(bytes: Uint8Array): Promise<void> {
   if (!org) throw new ProfileError("No company is set up yet.");
   const logoPath = await saveLogo(bytes, kind);
   await db.organisation.update({ where: { id: org.id }, data: { logoPath } });
+  forgetOrganisation();
   await emit(actor.id, "settings.updated", "Organisation", org.id, { fields: ["logo"] });
 }
 
@@ -70,6 +73,7 @@ export async function clearCompanyLogo(): Promise<void> {
   const org = await db.organisation.findFirst({ select: { id: true } });
   if (!org) throw new ProfileError("No company is set up yet.");
   await db.organisation.update({ where: { id: org.id }, data: { logoPath: null } });
+  forgetOrganisation();
   await removeLogo();
   await emit(actor.id, "settings.updated", "Organisation", org.id, { fields: ["logo"] });
 }

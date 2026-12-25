@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 190">
+  <defs>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".39" stop-color="white"/></linearGradient>
+    <mask id="edge"><path fill="url(#fade)" d="M0 0h480v190H0z"/></mask>
+    <linearGradient id="ridge" x2="1" y2=".3"><stop stop-color="#b5a5fa"/><stop offset="1" stop-color="#7664cf"/></linearGradient>
+  </defs>
+  <g mask="url(#edge)">
+    <circle cx="342" cy="86" r="55" fill="#fff5dc"/>
+    <path fill="#efadbd" d="M0 140Q128 41 248 101T480 65V190H0"/>
+    <path fill="#c8b3f5" d="M0 132C188 175 270 60 480 117V190H0"/>
+    <path fill="url(#ridge)" d="M0 128C176 62 212 209 480 87V190H0"/>
+    <path fill="#5146a5" d="M0 190C180 122 309 206 480 126V190Z"/>
+    <path fill="none" stroke="#4f417b" stroke-width="2" stroke-linecap="round" d="M187 49q10-2 16 6 3-9 14-11m8 24q8-2 12 4 3-7 10-8"/>
+  </g>
+</svg>

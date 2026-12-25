@@ -5,10 +5,12 @@ import type { PrismaClient } from "@prisma/client";
 import { DEMO_CANDIDATE_EMAIL } from "@/lib/demo-site";
 import { seedDemo } from "@/server/demo/seed";
 
-/** Seeds an empty database. Safe to run on every deploy: it does nothing once a company exists. */
+/** Seed a fresh demo company and add missing built-ins without overwriting existing agents. */
 export async function ensureDemoSite(client: PrismaClient): Promise<"seeded" | "kept"> {
   const fresh = (await client.organisation.count()) === 0;
   if (fresh) { await seedDemo(client); await seedDemoCandidate(client); }
+  const { seedAgents } = await import("../../../prisma/seed/agents");
+  await seedAgents(client);
   await brandAsOrqestra(client);
   return fresh ? "seeded" : "kept";
 }
@@ -47,6 +49,20 @@ async function seedDemoCandidate(client: PrismaClient): Promise<void> {
     update: {},
   });
   await client.aiInterview.upsert({ where: { applicationId: application.id }, create: { applicationId: application.id, questionCount: job.aiInterviewQuestions }, update: {} });
+
+  // Two more applications so both new candidate pages have something to show: times to choose from, and an offer to answer.
+  const [designer, sales] = await Promise.all(["Product Designer", "Sales Executive"].map((title) => client.job.findFirst({ where: { title, status: "OPEN" }, select: { id: true } })));
+  const [admin, interviewer] = await Promise.all([client.user.findFirst({ where: { active: true, role: "ADMIN" }, select: { id: true } }), client.user.findFirst({ where: { active: true, role: "EMPLOYEE" }, orderBy: { createdAt: "asc" }, select: { id: true } })]);
+  if (designer && admin && interviewer) {
+    const app = await client.application.upsert({ where: { jobId_candidateId: { jobId: designer.id, candidateId: candidate.id } }, create: { jobId: designer.id, candidateId: candidate.id, stage: "SCREEN", source: "jobs portal" }, update: {} });
+    const slot = (days: number, hour: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + days, hour - 6, 0));
+    if (!(await client.interviewSlotRequest.findFirst({ where: { applicationId: app.id } }))) await client.interviewSlotRequest.create({ data: { applicationId: app.id, slots: [slot(3, 10), slot(4, 14), slot(5, 11)], interviewerIds: [interviewer.id], mode: "video", meetingDetails: "https://meet.example/orqestra-demo", requestedById: admin.id } });
+  }
+  if (sales && admin) {
+    const app = await client.application.upsert({ where: { jobId_candidateId: { jobId: sales.id, candidateId: candidate.id } }, create: { jobId: sales.id, candidateId: candidate.id, stage: "OFFER", source: "jobs portal" }, update: {} });
+    const day = (n: number) => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + n));
+    await client.offer.upsert({ where: { applicationId: app.id }, create: { applicationId: app.id, amount: "65000", currency: "BDT", state: "SENT", createdById: admin.id, sentAt: new Date(), startDate: day(21), validUntil: day(10), terms: "Probation: 3 months.\nWorking hours: Sunday to Thursday, 9:30 to 18:00.\nBenefits: festival bonus, health insurance and 20 days of annual leave." }, update: {} });
+  }
 }
 
 /** Wipes every table (not the migration history) and seeds again. Only ever called for a DEMO_SITE deployment. */

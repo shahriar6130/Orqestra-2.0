@@ -2,13 +2,18 @@
 
 import { agentText } from "@/lib/agent-text";
 import { useHydrated } from "@/lib/use-hydrated";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { compileAgentAction, previewDryRun, submitAgentReview, type DryRunState } from "@/app/(app)/agents/actions";
 import { AgentRuleSummary, DryRunSample } from "./AgentRuleSummary";
 import { AgentFormAction } from "./AgentFormAction";
+import { ArrowRight, ArrowUpLeft, CalendarClock, Check, ClipboardList, Clock3 } from "lucide-react";
 
-const field = "w-full rounded-control border border-line bg-surface p-3 text-sm text-ink placeholder:text-muted";
+const templates = [
+  [ClipboardList, "Handover", "Unclaimed tasks before departure"],
+  [CalendarClock, "Leave requests", "Pending for more than two days"],
+  [Clock3, "Late arrivals", "Daily report · Pay is excluded"],
+] as const;
 
 export function AgentStudio({ examples, agentId, initialRequest = "", locale = "en" }: {
   examples: string[];
@@ -20,38 +25,60 @@ export function AgentStudio({ examples, agentId, initialRequest = "", locale = "
   const tr = (text: string, values?: Record<string, string | number>) => agentText(locale, text, values);
   const [request, setRequest] = useState(initialRequest);
   const ready = useHydrated();
+  const input = useRef<HTMLTextAreaElement>(null);
+  const [submitted, setSubmitted] = useState<string>();
+  const fresh = submitted === request && !pending;
+  const preview = fresh ? compiled.preview : undefined;
   return (
     <div className="space-y-6">
-      <ol aria-label={tr("Studio progress")} className="flex flex-wrap gap-2 text-sm">
+      <ol aria-label={tr("Studio progress")} className="flex items-center gap-2 text-xs text-muted sm:gap-4 sm:text-sm">
         {["Describe", "Dry run", "Review", "Published"].map((step, index) => {
-          const current = index === (compiled.preview ? 1 : 0);
-          return (
-            <li key={step} aria-current={current ? "step" : undefined} className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-muted aria-[current=step]:border-transparent aria-[current=step]:bg-action aria-[current=step]:text-on-action">
-              <span aria-hidden className="tabular-nums">{index + 1}</span>{tr(step)}
-            </li>
-          );
+          const current = index === (preview ? 1 : 0);
+          return <li key={step} aria-current={current ? "step" : undefined}
+            className="flex items-center gap-1.5 whitespace-nowrap not-last:flex-1 not-last:after:h-px not-last:after:flex-1 not-last:after:bg-line aria-[current=step]:font-semibold aria-[current=step]:text-brand-strong sm:gap-3">
+            <span aria-hidden className={`hidden size-6 place-items-center rounded-full text-xs sm:grid ${current ? "bg-action text-on-action" : "border border-line"}`}>
+              {preview && index === 0 ? <Check size={14} /> : index + 1}
+            </span>{tr(step)}
+          </li>;
         })}
       </ol>
-      <div className="grid items-start gap-6 xl:grid-cols-2">
-        <form action={compile}>
-          <fieldset disabled={!ready || pending} className="space-y-4">
-          <div>
-            <label htmlFor="agent-request" className="mb-2 block font-semibold">{tr("What should the agent look for?")}</label>
-            <textarea id="agent-request" className={field} name="request" rows={5} maxLength={600}
-              placeholder={tr("Describe the records to check, when to run, and who should see the proposal.")}
-              value={request} onChange={(event) => setRequest(event.target.value)} />
+      <form action={compile} onSubmit={() => setSubmitted(request)}>
+        <fieldset disabled={!ready || pending} className="min-w-0">
+          <div className="grid overflow-hidden rounded-card border border-line bg-surface lg:grid-cols-[minmax(0,1fr)_330px]">
+            <div className="flex min-w-0 flex-col gap-4 p-5 sm:p-7">
+              <label htmlFor="agent-request" className="text-xl font-semibold tracking-tight">{tr("What should the agent look for?")}</label>
+              <div className="flex flex-1 flex-col rounded-control border border-line focus-within:border-brand-strong focus-within:ring-2 focus-within:ring-brand-strong/15">
+                <textarea ref={input} id="agent-request" name="request" rows={5} maxLength={600}
+                  className="block min-h-32 w-full flex-1 resize-y border-0 bg-transparent p-4 text-base leading-relaxed text-ink outline-none placeholder:text-muted"
+                  placeholder={tr("Describe the records to check, when to run, and who should see the proposal.")}
+                  value={request} onChange={event => setRequest(event.target.value)} />
+                <div className="flex items-center justify-between gap-2 p-3 pl-4">
+                  <span className="text-xs tabular-nums text-muted">{request.length} / 600</span>
+                  <Button type="submit" disabled={pending}>{pending ? tr("Compiling…") : tr("Compile")}<ArrowRight size={16} /></Button>
+                </div>
+              </div>
+            </div>
+            <aside className="border-t border-line bg-tint/50 px-5 py-5 lg:border-l lg:border-t-0 lg:py-7">
+              <h2 className="mb-2 text-sm font-semibold text-muted">{tr("Example requests")}</h2>
+              <ul className="divide-y divide-line">
+                {examples.map((example, i) => {
+                  const [Icon, title, hint] = templates[i];
+                  const text = tr(example);
+                  return <li key={example}>
+                    <button type="button" data-no-swap aria-label={`${tr(title)}: ${text}`} title={text}
+                      onClick={() => { setRequest(text); input.current?.focus(); }}
+                      className="group flex w-full items-center gap-3 py-4 text-left text-sm hover:text-brand-strong">
+                      <Icon size={18} className="shrink-0 text-brand-strong" />
+                      <span className="flex-1"><strong className="block font-medium">{tr(title)}</strong><span className="mt-0.5 block text-[13px] leading-5 text-muted">{tr(hint)}</span></span>
+                      <ArrowUpLeft size={16} className="text-muted transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </button>
+                  </li>;
+                })}
+              </ul>
+            </aside>
           </div>
-          <Button type="submit" disabled={pending}>{pending ? tr("Compiling…") : tr("Compile")}</Button>
-          <div>
-            <h2 className="mb-2 text-sm font-semibold">{tr("Example requests")}</h2>
-            <ul className="space-y-2">
-              {examples.map((example) => <li key={example}>
-                <button type="button" onClick={() => setRequest(tr(example))} className="rounded-control border border-line bg-surface px-3 py-2.5 text-left text-sm text-ink hover:border-brand hover:bg-tint">{tr(example)}</button>
-              </li>)}
-            </ul>
-          </div>
-          {compiled.error && (
-            <div role="alert" className={compiled.unavailable ? "space-y-3 rounded-control bg-tint p-4 text-ink" : "text-sm text-danger"}>
+          {fresh && compiled.error && (
+            <div role="alert" className={compiled.unavailable ? "space-y-3 rounded-control bg-tint p-4 text-ink" : "mt-3 text-sm text-danger"}>
               <p>{tr(compiled.error)}</p>
               {compiled.unavailable && <div className="flex flex-wrap gap-2" aria-label={tr("Manual rules")}>
                 {["Use handover rule", "Use pending leave rule", "Use late arrival rule"].map((label, index) => (
@@ -62,9 +89,8 @@ export function AgentStudio({ examples, agentId, initialRequest = "", locale = "
           )}
           </fieldset>
         </form>
-        {compiled.preview && <AgentRuleSummary locale={locale} {...compiled.preview} />}
-      </div>
-      {compiled.preview && <StudioDryRun locale={locale} key={compiled.preview.token} token={compiled.preview.token} />}
+      {preview && <AgentRuleSummary locale={locale} {...preview} />}
+      {preview && <StudioDryRun locale={locale} key={preview.token} token={preview.token} />}
     </div>
   );
 }

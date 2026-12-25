@@ -10,7 +10,7 @@ import { listStamp } from "@/lib/mail-format";
 import { canSee } from "@/lib/roles";
 import { getSignedInUser } from "@/server/current-user";
 import { fileSharingReady, listShared } from "@/server/file-share";
-import { listPeople } from "@/server/mailbox";
+import { listPeople } from "@/server/messages";
 import { allowed } from "@/server/page-access";
 import { removeFileAction } from "./actions";
 

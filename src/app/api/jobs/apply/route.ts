@@ -1,3 +1,4 @@
+import { refuseBigBody } from "@/server/request-guards";
 import { connection } from "next/server";
 import { db } from "@/server/db";
 import { isWebsiteActive } from "@/server/org/website";
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   if (!(await isWebsiteActive())) return json({ ok: false, error: "The jobs website is closed for now." }, 503);
   const me = await getCandidate();
   if (!me) return json({ ok: false, error: "Sign in to apply." }, 401);
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_UPLOAD_BYTES + 512 * 1024) return json({ ok: false, error: "The file is larger than 5 MB. Attach a smaller file." }, 413);
+  if (refuseBigBody(req.headers, MAX_UPLOAD_BYTES + 512 * 1024)) return json({ ok: false, error: "The file is larger than 5 MB. Attach a smaller file." }, 413);
   let form: FormData;
   try { form = await req.formData(); } catch { return json({ ok: false, error: "We could not save this application. Please try again." }, 400); }
   const str = (k: string) => (typeof form.get(k) === "string" ? (form.get(k) as string) : undefined);
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
     if (app) await inviteToInterview(app.id);
     return json({ ok: true }, 201);
   } catch (e) {
-    console.error("jobs apply failed", e);
+    console.error("jobs apply failed", e instanceof Error ? e.name : "unknown");
     return json({ ok: false, error: "We could not save this application. Please try again." }, 500);
   }
 }

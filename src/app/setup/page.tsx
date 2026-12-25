@@ -20,5 +20,5 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   if (gate === "no-key-configured") return <main className="grid min-h-dvh place-items-center bg-bg px-6"><div role="status" className="max-w-md text-center"><h1 className="font-display text-[28px] text-ink">Setup is locked</h1><p className="mt-3 text-[15px] leading-7 text-muted">This server is public, so setup needs a key. Whoever runs the server must set the SETUP_KEY setting, then reload this page.</p></div></main>;
   if (gate === "needs-key") return <SetupUnlock />;
   const { demo } = await searchParams;
-  return <SetupFlow localDatabase={await isLocalSetup()} demo={demoEnabled()} demoUnavailable={demo === "unavailable"} />;
+  return <SetupFlow localDatabase={await isLocalSetup()} demo={demoEnabled()} demoUnavailable={demo === "unavailable"} serverAi={Boolean(process.env.AI_SERVICE_URL || (process.env.AI_PROVIDER && process.env.AI_PROVIDER !== "mock"))} />;
 }

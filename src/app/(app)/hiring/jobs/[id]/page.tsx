@@ -6,6 +6,7 @@ import { KanbanBoard, KanbanSort } from "@/components/hiring/KanbanBoard";
 import { ApplicationForm } from "@/components/hiring/ApplicationForm";
 import { JobForm } from "@/components/hiring/JobForm";
 import { JobStatusPill } from "@/components/hiring/StageChip";
+import { JobWebsiteToggle } from "@/components/hiring/JobWebsiteToggle";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getSignedInUser } from "@/server/current-user";
@@ -13,6 +14,8 @@ import { orRedirect } from "@/server/hiring/access";
 import { readNotice } from "@/server/hiring/consent";
 import { getJob } from "@/server/hiring/jobs";
 import { getBoard, sortKeyOf } from "@/server/hiring/pipeline";
+import { getRanking } from "@/server/hiring/ranking";
+import { RankingPanel } from "@/components/hiring/RankingPanel";
 
 export const instant = false;
 
@@ -33,14 +36,19 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!job) notFound();
   const role = (await getSignedInUser())?.role;
   const canEdit = role === "ADMIN" || role === "SUPER_ADMIN";
-  const [en, bn, columns] = await Promise.all([loadNotice("en"), loadNotice("bn"), orRedirect(() => getBoard(job.id, sort))]);
+  const [en, bn, columns, ranking] = await Promise.all([loadNotice("en"), loadNotice("bn"), orRedirect(() => getBoard(job.id, sort)), getRanking(job.id).catch(() => [])]);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader title={job.title} />
-        <JobStatusPill status={job.status} />
+        <div className="flex flex-wrap items-center gap-4">
+          <JobStatusPill status={job.status} />
+          {canEdit ? <JobWebsiteToggle jobId={job.id} on={job.status === "OPEN"} closed={job.status === "CLOSED"} title={job.title} /> : null}
+        </div>
       </div>
+
+      <RankingPanel rows={ranking} />
 
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -63,7 +71,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <JobForm departments={await listManagedDepartments()}
             initial={{
               id: job.id, title: job.title, department: job.department ?? "", workMode: job.workMode,
-              description: job.description, criteria: job.criteria, status: job.status, aiInterview: job.aiInterview, aiInterviewQuestions: job.aiInterviewQuestions,
+              description: job.description, criteria: job.criteria, status: job.status, aiInterview: job.aiInterview, aiInterviewQuestions: job.aiInterviewQuestions, aiInterviewInstructions: job.aiInterviewInstructions, aiInterviewLanguage: job.aiInterviewLanguage, aiInterviewStyle: job.aiInterviewStyle,
             }}
           />
         ) : (

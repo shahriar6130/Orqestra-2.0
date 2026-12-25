@@ -123,6 +123,7 @@ async function startCandidateSession(candidateId: string): Promise<void> {
   const exp = Date.now() + CANDIDATE_SESSION_DAYS * 86_400_000;
   await db.candidateSession.deleteMany({ where: { candidateId, expiresAt: { lte: new Date() } } });
   await db.candidateSession.create({ data: { tokenHash: sidHash(sid), candidateId, expiresAt: new Date(exp) } });
+  await db.candidate.update({ where: { id: candidateId }, data: { lastSignedInAt: new Date() } });
   const body = Buffer.from(JSON.stringify({ cid: candidateId, sid, exp })).toString("base64url");
   (await cookies()).set(CANDIDATE_COOKIE, `${body}.${sign(body)}`, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: CANDIDATE_SESSION_DAYS * 86400 });
 }

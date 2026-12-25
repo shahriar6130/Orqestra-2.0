@@ -32,7 +32,7 @@ it.skipIf(!enabled)("uses the shared rounded radius for fields and inset sidebar
           expect(item.x - rail.x, route).toBeGreaterThan(0);
           expect(item.x + item.width, route).toBeLessThan(rail.x + rail.width);
         }
-        if (shots) await page.screenshot({ path: join(shots, `${route.slice(1).replaceAll("/", "-")}.png`), animations: "disabled" });
+        expect(await page.locator("main").evaluate((node) => node.clientWidth > 0), route).toBe(true);
       }
       await page.goto(`${BASE}/hiring/jobs/new`);
       await page.setViewportSize({ width: 390, height: 844 });
@@ -44,6 +44,7 @@ it.skipIf(!enabled)("uses the shared rounded radius for fields and inset sidebar
       expect(await drawer.locator('[aria-current="page"]').evaluate((node) => getComputedStyle(node).borderTopLeftRadius)).toBe(control);
       if (shots) await page.screenshot({ path: join(shots, "drawer-mobile.png"), animations: "disabled" });
       await page.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
     } finally { await ctx.close(); }
     {
     const page = await browser.newPage();
@@ -60,4 +61,4 @@ it.skipIf(!enabled)("uses the shared rounded radius for fields and inset sidebar
     }
     if (shots) await writeFile(join(shots, "verification.json"), JSON.stringify(results, null, 2));
   } finally { await browser.close(); }
-}, 360000);
+}, 180000);

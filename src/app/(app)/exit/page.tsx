@@ -45,8 +45,8 @@ export default async function ExitPage({ searchParams }: { searchParams: Promise
               <Link
                 key={f.key}
                 href={f.key ? `/exit?state=${f.key}` : "/exit"}
-                aria-current={state === f.key ? "page" : undefined}
-                className={`inline-flex h-9 items-center rounded-full border px-3.5 text-[14px] ${state === f.key ? "border-brand bg-tint text-brand-strong" : "border-line text-ink hover:bg-tint"}`}
+                aria-current={state === f.key ? "page" : undefined} data-nav-swap
+                className={`inline-flex h-9 items-center rounded-control border px-3.5 text-[14px] ${state === f.key ? "border-brand-strong bg-brand-strong text-white" : "border-line text-ink"}`}
               >
                 {t(f.label)}
               </Link>

@@ -5,6 +5,8 @@
 //                ▼
 //             DECLINED       A manager or admin can "force" a task: it starts ACTIVE, no acceptance needed.
 //             Your own to-do starts ACTIVE and goes straight to DONE when you submit it. Cancel: assigner or admin.
+//  A project task has no acceptance step (the person already joined the project): it starts ACTIVE as "To do",
+//  the assignee presses Start ("In progress"), submits it, and the named reviewer, the project lead or an admin approves it.
 export type TaskState = "PENDING_ACCEPT" | "ACTIVE" | "DECLINED" | "SUBMITTED" | "DONE" | "CANCELLED";
 export const PRIORITIES = ["low", "normal", "high"] as const;
 export type Priority = (typeof PRIORITIES)[number];
@@ -12,11 +14,11 @@ export type Priority = (typeof PRIORITIES)[number];
 export const TITLE_MAX = 140;
 export const TEXT_MAX = 4000;
 
-export type TaskCore = { state: TaskState; assignerId: string; assigneeId: string; forced: boolean };
-export type TaskActor = { id: string; isAdmin: boolean };
-export type TaskAction = "accept" | "decline" | "submit" | "approve" | "changes" | "cancel";
+export type TaskCore = { state: TaskState; assignerId: string; assigneeId: string; forced: boolean; projectId?: string | null; reviewerId?: string | null; startedAt?: boolean };
+export type TaskActor = { id: string; isAdmin: boolean; isProjectLead?: boolean };
+export type TaskAction = "accept" | "decline" | "start" | "submit" | "approve" | "changes" | "cancel";
 
-export type Transition = { ok: true; state: TaskState; sets: { respondedAt?: true; completedAt?: true; submittedAt?: true; declineReason?: string; submissionNote?: string; reviewNote?: string } } | { ok: false; error: string };
+export type Transition = { ok: true; state: TaskState; sets: { respondedAt?: true; completedAt?: true; submittedAt?: true; startedAt?: true; declineReason?: string; submissionNote?: string; reviewNote?: string } } | { ok: false; error: string };
 
 const no = (error: string): Transition => ({ ok: false, error });
 const text = (v: string | undefined, min: number) => (v ?? "").trim().slice(0, TEXT_MAX).length >= min ? (v ?? "").trim().slice(0, TEXT_MAX) : null;
@@ -31,8 +33,9 @@ export function startState(assignerId: string, assigneeId: string, wantsForce: b
 export function transition(task: TaskCore, actor: TaskActor, action: TaskAction, input: { note?: string } = {}): Transition {
   const isAssignee = actor.id === task.assigneeId;
   const isAssigner = actor.id === task.assignerId;
-  const reviewer = isAssigner || actor.isAdmin;
-  const own = task.assignerId === task.assigneeId;
+  // With a named reviewer the sender has no say, unless they lead the project; without one the sender reviews, as before.
+  const reviewer = task.reviewerId ? actor.id === task.reviewerId || actor.isAdmin || actor.isProjectLead === true : isAssigner || actor.isAdmin;
+  const own = task.reviewerId ? task.reviewerId === task.assigneeId : task.assignerId === task.assigneeId;
   switch (action) {
     case "accept":
       if (!isAssignee) return no("Only the person it is assigned to can accept it.");
@@ -45,6 +48,12 @@ export function transition(task: TaskCore, actor: TaskActor, action: TaskAction,
       if (!reason) return no("Say why you are declining, so the sender can reassign it.");
       return { ok: true, state: "DECLINED", sets: { respondedAt: true, declineReason: reason } };
     }
+    case "start":
+      if (!task.projectId) return no("Only project tasks have a start step.");
+      if (!isAssignee) return no("Only the person doing the task can start it.");
+      if (task.state !== "ACTIVE") return no("Only an open task can be started.");
+      if (task.startedAt) return no("You already started this task.");
+      return { ok: true, state: "ACTIVE", sets: { startedAt: true } };
     case "submit": {
       if (!isAssignee) return no("Only the person doing the task can submit it.");
       if (task.state !== "ACTIVE") return no("Only an accepted task can be submitted.");

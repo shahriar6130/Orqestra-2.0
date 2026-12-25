@@ -1,6 +1,6 @@
 import type { AgentSpec } from "@/lib/agent-spec";
 import { agentText } from "@/lib/agent-text";
-import { CATALOG } from "./catalog";
+import { CATALOG, checkSpec } from "./catalog";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const operators = {
@@ -21,7 +21,7 @@ function plainField(field: string) {
   return field.replaceAll(".", " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
 }
 
-export function renderSpec(spec: AgentSpec, locale = "en") {
+function describeRule(spec: AgentSpec, locale = "en") {
   const tr = (text: string, values?: Record<string, string | number>) => agentText(locale, text, values);
   const { trigger, conditions, output, limits } = spec;
   const schedule = trigger.kind === "manual" ? tr("When run manually") :
@@ -35,12 +35,31 @@ export function renderSpec(spec: AgentSpec, locale = "en") {
   });
   const recipient = "role" in output.recipient
     ? recipients[output.recipient.role] : recipientFields[output.recipient.userField];
+  return {
+    source: tr(CATALOG[spec.source].label), filters, schedule,
+    creates: tr("{kind} for {recipient}", { kind: tr(kinds[output.kind]), recipient: tr(recipient ?? "No recipient") }),
+    limits: tr("Up to {run} per run and {day} per day", { run: limits.maxPerRun, day: limits.maxRemindersPerDay }),
+  };
+}
+
+export function renderSpec(spec: AgentSpec, locale = "en") {
+  const tr = (text: string, values?: Record<string, string | number>) => agentText(locale, text, values);
+  const { source, filters, schedule, creates, limits } = describeRule(spec, locale);
   return [
-    [tr("Looks at"), tr(CATALOG[spec.source].label)],
+    [tr("Looks at"), source],
     [tr("Picks records where"), filters.length ? filters.join(` ${tr("and")} `) : tr("No additional conditions apply")],
     ...(spec.scope?.departmentIds?.length ? [[tr("Department scope"), tr("{count} selected", { count: spec.scope.departmentIds.length })]] : []),
-    [tr("Runs"), schedule],
-    [tr("Creates"), tr("{kind} for {recipient}", { kind: tr(kinds[output.kind]), recipient: tr(recipient ?? "No recipient") })],
-    [tr("Limits"), tr("Up to {run} per run and {day} per day", { run: limits.maxPerRun, day: limits.maxRemindersPerDay })],
+    [tr("Runs"), schedule], [tr("Creates"), creates], [tr("Limits"), limits],
   ];
+}
+
+export function workflowSteps(raw: unknown, locale: string, timezone: string) {
+  const { spec } = checkSpec(raw);
+  if (!spec) return null;
+  const rule = describeRule(spec, locale);
+  return {
+    ...rule, job: spec.job, departments: spec.scope?.departmentIds ?? [],
+    trigger: spec.trigger.kind === "manual" ? rule.schedule : `${rule.schedule} · ${timezone}`,
+    output: [rule.creates, spec.output.title, spec.output.body, agentText(locale, spec.output.severity)],
+  };
 }

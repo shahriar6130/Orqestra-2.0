@@ -9,7 +9,7 @@ import { SetupConnectionsSchema } from "@/lib/setup-connections";
 import { compressLogo, LOGO_MAX_INPUT_BYTES } from "@/lib/compress-logo";
 import { BrandPanel, headlineSize } from "@/components/auth/BrandPanel";
 import { DemoButton } from "@/components/auth/DemoButton";
-import { ModelPicker } from "./ModelPicker";
+import { AiConnectionFields } from "./AiConnectionFields";
 import { submitSetup } from "./actions";
 import { DatabaseUrlField } from "./DatabaseUrlField";
 
@@ -26,6 +26,7 @@ type Values = {
   aiProvider: string;
   aiUrl: string;
   aiModel: string;
+  aiToken: string;
   ownerName: string;
   ownerEmail: string;
   password: string;
@@ -47,6 +48,7 @@ const EMPTY: Values = {
   aiProvider: "configured",
   aiUrl: "",
   aiModel: "",
+  aiToken: "",
   ownerName: "",
   ownerEmail: "",
   password: "",
@@ -73,6 +75,7 @@ const FIELD_STEP: Record<string, StepId> = {
   aiProvider: "connections",
   aiUrl: "connections",
   aiModel: "connections",
+  aiToken: "connections",
   ownerName: "owner",
   ownerEmail: "owner",
   password: "owner",
@@ -119,10 +122,10 @@ function Err({ children }: { children?: React.ReactNode }) {
   );
 }
 
-export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: boolean; demoUnavailable: boolean; localDatabase: boolean }) {
+export function SetupFlow({ demo, demoUnavailable, localDatabase, serverAi }: { demo: boolean; demoUnavailable: boolean; localDatabase: boolean; serverAi: boolean }) {
   const [step, setStep] = useState<StepId>("hello");
   const [dir, setDir] = useState<"forward" | "back">("forward");
-  const [v, setV] = useState<Values>(EMPTY);
+  const [v, setV] = useState<Values>({ ...EMPTY, aiProvider: serverAi ? "configured" : "mock" }); // with no AI configured on the server, start on the built-in sample AI
   const [logo, setLogo] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -476,14 +479,7 @@ export function SetupFlow({ demo, demoUnavailable, localDatabase }: { demo: bool
               <p className="mt-2 text-sm text-muted">{localDatabase ? "Choose the PostgreSQL database for this company and the AI service for agents and hiring." : "This installation uses its server database. Choose the AI service for agents and hiring."}</p>
               <div className="mt-5 grid gap-4">
                 {localDatabase ? <DatabaseUrlField field={field} value={v.databaseUrl} error={errors.databaseUrl} change={(url) => set("databaseUrl", url)} /> : null}
-                <div><Label htmlFor="aiProvider">Agent / AI provider</Label><select id="aiProvider" className={field} value={v.aiProvider} onChange={(e) => { set("aiProvider", e.target.value); set("aiModel", ""); }}>
-                  <option value="configured">Use server configuration</option><option value="mock">Mock (no external service)</option><option value="http">OpenAI-compatible HTTP</option><option value="ollama">Ollama</option><option value="anthropic">Anthropic</option>
-                </select><Err>{errors.aiProvider}</Err></div>
-                {v.aiProvider !== "configured" && v.aiProvider !== "mock" ? <>
-                  <div><Label htmlFor="aiUrl">Agent / AI service URL</Label><input id="aiUrl" type="url" maxLength={512} className={field} value={v.aiUrl} onChange={(e) => { set("aiUrl", e.target.value); set("aiModel", ""); }} /><Err>{errors.aiUrl}</Err></div>
-                  <div><Label htmlFor="aiModel">AI model</Label><ModelPicker provider={v.aiProvider} url={v.aiUrl} field={field} value={v.aiModel} change={(value) => set("aiModel", value)} /><Err>{errors.aiModel}</Err></div>
-                  <p className="text-xs text-muted">Configure API tokens on the server; do not paste tokens into the URL.</p>
-                </> : null}
+                <AiConnectionFields field={field} provider={v.aiProvider} url={v.aiUrl} token={v.aiToken} model={v.aiModel} serverConfigured={serverAi} errors={errors} set={(k, value) => set(k, value)} />
               </div>
               <button type="button" onClick={next} className={`${primary} mt-6`}>Continue <ArrowRight size={16} aria-hidden /></button>
             </div>

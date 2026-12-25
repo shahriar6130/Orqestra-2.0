@@ -1,14 +1,21 @@
 import { PageTransition } from "@/components/layout/PageTransition";
 import { redirect } from "next/navigation";
+import { Suspense, type ComponentProps } from "react";
 import { connection } from "next/server";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
+import { DemoAvatarsProvider } from "@/components/DemoAvatars";
+import { demoSite } from "@/lib/demo-site";
+import { AssistantPanel } from "@/components/assistant/AssistantPanel";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { QuickActions } from "@/components/dashboard/QuickActions";
 import { DemoBanner } from "@/components/DemoBanner";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { unreadAnnouncementCount } from "@/server/announcements";
 import { getSignedInUser } from "@/server/current-user";
-import { unreadMailCount } from "@/server/mailbox";
+import { unreadMessageCount } from "@/server/messages";
 import { unseenFileCount } from "@/server/file-share";
+import { projectRequestsCount } from "@/server/projects";
+import { salaryWaitingCount } from "@/server/salary";
 import { tasksWaitingCount } from "@/server/work-tasks";
 import { asLocale } from "@/lib/i18n";
 import { roleTheme } from "@/lib/role-entry";
@@ -21,37 +28,49 @@ import { setupPath, staffEntry } from "@/lib/site-hosts";
 // Gated on the database (first-run check), so the route is rendered per request.
 export const instant = false;
 
+async function SidebarWithBadges({ brand, account, userId }: { brand: { name: string; logoUrl?: string }; account: Omit<ComponentProps<typeof Sidebar>["account"], "unreadAnnouncements" | "unreadMail" | "unseenFiles" | "tasksWaiting" | "projectRequests" | "salaryWaiting">; userId: string }) {
+  const [unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting, projectRequests, salaryWaiting] = await Promise.all([
+    unreadAnnouncementCount(userId), unreadMessageCount(userId), unseenFileCount(userId), tasksWaitingCount(userId), projectRequestsCount(userId), salaryWaitingCount(userId)]);
+  return <Sidebar brand={brand} account={{ ...account, unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting, projectRequests, salaryWaiting }} />;
+}
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await connection();
   const user = await getSignedInUser();
   if (!user) redirect((await isSetupComplete()) ? staffEntry() : setupPath());
-  const org = await getOrganisation(user.workspace);
+  const org = await getOrganisation(user.workspace); // kept for a few seconds, so usually no database wait
   if (!org) redirect("/setup");
 
   const brand = {
     name: org.name,
     logoUrl: org.logoPath ? "/api/branding/logo" : undefined,
   };
-
   const locale = asLocale(user.locale);
-  const [unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting] = await Promise.all([unreadAnnouncementCount(user.id), unreadMailCount(user.id), unseenFileCount(user.id), tasksWaitingCount(user.id)]);
+  const account = { name: user.name, email: user.email, role: user.role, designation: user.employee?.title ?? undefined, demo: user.workspace === "demo" };
 
   return (
     <I18nProvider locale={locale}>
-    <div lang={locale} data-role-theme={roleTheme(user.role)} data-no-swap className="workspace-shell flex h-dvh w-full overflow-hidden">
+    <DemoAvatarsProvider demo={demoSite()}>
+    <div lang={locale} data-role-theme={roleTheme(user.role)} className="workspace-shell flex h-dvh w-full overflow-hidden">
       {/* Drag strip for the window title bar area (Tauri, macOS overlay). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
-      <Sidebar brand={brand} account={{ name: user.name, email: user.email, role: user.role, designation: user.employee?.title, demo: user.workspace === "demo", unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting }} />
+      {/* The badge counts are fetched while the page itself is already rendering, so they never hold the page up. */}
+      <Suspense fallback={<Sidebar brand={brand} account={account} />}>
+        <SidebarWithBadges brand={brand} account={account} userId={user.id} />
+      </Suspense>
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        <DemoBanner other={{ href: "/jobs", label: "See the public jobs site" }} />
-        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pb-12 md:pt-12">
+        <DemoBanner />
+        <main className="relative flex-1 overflow-y-auto px-6 pb-28 pt-20 md:px-10 md:pb-24 md:pt-12">
           <PageTransition>
             <div data-page-width className="mx-auto w-full max-w-[1120px]">{children}</div>
           </PageTransition>
         </main>
+        <NotificationBell />
         <QuickActions role={user.role} />
+        <AssistantPanel role={user.role} name={user.name} />
       </div>
     </div>
+    </DemoAvatarsProvider>
     </I18nProvider>
   );
 }

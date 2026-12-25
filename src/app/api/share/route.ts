@@ -1,13 +1,13 @@
 import { connection } from "next/server";
 import { MAX_FILE_BYTES } from "@/lib/file-share";
+import { refuseBigBody } from "@/server/request-guards";
 import { Forbidden } from "@/server/guard";
 import { shareFile, ShareError } from "@/server/file-share";
 
 // Upload a file to share: multipart with `file`, one `to` per person, and an optional `note`.
 export async function POST(request: Request) {
   await connection();
-  const length = Number(request.headers.get("content-length") ?? 0);
-  if (length > MAX_FILE_BYTES + 1024 * 1024) return Response.json({ error: "That file is too large to share." }, { status: 413 });
+  if (refuseBigBody(request.headers, MAX_FILE_BYTES + 1024 * 1024)) return Response.json({ error: "That file is too large to share." }, { status: 413 });
   try {
     const form = await request.formData();
     const file = form.get("file");

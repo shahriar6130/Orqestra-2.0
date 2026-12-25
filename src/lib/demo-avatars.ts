@@ -1,0 +1,61 @@
+// The demo company's people have illustrated profile pictures (public/demo-avatars, CC0 "Lorelei" style by Lisa Wischofsky,
+// generated with DiceBear). They are only used on the public demo and only for these made-up names; a real photo uploaded
+// for someone always wins.
+const SLUGS = new Set([
+  "amina.rahman",
+  "anika.tabassum",
+  "arif.mahmud",
+  "asif.iqbal",
+  "dilruba.yasmin",
+  "fahim.khan",
+  "farzana.yeasmin",
+  "habib.ullah",
+  "hasib.rahman",
+  "imran.hossain",
+  "ishrat.karim",
+  "jannat.ara",
+  "jubayer.ahmed",
+  "kabir.uddin",
+  "kamrul.islam",
+  "lamia.rahman",
+  "mahin.alam",
+  "maliha.chowdhury",
+  "mehedi.hasan",
+  "mitu.kabir",
+  "moumita.das",
+  "munia.akter",
+  "nabil.sarker",
+  "nabila.karim",
+  "nadia.sultana",
+  "nasrin.akhter",
+  "nusrat.jahan",
+  "parvez.mia",
+  "priya.das",
+  "priyanka.das",
+  "rafiq.hasan",
+  "rakib.hossain",
+  "rashed.khan",
+  "redwan.alam",
+  "rukhsana.parvin",
+  "rumana.begum",
+  "sabrina.kabir",
+  "sadia.islam",
+  "sajid.reza",
+  "shakib.anwar",
+  "shirin.sultana",
+  "sohel.rana",
+  "sumaiya.noor",
+  "tahmina.haque",
+  "tanvir.ahmed",
+  "tariq.aziz",
+  "tasnim.akter",
+  "tuhin.mondal",
+  "zahid.hasan",
+] as const);
+
+const slugOf = (name: string) => name.trim().toLowerCase().replace(/[^a-z ]/g, "").replace(/ +/g, ".");
+
+export function demoAvatarUrl(name: string): string | null {
+  const slug = slugOf(name);
+  return SLUGS.has(slug as never) ? `/demo-avatars/${slug}.webp` : null;
+}

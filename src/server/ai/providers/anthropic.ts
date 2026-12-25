@@ -1,6 +1,7 @@
 // Anthropic messages adapter, no SDK (Plan 8.3, AI-05). Model names and the token
 // limit come from the environment, never from code.
 import type { Provider } from "./types";
+import { readCapped } from "./read-capped";
 
 export type AnthropicConfig = {
   apiKey: string;
@@ -27,9 +28,10 @@ export function createAnthropicProvider(cfg: AnthropicConfig, fetchImpl: typeof 
         messages: [{ role: "user", content: user }],
       }),
       signal: AbortSignal.timeout(timeoutMs),
+      redirect: "error", // an AI service that redirects is not followed: it could point at an internal address
     });
     if (!res.ok) throw new Error(`provider status ${res.status}`);
-    const j = (await res.json()) as {
+    const j = JSON.parse(await readCapped(res)) as {
       content?: { type?: string; text?: string }[];
       usage?: { input_tokens?: number; output_tokens?: number };
     };

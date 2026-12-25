@@ -1,21 +1,19 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { jobsReturn } from "@/lib/jobs-return";
 import { actionIp } from "@/server/throttle";
 import { advance, beginInterview, InterviewError, submitAnswer } from "@/server/hiring/ai-interview";
 import { completeLink, getCandidate, requestAccount, requestReset, signInCandidate, signInDemoCandidate, signOutCandidate } from "@/server/hiring/candidate-auth";
 
 export type FormState = { error?: string; ok?: string; demoLink?: string };
 
-const safeNext = (v: FormDataEntryValue | null): string => {
-  const s = typeof v === "string" ? v : "";
-  return s.startsWith("/jobs") && !s.startsWith("//") && !s.includes("\\") ? s : "/jobs/me";
-};
+const safeNext = (v: FormDataEntryValue | null): string => jobsReturn(typeof v === "string" ? v : "");
 
 export async function signUpAction(_p: FormState, form: FormData): Promise<FormState> {
   const r = await requestAccount({ name: form.get("name"), email: form.get("email") }, await actionIp());
   if (!r.ok) return { error: r.error };
-  return r.demoLink ? { ok: "Demo: there is no inbox here, so use this link instead of the email.", demoLink: r.demoLink } : { ok: "Check your email. We sent a link to confirm your address and choose a password." };
+  return r.demoLink ? { ok: "Demo: nothing is emailed here. Use this link, or find the email in the demo mailbox.", demoLink: r.demoLink } : { ok: "Check your email. We sent a link to confirm your address and choose a password." };
 }
 
 export async function signInAction(_p: FormState, form: FormData): Promise<FormState> {
@@ -51,7 +49,7 @@ export async function startInterviewAction(applicationId: string): Promise<FormS
   const c = await getCandidate();
   if (!c) return { error: "Sign in again to continue." };
   try { await beginInterview(c.id, applicationId); } catch (e) { if (e instanceof InterviewError) return { error: e.message }; throw e; }
-  revalidatePath(`/jobs/me/interview/${applicationId}`);
+  revalidatePath(`/interview/${applicationId}`);
   return {};
 }
 
@@ -59,7 +57,7 @@ export async function answerAction(applicationId: string, answer: string): Promi
   const c = await getCandidate();
   if (!c) return { error: "Sign in again to continue." };
   try { await submitAnswer(c.id, applicationId, answer); } catch (e) { if (e instanceof InterviewError) return { error: e.message }; throw e; }
-  revalidatePath(`/jobs/me/interview/${applicationId}`);
+  revalidatePath(`/interview/${applicationId}`);
   return {};
 }
 
@@ -68,6 +66,6 @@ export async function resumeInterviewAction(applicationId: string): Promise<Form
   const c = await getCandidate();
   if (!c) return { error: "Sign in again to continue." };
   await advance(c.id, applicationId);
-  revalidatePath(`/jobs/me/interview/${applicationId}`);
+  revalidatePath(`/interview/${applicationId}`);
   return {};
 }

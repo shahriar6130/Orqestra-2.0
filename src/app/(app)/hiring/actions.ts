@@ -8,7 +8,7 @@ import { addDocumentText, type AddTextResult } from "@/server/hiring/documents";
 import { draftCriteria, type DraftResult } from "@/server/hiring/draft-criteria";
 import { scheduleInterview, type InterviewInput } from "@/server/hiring/interviews";
 import { sendInterviewEmail } from "@/server/hiring/mail";
-import { createJob, publishJob, updateJob, type JobInput } from "@/server/hiring/jobs";
+import { createJob, publishJob, setJobOnWebsite, updateJob, type JobInput } from "@/server/hiring/jobs";
 import { createOffer, decideApproval, markAccepted, markDeclined, markSent, submitOffer, updateOffer } from "@/server/hiring/offers";
 import { moveStage } from "@/server/hiring/pipeline";
 import { createPortalLink } from "@/server/hiring/portal";
@@ -38,6 +38,12 @@ export async function updateJobAction(id: string, input: JobInput) {
 
 export async function publishJobAction(id: string) {
   return guarded(() => publishJob(id));
+}
+
+export async function setJobOnWebsiteAction(id: string, on: boolean) {
+  const r = await guarded(() => setJobOnWebsite(id, on));
+  if (r.ok) { revalidatePath("/hiring"); revalidatePath(`/hiring/jobs/${id}`); }
+  return r;
 }
 
 export async function addDocumentTextAction(documentId: string, text: string): Promise<AddTextResult> {

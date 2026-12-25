@@ -29,7 +29,7 @@ export function ActiveMarker({ watch }: { watch: string }) {
 
   return (
     <span ref={marker} aria-hidden
-      className={`pointer-events-none absolute inset-x-0 top-0 bg-brand-strong shadow-[inset_3px_0_0_var(--color-brand)] will-change-transform motion-reduce:transition-none ${armed ? "transition-[transform,height,opacity] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]" : ""}`}
+      className={`pointer-events-none absolute inset-x-0 top-0 bg-brand-strong will-change-transform motion-reduce:transition-none ${armed ? "transition-[transform,height,opacity] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]" : ""}`}
       style={{ height: pos?.h ?? 36, opacity: pos ? 1 : 0, transform: `translate3d(0, ${pos?.y ?? 0}px, 0)` }} />
   );
 }

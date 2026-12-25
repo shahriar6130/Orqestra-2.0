@@ -88,7 +88,7 @@ describe.skipIf(!enabled)("AUD-010 page-level journeys", () => {
       const { ctx, page } = await signedIn(browser, USERS[who]);
       const body = await text(page, "/inbox");
       expect(body, who).not.toContain(DENIED);
-      expect(body, who).toContain("Inbox");
+      expect(body, who).toContain("Messages");
       for (const proposal of proposals.filter((p) => p.recipientUserId !== user.id)) {
         expect(body, `${who} must not see "${proposal.title}"`).not.toContain(proposal.title);
       }

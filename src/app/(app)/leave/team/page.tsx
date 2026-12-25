@@ -1,3 +1,6 @@
+import { NavTitle } from "@/components/layout/NavTitle";
+import { Suspense } from "react";
+import { CardFrame } from "@/components/layout/frames";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { DecideRow } from "@/components/leave/DecideRow";
@@ -5,7 +8,6 @@ import { LeaveChip } from "@/components/leave/LeaveChip";
 import { MarkSeen } from "@/components/leave/MarkSeen";
 import { Card } from "@/components/ui/Card";
 import { NoAccess } from "@/components/ui/NoAccess";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { fmtDate } from "@/lib/format";
 import { LeaveAnalytics } from "@/components/leave/LeaveAnalytics";
 import { getLeaveAnalytics, listTeamLeave, whoIsAway } from "@/server/hr/leave";
@@ -20,7 +22,17 @@ const span = (a: string, b: string, t: T, locale: Locale) =>
   a === b ? fmtDate(a, undefined, locale) : t("leave.range", { from: fmtDate(a, undefined, locale), to: fmtDate(b, undefined, locale) });
 const days = (t: T, n: number) => t(n === 1 ? "leave.days_one" : "leave.days_other", { n });
 
-export default async function TeamLeavePage() {
+// The title and a card frame are on screen at once; only what is inside waits for the database.
+export default function TeamLeavePage() {
+  return (
+    <div className="flex flex-col gap-6">
+      <NavTitle fallback="Team leave" />
+      <Suspense fallback={<CardFrame />}><TeamLeavePageBody /></Suspense>
+    </div>
+  );
+}
+
+async function TeamLeavePageBody() {
   await connection();
   const t = await getT();
   const locale = await getLocale();
@@ -33,7 +45,6 @@ export default async function TeamLeavePage() {
   return (
     <div className="flex flex-col gap-6">
       <MarkSeen />
-      <PageHeader title={t("leave.team_title")} />
       <LeaveAnalytics data={analytics} />
       <Card>
         <h2 className="mb-4 text-[17px] font-semibold text-ink">{t("leave.waiting_title")} <span className="font-normal text-muted tabular-nums">({pending.length})</span></h2>

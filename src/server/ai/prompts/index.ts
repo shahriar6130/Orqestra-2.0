@@ -1,4 +1,5 @@
-import { COMPILE_AGENT_PROMPT_VERSION, COMPILE_AGENT_SYSTEM_PROMPT } from "./compile-agent-v1";
+import { ASSISTANT_PROMPT_VERSION, ASSISTANT_SYSTEM_PROMPT } from "./assistant-v1";
+import { COMPILE_AGENT_PROMPT_VERSION, COMPILE_AGENT_SYSTEM_PROMPT } from "./compile-agent-v3";
 import { DRAFT_CRITERIA_PROMPT_VERSION, DRAFT_CRITERIA_SYSTEM_PROMPT } from "./draft-criteria-v2";
 import { EVALUATE_PROMPT_VERSION, EVALUATE_SYSTEM_PROMPT } from "./evaluate-v1";
 import { INTERVIEW_ASSESS_SYSTEM_PROMPT, INTERVIEW_PROMPT_VERSION, INTERVIEW_TURN_SYSTEM_PROMPT } from "./interview-v1";
@@ -10,6 +11,7 @@ export const PROMPTS: Record<TaskName, { version: string; system: string }> = {
   "draft-criteria": { version: DRAFT_CRITERIA_PROMPT_VERSION, system: DRAFT_CRITERIA_SYSTEM_PROMPT },
   "interview-turn": { version: INTERVIEW_PROMPT_VERSION, system: INTERVIEW_TURN_SYSTEM_PROMPT },
   "interview-assess": { version: INTERVIEW_PROMPT_VERSION, system: INTERVIEW_ASSESS_SYSTEM_PROMPT },
+  assistant: { version: ASSISTANT_PROMPT_VERSION, system: ASSISTANT_SYSTEM_PROMPT },
 };
 
 export { INTERVIEW_PROMPT_VERSION };

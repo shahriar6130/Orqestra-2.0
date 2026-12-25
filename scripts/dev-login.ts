@@ -34,7 +34,7 @@ async function main() {
   url.pathname = `/${name}`;
   const storage = join(homedir(), ".orqestra-dev-login");
   mkdirSync(storage, { mode: 0o700, recursive: true });
-  const env = { ...process.env, DATABASE_URL: url.toString(), STORAGE_DIR: storage, NEXT_DIST_DIR: ".next/dev-login", ORQESTRA_DEV_LOGIN: "1", ORQESTRA_LOCAL_SETUP: "0", DEMO_ENABLED: "0", AUTH_SECRET: randomBytes(32).toString("hex"), CRON_SECRET: randomBytes(32).toString("hex"), APP_URL: origin, AI_PROVIDER: "mock", AI_SERVICE_URL: "", AI_SERVICE_TOKEN: "", OIDC_ISSUER: "", SMTP_URL: "", STORAGE_DRIVER: "local" };
+  const env = { ...process.env, DATABASE_URL: url.toString(), STORAGE_DIR: storage, NEXT_DIST_DIR: ".next/dev-login", ORQESTRA_DEV_LOGIN: "1", ORQESTRA_LOCAL_SETUP: "0", DEMO_ENABLED: "0", AUTH_SECRET: randomBytes(32).toString("hex"), CRON_SECRET: randomBytes(32).toString("hex"), APP_URL: origin, AI_PROVIDER: "mock", AI_SERVICE_URL: "", AI_SERVICE_TOKEN: "", OIDC_ISSUER: "", BREVO_API_KEY: "", STORAGE_DRIVER: "local" };
   const migrate = spawnSync(process.execPath, [resolve("node_modules/prisma/build/index.js"), "migrate", "deploy"], { env, stdio: "inherit" });
   if (migrate.status !== 0) throw new Error("Could not migrate the developer database.");
   const db = createClient(url.toString());

@@ -26,15 +26,15 @@ function parts(ms: number) {
   return { hour, time };
 }
 
-export function Greeting({ name, dateLabel }: { name: string; dateLabel: string }) {
+export function Greeting({ name, dateLabel }: { name?: string; dateLabel?: string }) {
   const tick = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   const live = tick !== 0 ? parts(tick * 15000) : null;
   const word = live ? (live.hour < 12 ? "Good morning" : live.hour < 18 ? "Good afternoon" : "Good evening") : "Welcome";
   return (
     <div className="office-banner">
-      <h1>{word}, {name}</h1>
+      <h1>{name ? `${word}, ${name}` : word}</h1>
       <p className="text-[14px] text-muted">
-        {dateLabel}
+        {dateLabel ?? "\u00a0"}
         {live ? <span className="tabular-nums"> · {live.time}</span> : null}
       </p>
     </div>

@@ -12,7 +12,9 @@ const HOURS = 2;
 
 export type SetupGate = "open" | "needs-key" | "no-key-configured";
 
-const required = () => process.env.NODE_ENV === "production" && Boolean(process.env.SETUP_KEY || process.env.VERCEL);
+// Every production server is locked until SETUP_KEY is set, unless setup runs on this computer. An install with no key must not
+// be claimable by the first visitor who finds it.
+const required = () => process.env.NODE_ENV === "production";
 const sign = (exp: number) => createHmac("sha256", getEnv().AUTH_SECRET).update(`setup.${exp}`).digest("base64url");
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 
@@ -28,9 +30,11 @@ export async function unlockSetup(key: unknown): Promise<{ ok: true } | { ok: fa
   const secret = process.env.SETUP_KEY;
   if (!secret) return { ok: false, error: "Setup is locked until SETUP_KEY is set on the server." };
   const bucket = `setup-key:${await actionIp()}`;
-  if (signInThrottle.blocked(bucket)) return { ok: false, error: "Too many attempts. Wait a few minutes and try again." };
+  const all = "setup-key:all"; // so many different addresses cannot be used to guess the key
+  if (signInThrottle.blocked(bucket) || signInThrottle.blocked(all)) return { ok: false, error: "Too many attempts. Wait a few minutes and try again." };
   if (typeof key !== "string" || !same(createHmac("sha256", "k").update(key).digest("hex"), createHmac("sha256", "k").update(secret).digest("hex"))) {
     signInThrottle.fail(bucket);
+    signInThrottle.fail(all);
     return { ok: false, error: "That setup key is not correct." };
   }
   signInThrottle.clear(bucket);

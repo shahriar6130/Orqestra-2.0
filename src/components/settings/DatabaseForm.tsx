@@ -14,8 +14,8 @@ export function DatabaseForm() {
   return (
     <div className="flex max-w-[640px] flex-col gap-4">
       <div>
-        <label className={label} htmlFor="db-url">New PostgreSQL connection URL</label>
-        <input id="db-url" name="databaseUrl" form="db-test" required autoComplete="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="postgresql://user:password@localhost:5432/orqestra" className={`${field} font-mono text-[14px]`} />
+        <label className={label} htmlFor="db-url">Database URL (local or online)</label>
+        <input id="db-url" name="databaseUrl" form="db-test" required autoComplete="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="postgresql://user:password@host/database?sslmode=require" className={`${field} font-mono text-[14px]`} />
       </div>
       <form id="db-test" action={testAction}>
         <button type="submit" disabled={testing} className="inline-flex h-10 items-center rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint disabled:opacity-60">{testing ? "Checking…" : "Check connection"}</button>

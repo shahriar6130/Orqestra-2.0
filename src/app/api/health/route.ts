@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { activeAiProvider } from "@/server/ai/client";
 import { providerName } from "@/server/ai/providers";
 import { db } from "@/server/db";
 
@@ -15,7 +16,7 @@ export async function GET() {
   }
   let ai: string;
   try {
-    ai = providerName();
+    ai = await activeAiProvider().catch(() => providerName()); // what AI calls really use: the Settings or setup choice, else the server environment
   } catch {
     ai = "not configured";
   }

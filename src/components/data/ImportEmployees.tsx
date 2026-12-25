@@ -1,6 +1,6 @@
 "use client";
 // Issue #21: upload a CSV of new people. Shows one result per line, with the activation link
-// when no mail server is set up.
+// when no email service is set up.
 import { Upload } from "lucide-react";
 import { useActionState } from "react";
 import { importEmployeesAction, type ImportState } from "@/app/(app)/settings/database/actions";

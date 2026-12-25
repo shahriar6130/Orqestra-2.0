@@ -1,8 +1,11 @@
+import { Suspense } from "react";
+import { CardFrame } from "@/components/layout/frames";
 import { AlertTriangle, CalendarClock, CheckCheck, ClipboardCheck, Plus, Timer } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { TaskRow } from "@/components/tasks/TaskRow";
+import { WorkTabs } from "@/components/tasks/WorkTabs";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { can } from "@/lib/roles";
@@ -14,7 +17,17 @@ import { staffEntry } from "@/lib/site-hosts";
 export const instant = false;
 
 // Issue #55: Super Admin and HR Admin see every task, how people are doing, and can step in as reviewer.
-export default async function TaskMonitorPage({ searchParams }: { searchParams: Promise<{ state?: string; person?: string }> }) {
+// The title and a card frame are on screen at once; only what is inside waits for the database.
+export default function TaskMonitorPage({ searchParams }: { searchParams: Promise<{ state?: string; person?: string }> }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Tasks" action={<Link href="/tasks/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover"><Plus size={16} aria-hidden />Assign a task</Link>} />
+      <Suspense fallback={<CardFrame />}><TaskMonitorPageBody searchParams={searchParams} /></Suspense>
+    </div>
+  );
+}
+
+async function TaskMonitorPageBody({ searchParams }: { searchParams: Promise<{ state?: string; person?: string }> }) {
   await connection();
   const me = await getSignedInUser();
   if (!me) redirect(staffEntry());
@@ -27,7 +40,7 @@ export default async function TaskMonitorPage({ searchParams }: { searchParams: 
   const sel = "h-10 rounded-control border border-line bg-surface px-3 text-[14px] text-ink";
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Tasks" action={<Link href="/tasks/new" className="inline-flex h-11 items-center gap-2 rounded-control bg-action px-4 text-[15px] font-medium text-on-action hover:bg-action-hover"><Plus size={16} aria-hidden />Assign a task</Link>} />
+      <WorkTabs current="tasks" admin />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
         {tile(<Timer size={16} />, "In progress", stats.active)}
         {tile(<ClipboardCheck size={16} />, "Waiting for review", stats.awaitingReview, `${stats.toAnswer} waiting for an answer`)}

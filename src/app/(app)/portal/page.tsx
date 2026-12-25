@@ -10,7 +10,7 @@ import { getMyToday } from "@/server/hr/attendance";
 import { getPolicy } from "@/server/hr/policy";
 import { getLocale, getT } from "@/server/i18n";
 import { listAnnouncements } from "@/server/announcements";
-import { unreadMailCount } from "@/server/mailbox";
+import { unreadMessageCount } from "@/server/messages";
 import { listMyTasks } from "@/server/work-tasks";
 import { TaskRow } from "@/components/tasks/TaskRow";
 import { Megaphone } from "lucide-react";
@@ -32,7 +32,7 @@ export default async function EmployeePortalPage() {
   const [t, locale, [today, policy], work, news, unreadMessages] = await Promise.all([
     getT(), getLocale(),
     user.employee ? Promise.all([getMyToday(), getPolicy()]) : [null, null] as const,
-    listMyTasks(), listAnnouncements(3), unreadMailCount(user.id),
+    listMyTasks(), listAnnouncements(3), unreadMessageCount(user.id),
   ]);
   const upcoming = [...work.toAnswer, ...work.active].filter((task) => task.dueOn).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!)).slice(0, 5);
 

@@ -98,7 +98,7 @@ export type OfferStore = {
   create(i: { applicationId: string; createdById: string; currency: Currency; amount: string }): Promise<{ id: string } | null>;
   update(id: string, data: { currency: Currency; amount: string }, actorId: string): Promise<boolean>;
   /** Changes the state only if it is still `from`; extra work runs in the same transaction. */
-  transition(id: string, from: OfferState, to: "PENDING_APPROVAL" | "SENT" | "ACCEPTED" | "DECLINED", extra: "submit" | "accept" | undefined, payload: unknown, actorId: string): Promise<boolean | { stageChanged: boolean }>;
+  transition(id: string, from: OfferState, to: "PENDING_APPROVAL" | "SENT" | "ACCEPTED" | "DECLINED", extra: "submit" | "accept" | undefined, payload: unknown, actorId: string | null): Promise<boolean | { stageChanged: boolean }>;
   eligibleApprovers(): Promise<{ id: string; role: RoleName }[]>;
   decide(offerId: string, approvalId: string, state: "APPROVED" | "REJECTED", note: string | null, actorId: string): Promise<false | { next: "APPROVED" | "DRAFT" | null }>;
 };
@@ -286,7 +286,14 @@ export async function decideApproval(offerId: string, decision: "APPROVED" | "RE
   return decideApprovalWith(deps, await requireRole("ADMIN", "SUPER_ADMIN"), offerId, decision, note);
 }
 export async function markSent(offerId: string) {
-  return markWith(deps, await requireRole(...TEAM), offerId, "SENT");
+  const result = await markWith(deps, await requireRole(...TEAM), offerId, "SENT");
+  if (result.ok) {
+    // The candidate is emailed the offer (with the link to read and answer it). A mail failure is reported, not fatal.
+    const { sendOfferEmail } = await import("./offer-letter");
+    const o = await db.offer.findUnique({ where: { id: offerId }, select: { applicationId: true } });
+    if (o && !(await sendOfferEmail(o.applicationId)).sent) return { ...result, warning: "Marked as sent, but the email to the candidate was not sent. The offer is still on their My applications page." };
+  }
+  return result;
 }
 export async function markAccepted(offerId: string) {
   const user = await requireRole(...TEAM);

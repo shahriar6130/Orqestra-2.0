@@ -9,12 +9,12 @@ import { confirmPassword } from "@/server/confirm-password";
 import { forgetOfficeDatabase, saveOfficeDatabase } from "@/server/database-config";
 import { emit } from "@/server/events";
 import { Forbidden, requireRole } from "@/server/guard";
-import { isLocalSetup, OfficeDatabaseError, parseLocalDatabase, probeOfficeDatabase, verifyExistingOfficeDatabase } from "@/server/office-bootstrap";
+import { isLocalSetup, OfficeDatabaseError, parseDatabaseUrl, probeOfficeDatabase, verifyExistingOfficeDatabase } from "@/server/office-bootstrap";
 import { staffEntry } from "@/lib/site-hosts";
 
 export type DatabaseState = { error?: string; ok?: string; database?: string };
 
-const URL_HELP = "Enter a URL for a local PostgreSQL database, for example postgresql://user:password@localhost:5432/orqestra.";
+const URL_HELP = "Enter the PostgreSQL connection URL, for example postgresql://user:password@host/database. It can be a local database or an online one such as Neon.";
 
 async function guard() {
   const actor = await requireRole(...rolesFor("data.manage"));
@@ -26,10 +26,10 @@ export async function testDatabaseAction(_prev: DatabaseState, form: FormData): 
   { const locked = demoLock(); if (locked) return { error: locked } as never; }
   try {
     await guard();
-    const url = parseLocalDatabase(String(form.get("databaseUrl") ?? "").trim());
+    const url = parseDatabaseUrl(String(form.get("databaseUrl") ?? "").trim());
     if (!url) return { error: URL_HELP };
     const r = await probeOfficeDatabase(url);
-    if (!r.reachable) return { error: "Could not connect. Check that PostgreSQL is running, the database exists and the credentials are right." };
+    if (!r.reachable) return { error: r.problem ?? "Could not connect. Check the URL." };
     if (!r.hasCompany) return { error: r.hasTables ? "That database is an Orqestra database without a company. Start company setup to use it." : "That database holds no Orqestra company. To start a new company, set up again instead." };
     return { ok: `Connected. "${r.database}" holds an Orqestra company. Type its name below to switch.`, database: r.database };
   } catch (error) {
@@ -44,7 +44,7 @@ export async function changeDatabaseAction(_prev: DatabaseState, form: FormData)
   let actorId: string;
   try {
     actorId = (await guard()).id;
-    const url = parseLocalDatabase(String(form.get("databaseUrl") ?? "").trim());
+    const url = parseDatabaseUrl(String(form.get("databaseUrl") ?? "").trim());
     if (!url) return { error: URL_HELP };
     const target = decodeURIComponent(new URL(url).pathname.slice(1));
     if (String(form.get("confirmName") ?? "").trim() !== target) return { error: `Type the database name "${target}" to confirm the switch.` };

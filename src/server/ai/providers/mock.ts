@@ -1,7 +1,8 @@
 // Deterministic, keyword-driven mock provider (Plan 8.12, AI-07). Needs no env and no network,
 // so tests, CI and the offline demo behave the same every time.
-import type { CompileOut, DraftCriteriaOut, EvaluateIn, EvaluateOut, InterviewAssessIn, InterviewAssessOut, InterviewTurnIn, InterviewTurnOut } from "../schemas";
-import { ABSENCE_SPEC, HANDOVER_SPEC, LATE_SPEC, LEAVE_CHASER_SPEC, MISSED_CHECKOUT_SPEC, OVERDUE_EXIT_TASK_SPEC, STALE_APPLICATION_SPEC, UPCOMING_LEAVE_SPEC } from "./fixtures";
+import type { AssistantIn, CompileOut, DraftCriteriaOut, EvaluateIn, EvaluateOut, InterviewAssessIn, InterviewAssessOut, InterviewTurnIn, InterviewTurnOut } from "../schemas";
+import { ABSENCE_SPEC, COMPILE_EXAMPLES, HANDOVER_SPEC, LATE_SPEC, LEAVE_CHASER_SPEC, MISSED_CHECKOUT_SPEC, OVERDUE_EXIT_TASK_SPEC, STALE_APPLICATION_SPEC, UPCOMING_LEAVE_SPEC } from "./fixtures";
+import { mockAssistant } from "./mock-assistant";
 import type { Provider } from "./types";
 
 const OUTSIDE_EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
@@ -10,6 +11,7 @@ const SENSITIVE = /\b(email|e-mail|phone|address|r[ée]sum[ée]|cv|private|note|
 const WRITE_REQUEST = /^\s*(?:please\s+)?(?:approve|reject|cancel|update|change|delete|modify|assign)\b/i;
 
 export function mockCompile(request: string): CompileOut {
+  if (request.trim() === COMPILE_EXAMPLES[2].request) return COMPILE_EXAMPLES[2].output;
   const r = request.toLowerCase();
   const unsupported: string[] = [];
   if (PAY.test(r)) unsupported.push("Pay and salary data is not available to agents.");
@@ -172,6 +174,9 @@ export const mockProvider: Provider = async (call) => {
       break;
     case "interview-assess":
       out = mockInterviewAssess(input as unknown as InterviewAssessIn);
+      break;
+    case "assistant":
+      out = mockAssistant(input as unknown as AssistantIn);
       break;
     case "draft-criteria":
       out = mockDraftCriteria(String(input.jobTitle ?? ""), String(input.description ?? ""), Array.isArray(input.existing) ? input.existing.map(String) : []);

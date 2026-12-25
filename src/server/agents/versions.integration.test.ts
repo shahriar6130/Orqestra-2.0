@@ -39,7 +39,7 @@ describe.skipIf(!url)("agent versions with a test database", () => {
     const first = await createDraftVersion(draft);
     expect(first.number).toBe(1);
     expect(first.request).toBe(draft.request);
-    expect(requireRole).toHaveBeenCalledWith("SUPER_ADMIN");
+    expect(requireRole).toHaveBeenCalledWith("SUPER_ADMIN", "ADMIN");
     expect(readVersionDetails(first.assumptions, "fallback")).toMatchObject({
       authorId: "test-author", promptVersion: draft.promptVersion, assumptions: draft.assumptions,
     });

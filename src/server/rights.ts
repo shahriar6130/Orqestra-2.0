@@ -173,7 +173,7 @@ function dbAnonymisationStore(reason: string): AnonymisationStore {
         await tx.aiInterviewTurn.deleteMany({ where: { interview: { applicationId: { in: p.applicationIds } } } });
         await tx.aiInterview.updateMany({ where: { applicationId: { in: p.applicationIds } }, data: { assessment: Prisma.DbNull } });
         await tx.candidateSession.deleteMany({ where: { candidateId: p.candidateId } });
-        await tx.candidate.update({ where: { id: p.candidateId }, data: { passwordHash: null, emailVerifiedAt: null } });
+        await tx.candidate.update({ where: { id: p.candidateId }, data: { passwordHash: null, emailVerifiedAt: null, lastSignedInAt: null } });
         // Last: once the email is a placeholder the candidate counts as anonymised.
         await tx.candidate.update({ where: { id: p.candidateId }, data: p.candidate });
         return true;

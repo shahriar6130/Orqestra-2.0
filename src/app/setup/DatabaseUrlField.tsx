@@ -1,55 +1,35 @@
 "use client";
-// Issue #14: the local database step offers presets and builds a correctly formatted URL.
-import { useState } from "react";
-import { buildDatabaseUrl, DATABASE_PRESETS, maskDatabaseUrl, type DatabaseParts } from "@/lib/database-url";
+// One field for the database: paste any PostgreSQL URL, local or online (Neon, Supabase, Railway, RDS, localhost...).
+import { Eye, EyeOff } from "lucide-react";
+import { useState, useTransition } from "react";
+import { cleanDatabaseUrl, maskDatabaseUrl } from "@/lib/database-url";
+import { checkSetupDatabase, type DatabaseCheck } from "./database-check";
 
 const label = "mb-1.5 block text-[13px] font-medium text-ink";
 
 export function DatabaseUrlField({ field, value, error, change }: { field: string; value: string; error?: string; change: (url: string) => void }) {
-  const [preset, setPreset] = useState("local");
-  const [parts, setParts] = useState<DatabaseParts>({ user: "postgres", password: "", port: "5432", database: "orqestra" });
-  const custom = preset === "custom";
-
-  const update = (next: Partial<DatabaseParts>) => {
-    const merged = { ...parts, ...next };
-    setParts(merged);
-    change(buildDatabaseUrl(merged));
-  };
-  const choose = (id: string) => {
-    setPreset(id);
-    const p = DATABASE_PRESETS.find((x) => x.id === id);
-    if (!p || id === "custom") return;
-    update({ user: p.user, port: p.port, database: p.database });
-  };
+  const [shown, setShown] = useState(false);
+  const [result, setResult] = useState<DatabaseCheck>({});
+  const [testing, start] = useTransition();
+  const tidy = () => { const c = cleanDatabaseUrl(value); if (c && c !== value.trim()) change(c); };
+  const test = () => { tidy(); start(async () => setResult(await checkSetupDatabase(cleanDatabaseUrl(value) ?? value))); };
 
   return (
-    <div className="grid gap-3 rounded-control border border-line p-4">
-      <div>
-        <label htmlFor="databasePreset" className={label}>Database</label>
-        <select id="databasePreset" className={field} value={preset} onChange={(e) => choose(e.target.value)}>
-          {DATABASE_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-        </select>
-      </div>
-      {custom ? null : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div><label htmlFor="dbUser" className={label}>Username</label><input id="dbUser" autoComplete="off" className={field} value={parts.user} placeholder={preset === "postgresapp" ? "Your macOS user name" : ""} onChange={(e) => update({ user: e.target.value.trim() })} /></div>
-          <div><label htmlFor="dbPassword" className={label}>Password</label><input id="dbPassword" type="password" autoComplete="off" className={field} value={parts.password} placeholder="Leave empty if none" onChange={(e) => update({ password: e.target.value })} /></div>
-          <div><label htmlFor="dbName" className={label}>Database name</label><input id="dbName" autoComplete="off" className={field} value={parts.database} onChange={(e) => update({ database: e.target.value.trim() })} /></div>
-          <div><label htmlFor="dbPort" className={label}>Port</label><input id="dbPort" inputMode="numeric" autoComplete="off" className={field} value={parts.port} onChange={(e) => update({ port: e.target.value.replace(/\D/g, "").slice(0, 5) })} /></div>
-        </div>
-      )}
-      <div>
-        <label htmlFor="databaseUrl" className={label}>PostgreSQL connection URL</label>
-        <input id="databaseUrl" type="password" autoComplete="off" maxLength={4096} className={field} value={value}
-          placeholder="postgresql://user:password@localhost:5432/orqestra"
+    <div className="grid gap-2 rounded-control border border-line p-4">
+      <label htmlFor="databaseUrl" className={label}>Database URL</label>
+      <div className="flex gap-2">
+        <input id="databaseUrl" type={shown ? "text" : "password"} autoComplete="off" spellCheck={false} maxLength={4096} className={`${field} font-mono`} value={value}
+          placeholder="postgresql://user:password@host/database?sslmode=require"
           aria-invalid={error ? true : undefined} aria-describedby="databaseUrl-hint"
-          onChange={(e) => { setPreset("custom"); change(e.target.value); }} />
-        <p id="databaseUrl-hint" className="mt-1.5 break-all font-mono text-[12px] text-muted">
-          {value ? maskDatabaseUrl(value) : "Format: postgresql://user:password@localhost:5432/database"}
-        </p>
-        {error ? <p role="alert" className="mt-1.5 text-[13px] text-danger">{error}</p> : null}
+          onChange={(e) => { setResult({}); change(e.target.value); }} onBlur={tidy} />
+        <button type="button" onClick={() => setShown((s) => !s)} aria-label={shown ? "Hide the URL" : "Show the URL"} className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-line text-ink hover:bg-tint">{shown ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}</button>
+        <button type="button" onClick={test} disabled={testing || !value.trim()} className="h-11 shrink-0 rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint disabled:opacity-60">{testing ? "Testing…" : "Test"}</button>
       </div>
-      <p className="text-[12px] text-muted">The database must already exist and be empty. Orqestra creates its tables during setup.</p>
+      <p id="databaseUrl-hint" className="break-all font-mono text-[12px] text-muted">{value ? maskDatabaseUrl(value) : "Paste the connection string from Neon, Supabase or any PostgreSQL. A local one looks like postgresql://postgres@localhost:5432/orqestra."}</p>
+      {result.ok ? <p role="status" className="text-[13px] text-success">{result.ok}</p> : null}
+      {result.error ? <p role="alert" className="text-[13px] text-danger">{result.error}</p> : null}
+      {error ? <p role="alert" className="text-[13px] text-danger">{error}</p> : null}
+      <p className="text-[12px] text-muted">The database must already exist and be empty. Orqestra creates its tables when you finish setup. Online databases are connected securely (SSL) automatically.</p>
     </div>
   );
 }

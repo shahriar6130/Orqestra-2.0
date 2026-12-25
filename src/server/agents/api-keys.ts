@@ -40,10 +40,12 @@ export async function authorizeApiKey(header: string | null, scope: ApiScope): P
   if (!token) return 401;
   const key = await db.apiKey.findUnique({
     where: { keyHash: sha256(token) },
-    select: { id: true, scopes: true, revokedAt: true },
+    select: { id: true, scopes: true, revokedAt: true, lastUsedAt: true },
   });
   if (!key || key.revokedAt) return 401;
   if (!key.scopes.includes(scope)) return 403;
+  // "Last used" only moves once a minute, so a busy or hostile caller cannot turn every request into a database write.
+  if (key.lastUsedAt && Date.now() - key.lastUsedAt.getTime() < 60_000) return 200;
   const used = await db.apiKey.updateMany({ where: { id: key.id, revokedAt: null }, data: { lastUsedAt: new Date() } });
   return used.count ? 200 : 401;
 }

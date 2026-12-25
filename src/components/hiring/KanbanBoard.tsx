@@ -1,3 +1,4 @@
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
 // Pipeline board (M14, FR-M14-01, -05). Owner: Person C. One column per stage. Cards show the name, days in
 // stage and evidence coverage as a count ("4 of 6 sourced"), never a percentage. The order is the recruiter's choice.
 import Link from "next/link";
@@ -13,8 +14,8 @@ export function KanbanSort({ jobId, sort, base }: { jobId?: string; sort: SortKe
         <Link
           key={k}
           href={`${base ?? `/hiring/jobs/${jobId}`}${(base ?? "").includes("?") ? "&" : "?"}sort=${k}`}
-          aria-current={k === sort ? "true" : undefined}
-          className={`rounded-full border px-3 py-1 ${k === sort ? "border-brand bg-tint font-medium text-brand-strong" : "border-line text-ink hover:bg-tint"}`}
+          aria-current={k === sort ? "true" : undefined} data-nav-swap
+          className={`rounded-control border px-3 py-1 ${k === sort ? "border-brand-strong bg-brand-strong text-white" : "border-line text-ink"}`}
           scroll={false}
         >
           {SORT_LABEL[k]}
@@ -29,9 +30,12 @@ function KanbanCard({ card, jobId, canMove }: { card: BoardCard; jobId: string; 
   const options = canMove ? allowedMoves(card.stage).map((s) => ({ value: s, label: STAGE_LABEL[s] })) : [];
   return (
     <li className="group relative rounded-card border border-line bg-surface p-4 transition duration-fast ease-standard motion-safe:hover:-translate-y-0.5 hover:border-brand hover:shadow-[0_8px_20px_rgba(14,42,51,0.08)]">
-      <Link href={`/hiring/applications/${card.id}`} className="block font-medium text-ink after:absolute after:inset-0 after:content-[''] focus-visible:underline">
-        {card.name}
-      </Link>
+      <div className="flex items-center gap-2.5">
+        <PersonAvatar name={card.name} size={32} />
+        <Link href={`/hiring/applications/${card.id}`} className="block min-w-0 font-medium text-ink after:absolute after:inset-0 after:content-[''] focus-visible:underline">
+          {card.name}
+        </Link>
+      </div>
       {card.jobTitle ? <p className="mt-0.5 text-[13px] text-brand-strong">{card.jobTitle}</p> : null}
       <p className="mt-1 text-[13px] text-muted">
         {card.days === 0 ? "Moved today" : card.days === 1 ? "1 day in stage" : `${card.days} days in stage`}

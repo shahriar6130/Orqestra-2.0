@@ -1,3 +1,4 @@
+import { PersonAvatar } from "@/components/employees/PersonAvatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -8,6 +9,11 @@ import { InterviewForm } from "@/components/hiring/InterviewForm";
 import { RetryInterviewEmail } from "@/components/hiring/RetryInterviewEmail";
 import { KanbanStageMove } from "@/components/hiring/KanbanStageMove";
 import { OfferPanel } from "@/components/hiring/OfferPanel";
+import { OfferLetterPanel } from "@/components/hiring/OfferLetterPanel";
+import { SlotOfferForm } from "@/components/hiring/SlotOfferForm";
+import { letterData } from "@/server/hiring/offer-letter";
+import { slotStatus } from "@/server/hiring/slots";
+import { db } from "@/server/db";
 import { PortalLinkButton } from "@/components/hiring/PortalLinkButton";
 import { ScorecardForm } from "@/components/hiring/ScorecardForm";
 import { PasteTextForm } from "@/components/hiring/PasteTextForm";
@@ -23,7 +29,7 @@ import { getApplication } from "@/server/hiring/documents";
 import { formatDhaka } from "@/server/hiring/format";
 import { MSG, textStateOf } from "@/server/hiring/intake";
 import { interviewerLoad, listInterviews, MODE_LABEL } from "@/server/hiring/interviews";
-import { getOffer, offerSteps } from "@/server/hiring/offers";
+import { employeePrefillUrl, getOffer, offerSteps } from "@/server/hiring/offers";
 import { allowedMoves } from "@/server/hiring/pipeline";
 import { listScorecards, RATING_LABEL, RECOMMENDATION_LABEL } from "@/server/hiring/scorecards";
 import { STAGE_LABEL, type Stage } from "@/server/hiring/stages";
@@ -59,7 +65,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title={app.candidate.name} />
+        <div className="flex items-start gap-4"><PersonAvatar name={app.candidate.name} size={56} /><div className="min-w-0 flex-1"><PageHeader title={app.candidate.name} /></div></div>
         <StageChip stage={app.stage} />
       </div>
 
@@ -131,7 +137,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 ) : null}
                 {iv.meetingDetails ? <p>Meeting details: {iv.meetingDetails}</p> : null}
                 <p className="text-sm text-muted">Feedback: {iv.feedback.map((f) => `${f.name} — ${f.submitted ? "submitted" : "awaiting scorecard"}`).join(", ")}</p>
-                <p className="text-sm text-muted">Candidate email: {iv.mailStatus === "SENT" ? "accepted by mail server" : iv.mailStatus === null ? "not tracked for this older interview" : iv.mailStatus === "SENDING" ? "attempt in progress or awaiting retry" : "not confirmed"}</p>
+                <p className="text-sm text-muted">Candidate email: {iv.mailStatus === "SENT" ? "accepted by the email service" : iv.mailStatus === null ? "not tracked for this older interview" : iv.mailStatus === "SENDING" ? "attempt in progress or awaiting retry" : "not confirmed"}</p>
                 {canEdit && iv.mailStatus && iv.mailStatus !== "SENT" ? <RetryInterviewEmail interviewId={iv.id} applicationId={app.id} /> : null}
               </li>
             ))}
@@ -141,6 +147,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <div className="mt-6 border-t border-line pt-5">
             <h3 className="mb-3 text-[15px] font-semibold text-ink">Schedule an interview</h3>
             <InterviewForm applicationId={app.id} people={people} />
+          </div>
+        ) : null}
+        {canEdit && open ? (
+          <div className="mt-6 border-t border-line pt-5">
+            <h3 className="mb-3 text-[15px] font-semibold text-ink">Or let the candidate choose the time</h3>
+            <SlotOfferForm applicationId={app.id} people={people} status={await slotStatus(app.id)} />
           </div>
         ) : null}
       </Card>
@@ -153,8 +165,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             offer={offer}
             steps={offer ? offerSteps(offer.state) : []}
             canCreate={canEdit && app.stage === "OFFER"}
+            canInvite={role === "SUPER_ADMIN"}
+            acceptedPrefill={offer?.state === "ACCEPTED" && app.stage === "HIRED" ? employeePrefillUrl({ name: app.candidate.name, email: app.candidate.email, title: app.job.title }) : undefined}
             createHint={app.stage === "OFFER" ? "No offer yet. A recruiter makes the draft." : null}
           />
+          {offer && canEdit ? await (async () => {
+            const [l, row] = await Promise.all([letterData(app.id), db.offer.findUnique({ where: { applicationId: app.id }, select: { id: true } })]);
+            return l && row ? <OfferLetterPanel applicationId={app.id} letter={{ offerId: row.id, state: l.state, startDate: l.startDate, validUntil: l.validUntil, terms: l.terms, signedName: l.signedName, signedAt: l.signedAt, declineReason: l.declineReason }} /> : null;
+          })() : null}
         </Card>
       ) : null}
 

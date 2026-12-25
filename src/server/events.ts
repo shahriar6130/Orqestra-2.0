@@ -1,5 +1,6 @@
 // Plan 5.3. One Event per change (Plan 3.4 rule 4). Owner: Person A.
 import { db } from "@/server/db";
+import { notifyFromEvent } from "@/server/notify-rules";
 import { deliverWebhooks } from "@/server/webhooks";
 
 export const EVENT_VERBS = [
@@ -28,6 +29,7 @@ export const EVENT_VERBS = [
   "agent.compiled",
   "agent.published",
   "agent.run",
+  "assistant.asked",
   "agent.proposal.created",
   "agent.proposal.decided",
   "application.created",
@@ -56,12 +58,32 @@ export const EVENT_VERBS = [
   "task.responded",
   "task.submitted",
   "task.reviewed",
+  "task.started",
+  "project.created",
+  "project.invited",
+  "project.responded",
+  "project.updated",
+  "project.member_removed",
+  "comment.added",
+  "salary.proposed",
+  "salary.decided",
+  "salary.account_saved",
+  "salary.account_verified",
+  "payroll.prepared",
+  "payroll.adjusted",
+  "payroll.decided",
+  "advance.requested",
+  "advance.decided",
   "announcement.published",
   "announcement.submitted",
   "announcement.decided",
   "candidate.registered",
+  "candidate.updated",
   "ai_interview.started",
   "ai_interview.completed",
+  "interview.slots_offered",
+  "interview.slot_chosen",
+  "offer.signed",
 ] as const;
 
 export type EventVerb = (typeof EVENT_VERBS)[number];
@@ -78,5 +100,7 @@ export async function emit(
   });
   // Never blocks or fails the request. A no-op until M18.
   void deliverWebhooks(event).catch(() => {});
+  // Tell the people concerned. A failure here must never undo or fail the change itself.
+  await notifyFromEvent({ actorId, verb, subjectType, subjectId, meta }).catch(() => {});
   return event;
 }

@@ -25,9 +25,9 @@ describe("database recovery actions (issue #13)", () => {
     expect(stubs.forget).not.toHaveBeenCalled();
   });
 
-  it("rejects non-local or malformed URLs before connecting", async () => {
-    for (const url of ["", "https://example.com/db", "postgresql://u:p@db.example.com:5432/orq", "postgresql://u:p@localhost:5432/postgres"]) {
-      expect((await reconnectOfficeDatabase({}, form(url))).error).toMatch(/Enter a URL for a local PostgreSQL database/);
+  it("rejects malformed URLs before connecting", async () => {
+    for (const url of ["", "https://example.com/db", "postgresql://u@db.example.com:5432/orq?host=other", "postgresql://u@localhost:5432/postgres"]) {
+      expect((await reconnectOfficeDatabase({}, form(url))).error).toMatch(/PostgreSQL connection URL/);
     }
     expect(stubs.verify).not.toHaveBeenCalled();
   });

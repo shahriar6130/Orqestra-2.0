@@ -1,51 +1,67 @@
-// Outgoing email (invites and password resets). Owner: Person A.
-// Transport: SMTP_URL in the environment, else the SMTP server saved in Settings, else nothing is
-// emailed. Messages that carry sign-in links can also be kept in a local outbox (issues #54, #32),
-// so a computer or LAN without a mail server can still pass them on.
-import nodemailer from "nodemailer";
+// Outgoing email (invites, password resets, candidate and interview messages). Owner: Person A.
+// See mail-settings.ts for which transport is active: the demo outbox, the Brevo API, or the local outbox.
 import { primeSettings } from "@/server/blobstore";
-import { activeTransport, fromAddress, NO_MAIL_SERVER, writeOutbox } from "./mail-settings";
+import { activeTransport, fromAddress, NO_EMAIL_SERVICE, parseSender, writeOutbox } from "./mail-settings";
 
 export type MailResult = { sent: boolean; reason?: string; stored?: boolean };
-export { NO_MAIL_SERVER };
+export { NO_EMAIL_SERVICE };
 
-const transporter = () => {
-  const t = activeTransport();
-  return t.kind === "smtp" ? nodemailer.createTransport(t.options as never, { connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000 } as never) : null;
-};
-
-export async function sendMail(to: string, subject: string, text: string, opts: { outbox?: boolean } = {}): Promise<MailResult> {
-  await primeSettings();
-  const transport = transporter();
-  if (!transport) {
-    const stored = opts.outbox ? Boolean(await writeOutboxSafely(to, subject, text)) : false;
-    return { sent: false, reason: NO_MAIL_SERVER, ...(stored ? { stored } : {}) };
-  }
-  try {
-    await transport.sendMail({ from: fromAddress(), to, subject, text });
-    return { sent: true };
-  } catch {
-    return { sent: false, reason: "The mail server did not accept the message." };
-  }
-}
+const BREVO = "https://api.brevo.com/v3";
+const TIMEOUT_MS = 10_000;
 
 async function writeOutboxSafely(to: string, subject: string, text: string): Promise<string | null> {
   try { return await writeOutbox(to, subject, text); } catch { return null; }
 }
 
-/** Checks the active transport: an SMTP login, or that the local outbox can be written. */
-export async function checkMailServer(): Promise<{ ok: boolean; detail: string }> {
+/** What went wrong, in words for a person. Never includes the key. */
+async function brevoProblem(res: Response): Promise<string> {
+  if (res.status === 401 || res.status === 403) return "Brevo rejected the API key. Check it, and that this server's IP address is allowed in Brevo's security settings.";
+  if (res.status === 429) return "Brevo is limiting requests. Try again in a minute.";
+  let detail = "";
+  try { detail = String(((await res.json()) as { message?: unknown }).message ?? "").slice(0, 160); } catch { /* no body */ }
+  return res.status === 400 && detail ? `Brevo did not accept the message: ${detail}` : `Brevo could not send the message (error ${res.status}).`;
+}
+
+const brevoHeaders = (apiKey: string) => ({ "api-key": apiKey, accept: "application/json", "content-type": "application/json" });
+
+/**
+ * Sends one plain-text email. In the demo every message is kept in the outbox (and reported as sent). Without an email
+ * service, only messages that carry a sign-in link and say `outbox: true` are kept, so a single computer still works.
+ */
+export async function sendMail(to: string, subject: string, text: string, opts: { outbox?: boolean } = {}): Promise<MailResult> {
   await primeSettings();
-  const transport = transporter();
-  if (!transport) {
+  const transport = activeTransport();
+  if (transport.kind === "demo") return { sent: true, stored: Boolean(await writeOutboxSafely(to, subject, text)) };
+  if (transport.kind === "outbox") {
+    const stored = opts.outbox ? Boolean(await writeOutboxSafely(to, subject, text)) : false;
+    return { sent: false, reason: NO_EMAIL_SERVICE, ...(stored ? { stored } : {}) };
+  }
+  const sender = parseSender(fromAddress());
+  if (!sender || sender.email.endsWith(".local")) return { sent: false, reason: "Set a sender address that is verified in Brevo (Settings → Email, or MAIL_FROM)." };
+  try {
+    const res = await fetch(`${BREVO}/smtp/email`, {
+      method: "POST", headers: brevoHeaders(transport.apiKey), signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({ sender, to: [{ email: to }], subject, textContent: text }),
+    });
+    return res.ok ? { sent: true } : { sent: false, reason: await brevoProblem(res) };
+  } catch {
+    return { sent: false, reason: "Could not reach Brevo. Check the server's internet connection." };
+  }
+}
+
+/** Checks the active transport: Brevo accepts the key, or the local outbox can be written. */
+export async function checkEmailService(): Promise<{ ok: boolean; detail: string }> {
+  await primeSettings();
+  const transport = activeTransport();
+  if (transport.kind === "demo") return { ok: true, detail: "Demo: no email is sent. Every message appears in the mailbox below." };
+  if (transport.kind === "outbox") {
     try { await writeOutbox("check@orqestra.local", "Outbox check", "The local outbox is writable."); return { ok: true, detail: "Local outbox is working. Messages are saved on this computer, not emailed." }; }
     catch { return { ok: false, detail: "The local outbox could not be written. Check the storage folder permissions." }; }
   }
-  try { await transport.verify(); return { ok: true, detail: "Connected to the mail server and it accepted the login." }; }
-  catch (error) {
-    const e = error as { code?: string; message?: string };
-    const code = /ECONNREFUSED|ENOTFOUND/.exec(e.message ?? "")?.[0] ?? e.code;
-    const hint = code === "EAUTH" ? "The user name or password was rejected." : code === "ECONNREFUSED" ? "Nothing is listening on that host and port." : code === "ETIMEDOUT" || code === "ESOCKET" ? "The server did not answer in time (check host, port and the secure setting)." : code === "ENOTFOUND" ? "That host name was not found." : "The connection failed.";
-    return { ok: false, detail: hint };
-  }
+  try {
+    const res = await fetch(`${BREVO}/account`, { headers: brevoHeaders(transport.apiKey), signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!res.ok) return { ok: false, detail: await brevoProblem(res) };
+    const who = ((await res.json()) as { email?: string }).email;
+    return { ok: true, detail: who ? `Brevo accepted the key (account ${who}).` : "Brevo accepted the key." };
+  } catch { return { ok: false, detail: "Could not reach Brevo. Check the server's internet connection." }; }
 }

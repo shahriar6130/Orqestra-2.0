@@ -1,8 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { demoSite } from "@/lib/demo-site";
 import { hostConfig, pathMode, routeByHost, routeByPath } from "@/lib/site-hosts";
 
 // Sends staff pages to the work host and visitor pages to the public host (see src/lib/site-hosts.ts).
 export function proxy(request: NextRequest) {
+  // On the public demo, the front door is the advertisement page (public/welcome). Its "Live demo" button goes to /api/demo/enter.
+  // /?demo=unavailable keeps reaching the app's own page so its error message still shows.
+  if (demoSite() && request.nextUrl.pathname === "/" && !request.nextUrl.searchParams.has("demo")) {
+    return NextResponse.rewrite(new URL("/welcome/index.html", request.url));
+  }
   const cfg = hostConfig();
   if (!cfg) {
     if (!pathMode()) return NextResponse.next();
@@ -26,4 +32,4 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/((?!_next/|favicon.ico|icon.png|brand-mark.png|fonts/|team/).*)"] };
+export const config = { matcher: ["/((?!_next/|favicon.ico|icon.png|brand-mark.png|fonts/|team/|demo-avatars/|welcome/|site/).*)"] };
