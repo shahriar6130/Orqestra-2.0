@@ -33,7 +33,7 @@ function newestSource() {
     if (st.isDirectory()) { for (const name of readdirSync(entry)) if (name !== "node_modules" && name !== ".next") walk(path.join(entry, name)); }
     else newest = Math.max(newest, st.mtimeMs);
   };
-  for (const e of ["src", "prisma", "public", "package.json", "next.config.ts", "postcss.config.mjs", "tsconfig.json"]) walk(e);
+  for (const e of ["src", "prisma", "public", "package.json", "next.config.ts", "postcss.config.mjs", "tsconfig.json", "scripts/dev-server.mjs"]) walk(e);
   return newest;
 }
 
@@ -57,7 +57,9 @@ if (generated.status !== 0) {
 // Same as `npm run dev`: the desktop app is a local installation, so it may choose its local
 // database and reach AI services on this computer (issues #8, #12). The server still checks
 // that each request is a development request from loopback before allowing either.
-const env = { ...process.env, ORQESTRA_LOCAL_SETUP: process.env.ORQESTRA_LOCAL_SETUP ?? "1", NEXT_TELEMETRY_DISABLED: "1" };
+// The desktop app is for staff, so "/" must be the sign-in page, not the public jobs site that NEXT_PUBLIC_SITE_MODE=paths
+// (a website setting in .env) would show there. A variable set here wins over .env. Set ORQESTRA_SITE_MODE to override.
+const env = { ...process.env, ORQESTRA_LOCAL_SETUP: process.env.ORQESTRA_LOCAL_SETUP ?? "1", NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_SITE_MODE: process.env.ORQESTRA_SITE_MODE ?? "office" };
 
 if (mode === "prod") {
   let built = 0; try { built = statSync(path.join(DIST, "BUILD_ID")).mtimeMs; } catch { /* never built */ }
