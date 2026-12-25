@@ -18,7 +18,6 @@ export async function reconnectOfficeDatabase(_prev: ReconnectState, formData: F
     if (error instanceof OfficeDatabaseError) return { error: error.message };
     throw error;
   }
-  forgetOfficeDatabase();
   saveOfficeDatabase(url);
   redirect(staffEntry());
 }

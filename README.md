@@ -73,7 +73,7 @@ Roles and permissions live in `src/lib/roles.ts` (`NAV_ACCESS` for menu items, `
 
 ## 3. Quick start
 
-You need Node 20+ and a PostgreSQL database.
+Use Node 24 and a PostgreSQL database. Node 24 is used by the Docker image and the documented load test.
 
 ```bash
 npm install
@@ -82,6 +82,10 @@ npm run dev                     # http://127.0.0.1:3000
 ```
 
 The first visit opens **company setup**. It asks for the database URL (local, or online such as Neon, Supabase, Railway; press **Test** first), the company details and the first Super Admin, then an AI connection (a local one like Ollama, a cloud one like OpenAI, Claude, OpenRouter or Groq, or the built-in sample AI). Setup creates the tables itself. After setup the chosen database is remembered.
+
+For a local demonstration, download and extract the source package, install and start Docker Desktop (or Docker Engine with Compose), open a terminal in the extracted folder, and run `sh start-local.sh`. On Windows, use a WSL terminal with Docker Desktop's WSL integration. The first build takes several minutes. Open the displayed setup URL and enter the `SETUP_KEY` from `tenants/local/.env`; keep that file private. Run the same command again to restart the stack, and keep the extracted folder for its configuration. If port 3000 is already in use, set `ORQESTRA_PORT=3001` on the first run. Docker stores PostgreSQL and uploaded files in persistent volumes. The default AI provider is a mock: configure a real provider, such as Ollama reachable from Docker, before using real AI features. A saved timeout in Settings → AI overrides task defaults; allow at least 60000 ms for local Ollama evidence checks. This is a source-based setup, not a native installer.
+
+For a company running its own Docker stack, `./deploy/setup-company.sh` guides the operator through a local-only installation or a public HTTPS address. After setup, a Super Admin can see or change the candidate portal address under **Settings → Website**. A public address requires separately configured DNS, hosting and HTTPS; localhost is only accessible from that computer. See [self-hosted company setup](docs/deploy.md#a-stack-per-customer).
 
 ### Slow, or the computer freezes? Use production mode
 
@@ -173,7 +177,7 @@ Routing lives in `src/proxy.ts` and `src/lib/site-hosts.ts`. Until the office is
 
 ### Office sign-in and setup
 
-`/work` (role chooser), `/super-admin`, `/admin`, `/employee`, `/forgot-password`, `/set-password`, `/setup` (first-run company setup; on a production server it needs `SETUP_KEY`), `/dev-login` (development only).
+`/work` (shared staff sign-in), `/super-admin`, `/admin`, `/employee` (legacy role-specific sign-in links), `/forgot-password`, `/set-password`, `/setup` (first-run company setup; on a production server it needs `SETUP_KEY`), `/dev-login` (development only). Staff accounts are invited by an administrator; candidate self-registration is separate at `/jobs/sign-up`.
 
 ### Office (signed in)
 
@@ -357,7 +361,7 @@ In the public demo the AI, Database, Email, FTP, Website, Company, API key, webh
 - **Vercel**: `vercel.json` and the `vercel-build` script are ready. Connect a Neon (or any PostgreSQL) database, set `DATABASE_URL`, `AUTH_SECRET`, `CRON_SECRET`, `APP_URL`, `STORAGE_DRIVER=db`, `SETUP_KEY`, and optionally `NEXT_PUBLIC_SITE_MODE=paths`. Functions run in `iad1` (set in `vercel.json`): keep them in the same region as the database. Limits: request bodies over about 4.5 MB fail, the free plan allows daily cron jobs only. Step by step: [docs/deploy.md](docs/deploy.md#vercel).
 - **Docker**: `docker-compose.yml` runs the app with PostgreSQL. See [docs/deploy.md](docs/deploy.md).
 - **Backups**: `deploy/backup.sh`. **A second company** on its own database: `deploy/new-tenant.sh`.
-- **Desktop**: `npm run tauri:build` makes a window that loads the app (set `ORQESTRA_URL` to use a deployed one).
+- **Desktop**: `npm run tauri:build` makes a window that loads the app (set `ORQESTRA_URL` to use a deployed one, with `/work` on the end: `https://yoursite.com/work`). It opens on the staff entrance: "Hello" and company setup on a first run, then the normal login. `/` stays the public jobs site on the web. Inside the desktop window, candidate pages (`/`, `/jobs`, `/careers`, `/interview`, tracking links) are blocked and send you back to `/work`.
 - **The public demo** is a Vercel project with `DEMO_SITE=1`, a Neon database, and a daily reset at 02:30 UTC.
 
 ---
@@ -400,4 +404,4 @@ docs/               Deployment, architecture, per-area notes
 | `PRD.md`, `design.md` | Product requirements and the design system. |
 | `evals/README.md` | How AI quality and bias are tested. |
 
-**Known differences from the original plan:** sessions use the app's own signed cookie rather than Auth.js (OIDC is implemented directly); `npm run seed` adds nothing to a real database; real AI providers were tested against a fake endpoint and a local Ollama, not a paid cloud service; there is no continuous-integration workflow at the moment, so run `npm run typecheck`, `npm run lint` and `npm test` before merging.
+**Known differences from the original plan:** sessions use the app's own signed cookie rather than Auth.js (OIDC is implemented directly); `npm run seed` adds nothing to a real database; real AI providers were tested against a fake endpoint and a local Ollama, not a paid cloud service. GitHub Actions runs the project's verification workflows; run `npm run typecheck`, `npm run lint` and `npm test` locally as appropriate before merging.

@@ -2,11 +2,12 @@
 // Sign-in, demo entry and sign-out. Owner: Person A (Plan 5.1).
 import { compare, hash } from "bcryptjs";
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { matchesEntry, ROLE_ENTRY } from "@/lib/role-entry";
 import { homeForRole, type RoleName } from "@/lib/roles";
 import { createClient, dbForWorkspace } from "@/server/db";
-import { databaseUrl, forgetOfficeDatabase } from "@/server/database-config";
+import { databaseUrl } from "@/server/database-config";
 import { isLocalSetup } from "@/server/office-bootstrap";
 import { verifyDemoDatabases } from "@/server/demo/database-safety";
 import { ensureDemoData } from "@/server/demo/ensure";
@@ -111,15 +112,16 @@ async function enterDemoSite(role: unknown): Promise<void> {
 export async function signOut(): Promise<void> {
   await endSession();
   setWorkspace("real");
+  revalidatePath("/", "layout");
   if (demoSite()) redirect("/jobs"); // the demo would sign the visitor straight back in at the office door
   redirect((await isSetupComplete()) ? staffEntry() : setupPath());
 }
 
-/** "Not your company?" Signs out and returns to setup. Only on a local installation. */
+/** Signs out before choosing another existing company. Only on a local installation. */
 export async function leaveCompany(): Promise<void> {
   if (!(await isLocalSetup())) redirect(staffEntry());
-  await endSession().catch(() => {});
+  await endSession();
   setWorkspace("real");
-  forgetOfficeDatabase();
-  redirect("/setup");
+  revalidatePath("/", "layout");
+  redirect("/switch-company");
 }

@@ -18,8 +18,9 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       await page.goto(`${BASE}/settings/database`, { waitUntil: "domcontentloaded" });
       const sidebar = page.locator("#workspace-sidebar");
       const active = sidebar.locator('[aria-current="page"]');
+      // Next may briefly retain the previous page while the new one streams in.
+      await expect.poll(() => active.count()).toBe(1);
       await active.waitFor();
-      expect(await active.count()).toBe(1);
       expect(await active.innerText()).toBe("Settings");
       const footer = sidebar.locator("[data-sidebar-account]");
       const account = footer.getByRole("button", { name: "Account menu" });
@@ -30,11 +31,11 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       }
       const brand = (await sidebar.locator("[data-sidebar-brand]").boundingBox())!;
       expect(brand.y).toBeGreaterThanOrEqual(38);
-      // The selected item is an inset pill: it sits inside the rail rather than edge to edge.
+      // The selected item spans the full width of the rail.
       const rail = (await sidebar.boundingBox())!;
       const item = (await active.boundingBox())!;
-      expect(item.x).toBeGreaterThan(rail.x);
-      expect(item.x + item.width).toBeLessThan(rail.x + rail.width);
+      expect(Math.abs(item.x - rail.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(item.x + item.width - rail.x - rail.width)).toBeLessThanOrEqual(1);
       expect(await page.getByRole("button", { name: "Log out", exact: true }).count()).toBe(1);
       expect(await footer.evaluate((node) => Math.abs(node.getBoundingClientRect().bottom - innerHeight))).toBeLessThanOrEqual(1);
       expect(await sidebar.getByRole("button", { name: "Collapse sidebar" }).innerText()).toBe("");
@@ -68,7 +69,11 @@ describe.skipIf(!enabled)("workspace sidebar", () => {
       await menu.click();
       await drawer.getByRole("button", { name: "Log out", exact: true }).click();
       await page.waitForURL(`${BASE}/`);
-      await page.getByRole("heading", { name: "Choose a role" }).waitFor();
+      await page.getByRole("heading", { name: "Welcome back" }).waitFor();
+      expect(await drawer.isVisible()).toBe(false);
+      await page.goto(`${BASE}/dashboard`);
+      await page.waitForURL(`${BASE}/`);
+      await page.getByRole("heading", { name: "Welcome back" }).waitFor();
     } finally { await ctx.close(); }
   });
 

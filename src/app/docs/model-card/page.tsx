@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { PROMPTS } from "@/server/ai/prompts";
 import { latestCompilerReports, latestResults, type LatestResult } from "@/server/hiring/model-card";
+import { activeAiProvider } from "@/server/ai/client";
 import { DocSection, DocTable } from "../ui";
 
 export const metadata: Metadata = { title: "Model card · Orqestra" };
@@ -30,7 +31,7 @@ export default async function ModelCardPage() {
   const ev = res.evidence;
   const bias = res.bias;
   const compileReports = await latestCompilerReports();
-  const configuredProvider = process.env.AI_PROVIDER || "mock";
+  const configuredProvider = await activeAiProvider().catch(() => "unavailable");
   const source = (r: LatestResult | undefined) => r ? `${fmtDate(r.date)}, ${provider(r)}` : "not yet run";
 
   return (
@@ -55,7 +56,7 @@ export default async function ModelCardPage() {
 
       <DocSection title="Out of scope">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Model-generated scoring, ranking or recommendations for candidates. No candidate list is sorted by model output; human interviewers can submit their own scorecards.</li>
+          <li>Automatic hiring decisions. The optional Best evidence first view orders applicants using evidence checks, AI interview assessments and human scorecards; its ordering can therefore depend on model output. It is a review aid, not a hiring decision.</li>
           <li>Rejecting or advancing anyone automatically. A missing quote is never a reason to reject on its own.</li>
           <li>Judging people rather than work. Criteria that mention age, gender, religion, marital status, nationality or photos are refused.</li>
           <li>Changing any record. Model output is a draft, a quote or a proposed rule. People accept or dismiss it.</li>

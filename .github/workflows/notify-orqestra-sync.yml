@@ -1,0 +1,23 @@
+name: Notify Orqestra-2.0
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.repository == 'farhanlabibahan/Orqestra'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger downstream sync
+        env:
+          GH_TOKEN: ${{ secrets.ORQESTRA_SYNC_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::Configure ORQESTRA_SYNC_TOKEN to enable immediate downstream sync."
+            exit 0
+          fi
+          gh workflow run sync-upstream.yml --repo shahriar6130/Orqestra-2.0 --ref main

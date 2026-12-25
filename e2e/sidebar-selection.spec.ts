@@ -1,12 +1,12 @@
 import { it, expect } from "vitest";
 import { enabled, launch, signedIn, USERS } from "./helpers";
 
-// Workspace refresh: one selected colour for every role, one label weight for every item, and an inset rounded pill.
-it.skipIf(!enabled)("keeps sidebar labels one weight and signals selection with a blue icon on an inset pill", async () => {
+// Selection uses a full-width brand background and a white icon for every role.
+it.skipIf(!enabled)("keeps sidebar labels one weight and signals selection across the rail", async () => {
   const browser = await launch();
   try {
     for (const email of [USERS.admin, USERS.owner, USERS.engineer]) {
-      const selectedColor = "rgb(33, 78, 134)";
+      const selectedColor = "rgb(255, 255, 255)";
       const { ctx, page } = await signedIn(browser, email);
       try {
         const rail = page.locator("#workspace-sidebar");
@@ -16,11 +16,10 @@ it.skipIf(!enabled)("keeps sidebar labels one weight and signals selection with 
         expect(new Set(await rail.locator('nav[aria-label="Main"] li > a').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).fontWeight)))).toEqual(new Set(["500"]));
         const inspect = async () => {
           await expect.poll(() => active.locator("svg").evaluate((node) => getComputedStyle(node).color)).toBe(selectedColor);
-          expect(await active.evaluate((node) => getComputedStyle(node).borderRadius)).toBe("10px");
           await expect.poll(async () => {
             const box = (await rail.boundingBox())!;
             const item = (await active.boundingBox())!;
-            return item.x > box.x && item.x + item.width < box.x + box.width;
+            return Math.abs(item.x - box.x) <= 1 && Math.abs(item.x + item.width - box.x - box.width) <= 1;
           }).toBe(true);
         };
         await inspect();

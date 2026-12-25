@@ -44,9 +44,9 @@ export default function CompliancePage() {
           caption="Principles and controls"
           head={["Principle", "Control", "Evidence you can open"]}
           rows={[
-            ["People decide", "No model output changes a record. Proposals need a named person to accept or dismiss them", "Executor write-path test"],
+            ["People decide", "A person makes hiring decisions, and agent proposals require a named person to accept or dismiss them", "Executor write-path test"],
             ["Judge the work, not the person", "Redaction, and no identity fields in any model request", "Contract test"],
-            ["Show the basis", "An evidence status and a quote for each criterion. No score. Lists are never ordered by AI output", "Candidate page. The stored schema has no score field"],
+            ["Show the basis", "Evidence statuses and quotes support review. Best evidence first orders applicants using evidence checks, AI interview assessments and human scorecards", "Hiring job page and evidence review"],
             ["Minimise", "The automation catalog excludes sensitive fields. Retention and anonymisation jobs", "Catalog test, settings page"],
             ["Be contestable", "Candidates can export or delete their data. Dismissal reasons are stored", "Export route, proposals table"],
             ["Be auditable", "Append-only event log, agent runs, AI call log, versions that never change", "Audit page"],
@@ -56,7 +56,7 @@ export default function CompliancePage() {
 
       <DocSection title="Hiring safeguards">
         <ul className="list-disc space-y-1 pl-5">
-          <li>Criteria that mention age, gender, religion, marital status, nationality or photos are refused. This is a guard, not a legal filter. The bias test is the real check.</li>
+          <li>Criteria that mention age, gender, religion, marital status, nationality or photos are refused. This is a guard, not a legal filter or proof of fairness. Real-model bias evaluation remains outstanding.</li>
           <li>Whether someone works or worked abroad is never used as a signal. The bias test includes a pair where only the country of the last employer changes.</li>
           <li>Candidates see only their job title, their stage in plain words and the date of the last change. They never see evidence, scorecards, notes or scores.</li>
           <li>The consent notice says what is collected, why, how long it is kept (12 months by default) and how to ask for a copy or deletion, in English and Bangla.</li>
@@ -69,10 +69,10 @@ export default function CompliancePage() {
           head={["Risk", "Mitigation", "What is left"]}
           rows={[
             ["The model quotes text that is not in the document", "Verbatim check, status shown", "Low, and visible"],
-            ["Reviewers over-trust a polished summary", "Coverage first, no ranking, the source must be opened before verifying", "Medium. Measured in the pilot"],
+            ["Reviewers over-trust a polished summary", "Show evidence and the basis for the applicant order; require a person to make decisions", "Human review remains necessary; pilot impact is not measured"],
             ["A manager writes a discriminating rule", "Sensitive fields are absent from the catalog. A second person approves", "Low"],
             ["A hosted model sees personal data", "Redaction. A local model is an option", "Medium until the provider is chosen"],
-            ["Redaction misses an identity clue", "The bias stress test measures the gap", "Medium. Stated in the model card"],
+            ["Redaction misses an identity clue", "A redaction-off bias stress test can assess the gap", "Real-model testing remains outstanding; see the model card"],
           ]}
         />
       </DocSection>

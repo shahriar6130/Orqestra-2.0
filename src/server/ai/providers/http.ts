@@ -15,7 +15,7 @@ export function createHttpProvider(cfg: HttpConfig, fetchImpl: typeof fetch = fe
       body: JSON.stringify({
         model,
         temperature,
-        ...(cfg.ollama && task === "compile-agent" ? { reasoning_effort: "none" } : {}),
+        ...(cfg.ollama && (task === "compile-agent" || task === "evaluate" || task === "assistant") ? { reasoning_effort: "none" } : {}),
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: system },

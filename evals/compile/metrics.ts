@@ -23,3 +23,8 @@ export function metric(passed: number, total: number, threshold: number) {
     met: percent === null ? null : percent >= threshold,
   };
 }
+
+/** A release check requires every metric to be measured and meet its target. */
+export function allThresholdsMet(scores: Record<string, { met: boolean | null }>): boolean {
+  return Object.values(scores).every(({ met }) => met === true);
+}

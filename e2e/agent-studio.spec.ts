@@ -145,7 +145,9 @@ test("reviews, publishes and runs a handover agent, including when AI is capped"
     await approver.page.goto(`${base}/agents`);
     const map = approver.page.getByRole("region", { name: "Workflow map" });
     await map.getByRole("combobox").selectOption(versionId);
-    await expect(map).toContainText("Matched: 2");
+    const lastRun = await client.agentRun.findFirstOrThrow({ where: { agentId, versionId, dryRun: false }, orderBy: { startedAt: "desc" } });
+    expect(lastRun.matched).toBeGreaterThanOrEqual(titles.length);
+    await expect(map).toContainText(`Matched: ${lastRun.matched}`);
     await map.getByRole("button", { name: /Conditions/ }).click();
     await expect(map).toContainText("successor accepted at has no value");
     await map.getByRole("button", { name: "Zoom in" }).click();

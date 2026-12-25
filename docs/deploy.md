@@ -8,12 +8,12 @@ Needs Docker with Compose v2 and `openssl`.
 
 ```bash
 git clone <repository> orqestra && cd orqestra
-printf 'AUTH_SECRET=%s\nCRON_SECRET=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > .env
+printf 'AUTH_SECRET=%s\nCRON_SECRET=%s\nPOSTGRES_PASSWORD=%s\nSETUP_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > .env
 docker compose up -d --build                          # db, migrate (runs once), app, scheduler
 docker compose run --rm app npx tsx prisma/seed.ts    # optional: base data
 ```
 
-Open http://localhost:3000 and finish the setup screens. Check the stack with `docker compose ps`: `migrate` shows *exited (0)*, and the others show *running*. `curl localhost:3000/api/health` reports the database and AI status.
+Open http://localhost:3000 and finish the setup screens, using the `SETUP_KEY` from `.env` when prompted. Check the stack with `docker compose ps`: `migrate` shows *exited (0)*, and the others show *running*. `curl localhost:3000/api/health` reports the database and AI status.
 
 What runs:
 - **`db`** runs PostgreSQL 18, with its data in the `dbdata` volume.
@@ -35,17 +35,32 @@ gunzip -c /var/backups/orqestra/orqestra-<stamp>.sql.gz | docker compose exec -T
 
 The backup script requires Bash, fails if `pg_dump` or compression fails, and removes a partial output file on exit. The dump uses `--clean --if-exists`, so it restores over an existing database; restore only to the intended database.
 
-The restore line was tested on 11 Dec 2026 with PostgreSQL 16 outside Docker. Row counts matched for users, employees, attendance, applications, evaluations and events, and a second restore over the same database gave no errors. Repeat the test once through `docker compose exec` on the deploy machine.
+The restore line was tested on 11 Dec 2026 with PostgreSQL 16 outside Docker. On 24 Dec, `deploy/backup.sh` and a Compose restore were also exercised on a disposable PostgreSQL 18 stack: a synthetic record and all 24 migration records appeared in a separate restored database. This does not replace a restore drill on the actual deploy machine or a backup of the storage volume.
 
 Uploaded files are not in the dump. Back up the `storage` volume with your usual volume backup.
 
 ## A stack per customer
 
+For a guided setup, run:
+
 ```bash
-deploy/new-tenant.sh acme 3001 --start     # tenants/acme/.env with fresh secrets; app on port 3001
+./deploy/setup-company.sh
 ```
 
-Each tenant has its own compose project, database volume and storage volume. `tenants/` is git-ignored because it holds secrets.
+Enter a short company name, a local port, and either a public HTTPS origin such as `https://hr.example.com` or leave the address blank for a localhost-only demonstration. The helper can prepare the files or start the Docker stack. It creates a separate database and storage volume for each company and generates a private `SETUP_KEY` in that company's `.env` file. Open the printed `/setup` address and use that key to claim the company setup. Keep the `.env` file private.
+
+After signing in as Super Admin, open **Settings → Website → Candidate portal address**. The address can be changed there, and the displayed `/jobs` link is the one to share. A blank address restores the server's `APP_URL` or configured public host. Candidate sign-up, interview, application, offer and interview-slot links use this address. A local address such as `http://localhost:3001` is useful for a demo on the server itself; it is not reachable from another person's device.
+
+For a public site, arrange a domain, DNS pointing to the server and an HTTPS reverse proxy. Supplying a public address does not create any of those services. The helper writes a sample `Caddyfile` in the company directory for Caddy running on the same host; the app port is bound to loopback in this mode. Install and configure the proxy and ensure the domain is reachable before sharing links. If using the optional two-host routing, the address saved in settings must match `PUBLIC_HOST`. Configure and test email delivery separately.
+
+The non-interactive equivalent is:
+
+```bash
+deploy/new-tenant.sh acme 3001 --public-url https://hr.example.com --start
+# Local-only: deploy/new-tenant.sh acme 3001 --start
+```
+
+Each tenant has its own compose project, database volume and storage volume. `tenants/` is git-ignored because it holds secrets. This is an operator-run self-hosting helper, not automatic public-domain provisioning or multi-company signup on one app instance.
 
 ## Vercel
 
@@ -59,7 +74,7 @@ Project environment variables:
 | `AUTH_SECRET`, `CRON_SECRET` | Long random strings (`openssl rand -hex 32`). |
 | `APP_URL` | The deployment's address, for example `https://orqestra.vercel.app`. |
 | `STORAGE_DRIVER` | `db` |
-| `NEXT_PUBLIC_SITE_MODE` | `paths` (`/` is the public jobs site, `/work` is the office). |
+| `NEXT_PUBLIC_SITE_MODE` (or `SITE_MODE`) | `paths` (`/` is the public jobs site, `/work` is the office). A demo (`DEMO_SITE=1`) turns it on by itself. |
 | `DEMO_SITE` | Set to `1` only for a public product demo (see below). |
 | `SETUP_KEY` | A secret only the Super Admin knows. First-run setup at `/work/setup` asks for it, so a stranger cannot claim a public server. On Vercel setup stays locked until this is set. |
 
@@ -79,7 +94,7 @@ Limits on Vercel: request bodies are at most 4.5 MB (large résumés and shared 
 
 ## Without Docker
 
-Use a managed PostgreSQL and any Node 22 host. Set the variables below, then run `npm ci && npx prisma migrate deploy && npm run build && npm start`. Schedule `curl -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/agents` every 5 minutes with the host's scheduler. For data that must stay in Bangladesh, use Docker on a local host.
+Use a managed PostgreSQL and a Node 24 host. Set the variables below, then run `npm ci && npx prisma migrate deploy && npm run build && npm start`. Schedule `curl -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/agents` every 5 minutes with the host's scheduler. For data that must stay in Bangladesh, use Docker on a local host. The documented load result used Node 24; Node 22 missed the latency targets in the same local setup.
 
 ### Exit retention migration
 
@@ -96,6 +111,8 @@ Before deploying `20261215040000_pending_file_deletion`, pause scheduled and man
 | not done yet | | | | |
 
 An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration, health, cron, local storage persistence, MailHog delivery, and a backup restored into a separate disposable database. It used the existing development machine and a test OIDC provider, so it is not the independent clean-machine trial above or validation of a commercial identity provider. The outbound webhook receiver test used an injected loopback transport; public HTTPS delivery remains unverified. See `docs/implementation-progress.md` for results and limits.
+
+Another isolated Compose rehearsal on 24 Dec 2026 built and started the current stack on the development machine, verified health and migration, checked an authenticated cron request from the scheduler container, exercised the local outbox across an app restart, and restored a backup into a separate database. The current mail implementation uses the Brevo API or local outbox; it does not deliver through MailHog. Neither a real mail provider nor an independent clean-machine deployment was tested. The setup required repairing the Compose file, passing `SETUP_KEY` into the app, and including CLI scripts in the runtime image.
 
 ## Environment variables
 
@@ -117,7 +134,7 @@ An isolated Docker Compose rehearsal on 15 Dec 2026 exercised startup, migration
 | `AI_PROVIDER` | no | `mock` | `mock`, `http`, `anthropic` or `ollama`. `mock` needs no network. |
 | `AI_SERVICE_URL` | with `http` | none | Address of the AI service. Leave unset, not empty, when unused. |
 | `AI_SERVICE_TOKEN` | with `anthropic` | none | Anthropic API key; optional bearer token for HTTP or Ollama services. |
-| `AI_TIMEOUT_MS` | no | `20000` (`60000` for Ollama agent compilation) | Time allowed for one AI attempt. An explicit setting, including a saved AI settings timeout, overrides the default. |
+| `AI_TIMEOUT_MS` | no | `20000` (`60000` for Ollama agent compilation and evidence checks) | Time allowed for one AI attempt. An explicit setting, including a saved AI settings timeout, overrides the default. |
 | `AI_MODEL_COMPILE` | no | provider default | Model used to compile agent descriptions. |
 | `AI_MODEL_EVALUATE` | no | provider default | Model used for evidence-checked review. |
 | `AI_MODEL_CRITERIA` | no | provider default | Model used to draft job criteria. |

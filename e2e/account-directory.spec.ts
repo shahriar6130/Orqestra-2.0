@@ -15,7 +15,7 @@ describe.skipIf(!enabled)("sign-in and credential directory", () => {
       await page.getByText(email, { exact: true }).waitFor();
       await page.getByRole("button", { name: "Log out", exact: true }).click();
       await page.waitForURL(`${BASE}/`);
-      await page.getByRole("heading", { name: "Choose a role" }).waitFor();
+      await page.getByRole("heading", { name: "Welcome back" }).waitFor();
       await page.goto(`${BASE}${home}`, { waitUntil: "domcontentloaded" });
       expect(new URL(page.url()).pathname).toBe("/");
     } finally { await ctx.close(); }

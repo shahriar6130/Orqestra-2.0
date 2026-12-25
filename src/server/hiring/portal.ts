@@ -4,7 +4,7 @@
 // applicationId, so one candidate's link can never read another application.
 // The candidate sees the job title, the stage in plain words and the date of the last change, never evidence,
 // scores, scorecards or notes.
-import { siteBase } from "@/lib/site-hosts";
+import { publicPortalBase } from "@/server/public-portal-url";
 import { db } from "@/server/db";
 import { hashToken, newToken } from "@/server/auth-tokens";
 import { exportApplicationData, startAnonymisation } from "@/server/rights";
@@ -100,17 +100,13 @@ export function checkPortalToken(row: PortalTokenRow | null, now = new Date()): 
   return { ok: true, applicationId: row.applicationId };
 }
 
-function baseUrl(): string {
-  return siteBase("public"); // candidates open this from an email, so it is the public address
-}
-
 /** A new 7-day link for one application. Only the hash is stored; the raw value lives in the link. */
 export async function createPortalLink(applicationId: string, now = new Date()): Promise<string> {
   const t = newToken();
   await db.loginToken.create({
     data: { kind: PORTAL_KIND, applicationId, tokenHash: t.hash, expiresAt: new Date(now.getTime() + PORTAL_DAYS * 86_400_000) },
   });
-  return `${baseUrl()}/portal/${t.raw}`;
+  return `${await publicPortalBase()}/portal/${t.raw}`;
 }
 
 /** Raw token from the URL to an application id. Malformed tokens are refused before any lookup. */

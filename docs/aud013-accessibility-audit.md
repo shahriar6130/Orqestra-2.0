@@ -2,6 +2,16 @@
 
 Audit date: 15 December 2026. Status: approved fixes implemented; completion review pending. All browser data was synthetic and the PostgreSQL databases were disposable.
 
+## Day 2 follow-up — 24 December 2026
+
+On disposable PostgreSQL 17, `e2e/day2-accessibility.spec.ts` checked sign-in, dashboard, settings, Agent Studio, hiring and a synthetic candidate portal at 1280×800 and 390×844. It checked document overflow, the first three keyboard-reachable controls in main content and serious/critical axe findings tagged WCAG 2 A/AA and 2.1 A/AA. A keyboard-only interaction toggled password visibility and opened/closed the candidate withdrawal dialog, checking returned focus. It is a focused sample, not a full keyboard or WCAG audit.
+
+The initial scan found Agent Studio example buttons whose accessible names did not include their visible labels. Their accessible names now derive from the visible title and description plus the example text for screen readers. The focused suite and the existing axe and accessibility-fix suites passed 7 tests, and the separate Agent Studio suite passed 2 tests with 1 real-model test skipped. Chromium's platform-font inspection confirmed Noto Sans Bengali rendered the Bangla candidate-portal heading. English/Bangla key, nonempty-value and placeholder parity tests passed for core, shell, hiring and agent catalogues; common attendance, leave, careers, consent and portal text was compared preliminarily. A native Bangla speaker and screen-reader user have not reviewed these changes.
+
+## Release follow-up — 25 December 2026
+
+The 56-view desktop/mobile scan found a serious keyboard-access issue in the Reports table's horizontal scroll region. Reports now uses the shared focusable, named table region and localized scroll hint. The repeated synthetic-data scan recorded 56 visits, no visit errors, no axe violations and no document overflow; the focused axe and keyboard tests passed, including Tab and ArrowRight on the mobile Reports table. Evidence is temporarily stored in `/private/tmp/orqestra-aud013-release-fixed-20261225`. Screen-reader and native Bangla reviews remain outstanding.
+
 ## Method and coverage
 
 - An opt-in Playwright/axe evidence collector visited 28 route entries at 1280×800 and 390×844, producing 56 screenshots and an axe report. It covered role entrances, careers (including Bangla), candidate portal, dashboard, employee directory, attendance, leave, exit, hiring, Agent Studio, inbox, reports, settings and employee-portal routes. The authenticated matrix used a Super Admin account; two entries redirected to their role-specific destinations.

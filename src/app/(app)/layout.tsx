@@ -18,6 +18,7 @@ import { projectRequestsCount } from "@/server/projects";
 import { salaryWaitingCount } from "@/server/salary";
 import { tasksWaitingCount } from "@/server/work-tasks";
 import { asLocale } from "@/lib/i18n";
+import { can } from "@/lib/roles";
 import { roleTheme } from "@/lib/role-entry";
 import { getOrganisation, isSetupComplete } from "@/server/org/setup";
 import { setupPath, staffEntry } from "@/lib/site-hosts";
@@ -30,7 +31,9 @@ export const instant = false;
 
 async function SidebarWithBadges({ brand, account, userId }: { brand: { name: string; logoUrl?: string }; account: Omit<ComponentProps<typeof Sidebar>["account"], "unreadAnnouncements" | "unreadMail" | "unseenFiles" | "tasksWaiting" | "projectRequests" | "salaryWaiting">; userId: string }) {
   const [unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting, projectRequests, salaryWaiting] = await Promise.all([
-    unreadAnnouncementCount(userId), unreadMessageCount(userId), unseenFileCount(userId), tasksWaitingCount(userId), projectRequestsCount(userId), salaryWaitingCount(userId)]);
+    unreadAnnouncementCount(userId), unreadMessageCount(userId), unseenFileCount(userId), tasksWaitingCount(userId), projectRequestsCount(userId),
+    can("salary.manage", account.role) ? salaryWaitingCount(userId) : Promise.resolve(0),
+  ]);
   return <Sidebar brand={brand} account={{ ...account, unreadAnnouncements, unreadMail, unseenFiles, tasksWaiting, projectRequests, salaryWaiting }} />;
 }
 
@@ -55,7 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* Drag strip for the window title bar area (Tauri, macOS overlay). */}
       <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-30 h-7" aria-hidden />
       {/* The badge counts are fetched while the page itself is already rendering, so they never hold the page up. */}
-      <Suspense fallback={<Sidebar brand={brand} account={account} />}>
+      <Suspense fallback={<div aria-hidden="true" className="hidden w-64 shrink-0 border-r border-sidebar-line/70 bg-sidebar md:block" />}>
         <SidebarWithBadges brand={brand} account={account} userId={user.id} />
       </Suspense>
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">

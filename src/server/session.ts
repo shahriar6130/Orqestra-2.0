@@ -4,14 +4,12 @@ import { cookies } from "next/headers";
 import { getEnv } from "@/env";
 import { isRole, type RoleName } from "@/lib/roles";
 import { dbForWorkspace } from "@/server/db";
-import { forget, remember } from "@/server/memo";
 import { demoEnabled, getWorkspace, type Workspace } from "@/server/workspace";
 import type { PrismaClient } from "@prisma/client";
 
 export const SESSION_COOKIE = "orq_session_v3";
 const sessionCookie = () => process.env.NODE_ENV === "development" && process.env.ORQESTRA_DEV_LOGIN === "1" ? "orq_dev_session_v3" : SESSION_COOKIE;
 export const SESSION_HOURS = 12;
-const SESSION_CHECK_MS = 5_000;
 export type SessionPayload = { uid: string; role: RoleName; locale: string; ws: Workspace; exp: number; sid: string; version: number };
 export type SessionUser = { id: string; role: RoleName; locale: string; authVersion: number };
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64url");
@@ -74,13 +72,13 @@ export async function readSessionAccount(): Promise<{ payload: SessionPayload; u
     const token = (await cookies()).get(sessionCookie())?.value;
     const p = verifySession(token, getEnv().AUTH_SECRET);
     if (!p || p.ws !== getWorkspace()) return null;
-    // Kept for a few seconds, so clicking through tabs does not ask the database "is this session still valid" every time.
-    // Signing out clears it at once; a revoked session or changed role is noticed within SESSION_CHECK_MS.
-    const row = await remember(`session:${p.sid}`, SESSION_CHECK_MS, () => dbForWorkspace(p.ws).authSession.findUnique({
+    // Check every request so account changes and revocations take effect immediately,
+    // including changes made by another server process.
+    const row = await dbForWorkspace(p.ws).authSession.findUnique({
       where: { tokenHash: sessionHash(p.sid) },
       relationLoadStrategy: "join",
       include: { user: { select: { id: true, name: true, email: true, locale: true, active: true, onboardingPending: true, role: true, authVersion: true, employee: { select: { title: true } } } } },
-    }));
+    });
     if (!row || row.userId !== p.uid || row.revokedAt || row.expiresAt.getTime() !== p.exp || row.expiresAt.getTime() <= Date.now() ||
         row.authVersion !== p.version || row.user.authVersion !== p.version || !row.user.active || row.user.onboardingPending || row.user.role !== p.role) return null;
     const { id, name, email, locale, role, employee } = row.user;
@@ -101,7 +99,6 @@ export async function updateSessionLocale(locale: string): Promise<void> {
 export async function endSession(): Promise<void> {
   const jar = await cookies();
   const p = verifySession(jar.get(sessionCookie())?.value, getEnv().AUTH_SECRET);
-  if (p) forget(`session:${p.sid}`);
   try {
     if (p && (p.ws === "real" || demoEnabled())) await dbForWorkspace(p.ws).authSession.updateMany({ where: { tokenHash: sessionHash(p.sid), userId: p.uid, revokedAt: null }, data: { revokedAt: new Date() } });
   } finally { jar.delete(sessionCookie()); }

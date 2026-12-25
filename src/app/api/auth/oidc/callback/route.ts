@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { getEnv } from "@/env";
 import { matchesEntry, ROLE_ENTRY } from "@/lib/role-entry";
+import { staffEntry } from "@/lib/site-hosts";
 import { homeForRole, type RoleName } from "@/lib/roles";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
   } catch {
     if (issued) await endSession().catch(() => {});
     const reference = await recordLogbookEvent("auth.sign_in_failed");
-    const target = new URL(`${flow?.entryRole ? ROLE_ENTRY[flow.entryRole].href : "/"}?error=sso`, base);
+    const target = new URL(`${flow?.entryRole ? ROLE_ENTRY[flow.entryRole].href : staffEntry()}?error=sso`, base);
     if (reference) target.searchParams.set("reference", reference);
     return NextResponse.redirect(target);
   }

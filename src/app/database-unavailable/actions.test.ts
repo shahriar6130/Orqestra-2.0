@@ -43,6 +43,7 @@ describe("database recovery actions (issue #13)", () => {
     await expect(reconnectOfficeDatabase({}, form(good))).rejects.toThrow("Redirect /");
     expect(stubs.verify).toHaveBeenCalledWith(good);
     expect(stubs.save).toHaveBeenCalledWith(good);
+    expect(stubs.forget).not.toHaveBeenCalled();
   });
 
   it("forgets the saved database and opens setup", async () => {

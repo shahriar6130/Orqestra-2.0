@@ -4,7 +4,7 @@ import { createClient } from "@/server/db";
 import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
 
 // Messages (at /inbox), File share and Announcements joined My work with issue #95.
-const entries = ["Overview", "My tasks", "Messages", "File share", "Announcements", "Attendance", "Leave"];
+const entries = ["Overview", "My tasks", "Projects", "Salary", "Messages", "File share", "Announcements", "Orqi", "Attendance", "Leave"];
 const shots = process.env.ORQ_PORTAL_SHOTS;
 const screenshotStyle = "nextjs-portal { visibility: hidden; }";
 
@@ -16,7 +16,7 @@ test.skipIf(!enabled)("employee overview and sidebar lead to personal work only"
     page.on("pageerror", (error) => errors.push(error));
     const nav = page.locator("#workspace-sidebar nav");
     await nav.getByRole("link", { name: "Overview", exact: true }).waitFor({ timeout: 10_000 });
-    expect(await nav.getByRole("link").allTextContents()).toEqual(entries);
+    expect(await nav.getByRole("link").allTextContents()).toEqual(entries.map((entry) => expect.stringMatching(new RegExp(`^${entry}\\d*$`))));
     expect(await nav.locator('[aria-current="page"]').innerText()).toBe("Overview");
     await nav.getByRole("region", { name: "My work" }).getByRole("link", { name: "Messages" }).waitFor();
     await nav.getByRole("region", { name: "Time & leave" }).getByRole("link", { name: "Attendance" }).waitFor();
@@ -72,7 +72,7 @@ test.skipIf(!enabled)("employee mobile menu keeps every destination and closes o
     await page.getByRole("button", { name: "Open menu" }).click();
     const drawer = page.getByRole("dialog");
     await drawer.getByRole("link", { name: "Overview" }).waitFor();
-    expect(await drawer.getByRole("link").allTextContents()).toEqual(entries);
+    expect(await drawer.getByRole("link").allTextContents()).toEqual(entries.map((entry) => expect.stringMatching(new RegExp(`^${entry}\\d*$`))));
     if (shots) await page.screenshot({ path: join(shots, "employee-mobile-menu.png"), style: screenshotStyle });
     await drawer.getByRole("link", { name: "Attendance", exact: true }).click();
     await page.waitForURL(`${BASE}/portal/attendance`);

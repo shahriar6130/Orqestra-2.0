@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { submitSetup } from "./actions";
 
-const stubs = vi.hoisted(() => ({ complete: vi.fn(), ready: vi.fn(), start: vi.fn(), workspace: vi.fn() }));
+const stubs = vi.hoisted(() => ({ complete: vi.fn(), ready: vi.fn(), start: vi.fn(), workspace: vi.fn(), saveAi: vi.fn() }));
 vi.mock("@/server/org/setup", () => ({
   completeSetup: stubs.complete, isSetupComplete: stubs.ready,
   SetupError: class extends Error { constructor(message: string, readonly alreadyComplete = false) { super(message); } },
@@ -9,6 +9,7 @@ vi.mock("@/server/org/setup", () => ({
 vi.mock("@/server/office-bootstrap", async (original) => ({ ...await original<typeof import("@/server/office-bootstrap")>(), isLocalSetup: vi.fn(async () => false) }));
 vi.mock("@/server/session", () => ({ startSession: stubs.start }));
 vi.mock("@/server/workspace", () => ({ setWorkspace: stubs.workspace }));
+vi.mock("@/server/ai-settings", async (original) => ({ ...await original<typeof import("@/server/ai-settings")>(), saveAiSettings: stubs.saveAi }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`Redirect ${path}`); } }));
 
 const configured = "postgresql://boot:testing-only@localhost/orq_setup_fixture";
@@ -25,6 +26,7 @@ describe("first company setup action", () => {
     stubs.ready.mockResolvedValue(false);
     stubs.complete.mockResolvedValue({ ownerId: "owner", adminEmployeeId: null });
     stubs.start.mockResolvedValue(undefined);
+    stubs.saveAi.mockResolvedValue(undefined);
   });
   afterEach(() => vi.unstubAllEnvs());
 

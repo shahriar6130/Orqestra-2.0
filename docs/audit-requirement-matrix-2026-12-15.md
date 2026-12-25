@@ -2,6 +2,22 @@
 
 Date: 15 December 2026. Source of truth: PRD.md §5. This matrix covers all 161 functional IDs. “Implemented and verified” requires cited automated or recorded acceptance evidence; code presence alone is not verification. Original wording is reproduced from the PRD.
 
+## Follow-up evidence — 24 December 2026
+
+The table and its totals below are the historical 15 December snapshot, not a newly recounted status. The following later evidence supersedes conflicting historical notes but does not by itself establish every clause of each requirement:
+
+| Requirement | Later evidence and remaining boundary |
+|---|---|
+| FR-M1-07, FR-M2-05, FR-M5-06 | `e2e/day1-p0.spec.ts` passed twice: policy edit/save and Employee denial, employee search/department filter, and own-case access versus an unrelated case. Other acceptance details remain subject to the original row. |
+| FR-M7-17, FR-M7-23–24 | `e2e/agent-studio.spec.ts` passed twice: agent status, last run, accepted/dismissed counts and proposal decisions including dismissal reason. The current agent list uses cards rather than columns. |
+| FR-M11-01–02 | Strict mock compiler evaluation on synthetic fixtures: valid 28/30 (93.33%), semantic 24/30 (80%), safe rejection 15/15, dry-run equivalence 25/25. `eval:compile:check` and a dedicated GitHub workflow exist; the hosted workflow has not been run. Historical local-model compiler results and mock results do not establish production evidence/bias quality. |
+| FR-M12-01, FR-M12-03–05 | A dedicated compiler workflow exists but does not run all PRD CI stages; hosted CI remains unverified. The current Compose stack built, migrated and served health checks on a disposable development-machine stack, and a synthetic backup restored into a separate database. Independent clean-machine deployment is still outstanding. |
+| FR-M14-04, FR-M15-04, FR-M21-01–02 | Focused browser checks passed twice for interviewer-load labels, accepted-offer form prefill, and candidate CSV preview, error download and apply. Other roles and cases are not thereby exhaustively verified. |
+| FR-M18-03–05 | Browser checks twice displayed a synthetic failed webhook delivery and refused Employee access. This did not run the delivery worker or test public HTTPS delivery. |
+| FR-M20-01–04 | Catalogue key/placeholder checks passed and Chromium rendered the candidate-portal Bangla heading with Noto Sans Bengali. Focused keyboard and axe checks passed on six routes at two viewport widths; native-speaker, screen-reader and complete WCAG reviews remain outstanding. |
+
+See `docs/2-day-finish-plan.md`, `docs/aud013-accessibility-audit.md`, and `docs/showcase-readiness-2026-12-15.md` for dated results and limitations.
+
 ## M1 — Foundations
 
 Implementation boundary: setup, auth/session, env, org server. Baseline evidence: setup/auth/unit/e2e evidence; current build/typecheck pass.

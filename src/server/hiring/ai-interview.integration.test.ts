@@ -44,10 +44,12 @@ describe.skipIf(!local)("AI interview on a disposable database", () => {
   const turns = (applicationId = ids.app) => db.aiInterviewTurn.findMany({ where: { interview: { applicationId } }, orderBy: { ord: "asc" } });
 
   it("invites once: one interview and one email, however many times it is asked", async () => {
-    await Promise.all([mod.inviteToInterview(ids.app), mod.inviteToInterview(ids.app)]);
+    const before = mocks.sendMail.mock.calls.length;
+    await Promise.all(Array.from({ length: 8 }, () => mod.inviteToInterview(ids.app)));
     await mod.inviteToInterview(ids.app);
     expect(await db.aiInterview.count({ where: { applicationId: ids.app } })).toBe(1);
     expect((await db.aiInterview.findUniqueOrThrow({ where: { applicationId: ids.app } })).questionCount).toBe(3);
+    expect(mocks.sendMail.mock.calls.length - before).toBe(1);
     await mod.inviteToInterview(ids.otherApp);
     expect(mocks.sendMail.mock.calls.filter((c) => String(c[2]).includes("/interview/")).length).toBeGreaterThanOrEqual(1);
   });

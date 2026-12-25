@@ -215,7 +215,7 @@ export function Sidebar({ account, brand }: { account: SidebarAccount; brand: { 
     </button>
     <dialog id="workspace-drawer" ref={drawer} aria-label={t("sidebar.menu")} onClose={() => setDrawerOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) setDrawerOpen(false); }}
       className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none bg-transparent p-0 backdrop:bg-ink/25 md:hidden">
-      <aside className="h-full w-[min(268px,85vw)] bg-sidebar shadow-float">{render(false, false)}</aside>
+      <aside className="h-full w-[min(268px,85vw)] bg-sidebar shadow-float">{drawerOpen && render(false, false)}</aside>
     </dialog>
     <aside id="workspace-sidebar" data-collapsed={storedCollapsed} className={`relative z-20 hidden shrink-0 border-r border-sidebar-line/70 bg-sidebar transition-[width] duration-base ease-out-soft motion-reduce:transition-none md:block ${storedCollapsed ? "w-16" : "w-64"}`}>
       {render(storedCollapsed, true)}

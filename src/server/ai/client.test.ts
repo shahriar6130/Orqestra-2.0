@@ -47,10 +47,12 @@ const base = (provider: Provider, extra: Partial<RunDeps> = {}): RunDeps => ({
 });
 
 describe("runTask success path", () => {
-  it("allows more time only for Ollama agent compilation unless explicitly configured", () => {
+  it("allows more time for Ollama agent compilation and evidence checks unless explicitly configured", () => {
     const env = { AI_PROVIDER: "ollama", AI_MODEL_COMPILE: "model", AI_MODEL_EVALUATE: "model" };
     expect(buildCall("compile-agent", {}, env).timeoutMs).toBe(60000);
-    expect(buildCall("evaluate", {}, env).timeoutMs).toBe(20000);
+    expect(buildCall("evaluate", {}, env).timeoutMs).toBe(60000);
+    expect(buildCall("assistant", {}, env).timeoutMs).toBe(20000);
+    expect(buildCall("evaluate", {}, { ...env, AI_TIMEOUT_MS: "15000" }).timeoutMs).toBe(15000);
     expect(buildCall("compile-agent", {}, { ...env, AI_TIMEOUT_MS: "15000" }).timeoutMs).toBe(15000);
   });
   it("returns the validated output and logs one row without any input text", async () => {

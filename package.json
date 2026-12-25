@@ -23,6 +23,7 @@
     "demo:setup": "tsx scripts/demo-setup.ts",
     "e2e": "tsx scripts/e2e.ts",
     "eval:compile": "tsx evals/compile/run.ts",
+    "eval:compile:check": "tsx evals/compile/run.ts --provider=mock --check",
     "eval:compile:fixtures": "tsx evals/compile/seed-fixtures.ts",
     "mail:outbox": "tsx --require ./scripts/server-only-stub.cjs scripts/mail-outbox.ts",
     "reset-password": "tsx --require ./scripts/server-only-stub.cjs scripts/reset-password.ts",
@@ -73,6 +74,9 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
+    "prisma": {
+      "mysql2": "3.25.0"
+    },
     "@prisma/config": {
       "effect": "3.22.1"
     }

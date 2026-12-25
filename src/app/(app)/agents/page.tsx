@@ -16,9 +16,10 @@ import { readVersionDetails } from "@/server/agents/versions";
 import { changeAgentPause } from "./actions";
 
 const labels = { DRAFT: "Draft", PUBLISHED: "Published", PAUSED: "Paused", RETIRED: "Retired" };
+const PAGE_SIZE = 6;
 export const instant = false;
 
-export default async function AgentsPage() {
+export default async function AgentsPage({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
   await connection();
   let locale = "en";
   try {
@@ -45,11 +46,16 @@ export default async function AgentsPage() {
     }),
     db.department.findMany({ select: { id: true, name: true } }),
   ]);
+  const rawPage = (await searchParams).page;
+  const requestedPage = typeof rawPage === "string" && /^\d{1,6}$/.test(rawPage) ? Number(rawPage) : 1;
+  const pages = Math.max(1, Math.ceil(agents.length / PAGE_SIZE));
+  const page = Math.max(1, Math.min(requestedPage, pages));
+  const pageAgents = agents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const byAgent = new Map(counts.map((count) => [`${count.agentId}:${count.state}`, count._count]));
   const date = new Intl.DateTimeFormat(locale === "bn" ? "bn-BD" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: policy.timezone });
   const current = new Map(published.map(v => [v.agentId, v]));
   const names = new Map(departments.map(d => [d.id, d.name]));
-  const workflows = agents.flatMap(agent => {
+  const workflows = pageAgents.flatMap(agent => {
     const latest = agent.versions[0];
     const active = current.get(agent.id);
     const versions = active && active.id !== latest?.id ? [active, latest] : [latest];
@@ -100,7 +106,7 @@ export default async function AgentsPage() {
         <p className="rounded-card border border-line bg-surface p-6 text-muted">{tr("Create your first agent to start reviewing proposals.")}</p>
       ) : (
         <ul aria-label={tr("Agents")} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {agents.map((agent) => {
+          {pageAgents.map((agent) => {
             const latest = agent.versions[0];
             const lastRun = agent.runs[0];
             const review = latest && !latest.publishedAt && readVersionDetails(latest.assumptions, agent.authorId);
@@ -143,6 +149,11 @@ export default async function AgentsPage() {
           })}
         </ul>
       )}
+      {pages > 1 && <nav aria-label={tr("Agent pages")} className="flex flex-wrap items-center gap-4 text-sm">
+        {page > 1 && <Link className="text-brand-strong underline underline-offset-4" href={`/agents?page=${page - 1}`}>{tr("Previous")}</Link>}
+        <span>{tr("Page {page} of {pages}", { page, pages })}</span>
+        {page < pages && <Link className="text-brand-strong underline underline-offset-4" href={`/agents?page=${page + 1}`}>{tr("Next page")}</Link>}
+      </nav>}
     </div>
   );
 }

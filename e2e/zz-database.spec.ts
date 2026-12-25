@@ -4,7 +4,7 @@ import { DateTime } from "luxon";
 import type { Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createClient } from "../src/server/db";
-import { BASE, enabled, launch, signedIn, USERS } from "./helpers";
+import { BASE, enabled, launch, settled, signedIn, USERS } from "./helpers";
 
 vi.mock("server-only", () => ({}));
 
@@ -25,20 +25,32 @@ describe.skipIf(!enabled)("database behaviour (A-8)", () => {
     const local = DateTime.now().setZone(policy.timezone);
     const today = new Date(`${local.toISODate()}T00:00:00Z`);
     const holiday = await client.holiday.findUnique({ where: { date: today } });
+    // Exercise the case where the application has already cached the original calendar.
+    const warmup = await signedIn(browser, USERS.salesperson);
+    await warmup.page.goto(`${BASE}/attendance`);
+    await settled(warmup.page);
+    await warmup.ctx.close();
     if (holiday) await client.holiday.delete({ where: { id: holiday.id } });
     await client.orgPolicy.update({ where: { id: policy.id }, data: { weekendDays: policy.weekendDays.filter((d) => d !== local.weekday % 7) } });
     try {
       const user = await client.user.findUniqueOrThrow({ where: { email: USERS.salesperson }, include: { employee: true } });
       const empId = user.employee!.id;
-      await client.attendance.deleteMany({ where: { employeeId: empId, checkOutAt: null } });
+      await client.attendance.deleteMany({ where: { employeeId: empId, workDate: today } });
       const before = await client.attendance.count({ where: { employeeId: empId } });
 
       const { ctx, page } = await signedIn(browser, USERS.salesperson);
       const page2 = await ctx.newPage();
       await Promise.all([page.goto(`${BASE}/attendance`), page2.goto(`${BASE}/attendance`)]);
+      await Promise.all([settled(page), settled(page2)]);
       const b1 = page.getByRole("button", { name: "Check in", exact: true });
       const b2 = page2.getByRole("button", { name: "Check in", exact: true });
-      await Promise.all([b1.waitFor({ timeout: 30_000 }), b2.waitFor({ timeout: 30_000 })]);
+      // Direct fixture changes do not invalidate the server's calendar cache. Reload until it expires.
+      await expect.poll(async () => {
+        if (await b1.isVisible() && await b2.isVisible()) return true;
+        await Promise.all([page.reload(), page2.reload()]);
+        await Promise.all([settled(page), settled(page2)]);
+        return await b1.isVisible() && await b2.isVisible();
+      }, { timeout: 30_000, interval: 1000 }).toBe(true);
       await Promise.all([b1.click(), b2.click()]);
       await page.waitForTimeout(3000);
       const after = await client.attendance.count({ where: { employeeId: empId } });

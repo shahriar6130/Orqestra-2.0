@@ -102,15 +102,19 @@ describe("providerFor (AI-03)", () => {
     await providerFor({ AI_PROVIDER: "ollama" }, f as never)(call());
     expect(f.mock.calls[0][0]).toBe("http://localhost:11434/v1/chat/completions");
   });
-  it("requests reduced reasoning only for Ollama agent compilation", async () => {
+  it("requests reduced reasoning only for Ollama agent compilation, evidence checks and chat", async () => {
     const f = okFetch({ choices: [{ message: { content: "{}" } }] });
     const ollama = providerFor({ AI_PROVIDER: "ollama" }, f as never);
     await ollama(call({ task: "compile-agent" }));
     expect(JSON.parse(f.mock.calls[0][1]?.body as string).reasoning_effort).toBe("none");
     await ollama(call({ task: "evaluate" }));
-    expect(JSON.parse(f.mock.calls[1][1]?.body as string).reasoning_effort).toBeUndefined();
+    expect(JSON.parse(f.mock.calls[1][1]?.body as string).reasoning_effort).toBe("none");
     await providerFor({ AI_PROVIDER: "http", AI_SERVICE_URL: "http://x" }, f as never)(call({ task: "compile-agent" }));
     expect(JSON.parse(f.mock.calls[2][1]?.body as string).reasoning_effort).toBeUndefined();
+    await ollama(call({ task: "assistant" }));
+    expect(JSON.parse(f.mock.calls[3][1]?.body as string).reasoning_effort).toBe("none");
+    await ollama(call({ task: "interview-turn" }));
+    expect(JSON.parse(f.mock.calls[4][1]?.body as string).reasoning_effort).toBeUndefined();
   });
   it("anthropic needs a key, defaults to the Anthropic URL and reads max tokens from env", async () => {
     expect(() => providerFor({ AI_PROVIDER: "anthropic" })).toThrow(/AI_SERVICE_TOKEN/);

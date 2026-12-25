@@ -30,7 +30,7 @@ describe.skipIf(!enabled)("AUD-013 accessibility fixes", () => {
     const { ctx, page } = await signedIn(browser, USERS.owner);
     try {
       await page.setViewportSize({ width: 390, height: 844 });
-      for (const [route, name] of [["/employees", "Employees table"], ["/attendance", "Attendance table"], ["/hiring", "Jobs table"]]) {
+      for (const [route, name] of [["/employees", "Employees table"], ["/attendance", "Attendance table"], ["/hiring", "Jobs table"], ["/reports", "Attendance report table"]]) {
         await page.goto(`${BASE}${route}`);
         const region = page.getByRole("region", { name, exact: true });
         await region.waitFor();

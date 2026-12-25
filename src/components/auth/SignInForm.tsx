@@ -46,6 +46,9 @@ export function SignInForm({ role }: { role?: RoleName }) {
         // Issue #29: the usual reasons, without saying whether the account exists.
         <p className="-mt-2 text-[13px] text-muted">New accounts must be activated first with the link from your administrator.</p>
       ) : null}
+      <Link href={`/forgot-password${role ? `?from=${ENTRANCE[role]}` : ""}`} className="self-end text-[14px] font-medium text-brand-strong underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        Forgot password?
+      </Link>
       <button
         type="submit"
         disabled={pending}
@@ -54,10 +57,6 @@ export function SignInForm({ role }: { role?: RoleName }) {
         {pending ? <span className="spinner" aria-hidden /> : <LockKeyhole size={16} aria-hidden />}
         {pending ? "Signing in" : "Sign in"}
       </button>
-      {/* Issue #10: a way back in for every company account. */}
-      <Link href={`/forgot-password${role ? `?from=${ENTRANCE[role]}` : ""}`} className="self-start text-[14px] font-medium text-brand-strong underline-offset-4 hover:underline">
-        Forgot password?
-      </Link>
     </form>
   );
 }

@@ -54,7 +54,7 @@ describe.skipIf(!enabled)("AUD-010 page-level journeys", () => {
     expect(await text(admin.page, "/exit/new")).not.toContain(DENIED);
     // The page streams behind a loading skeleton, so the response has already started (status 200) when
     // the case turns out not to exist; Next then renders its not-found page in place.
-    expect(await text(admin.page, "/exit/does-not-exist-aud010")).toContain("This page could not be found");
+    expect(await text(admin.page, "/exit/does-not-exist-aud010")).toContain("Page not found");
     await admin.ctx.close();
     const engineer = await signedIn(browser, USERS.engineer);
     expect(await text(engineer.page, "/exit")).not.toContain(DENIED);

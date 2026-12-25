@@ -17,7 +17,19 @@ The script exits with an error if anything is shown as sourced when its quote is
 
 ## Human marking (still to do)
 
-Two team members each mark every row on their own, without looking at the model's output or at each other's marks. Use `true` when the résumé shows evidence for the criterion and `false` when it does not. Write the marks into `markerA` and `markerB` in `labels.json`, then run the script again with `--write`.
+Two team members each mark every row on their own, without looking at the model's output, the dataset's designed answers, or each other's marks. Prepare separate packets in a private working directory:
+
+```bash
+npx tsx evals/evidence/marking-cli.ts prepare /path/to/reviewer-a.json /path/to/reviewer-b.json
+```
+
+Give each reviewer only their own packet. Each contains the synthetic résumés, role and criteria, and 180 blank `supported` fields. For each row, set `supported` to `true` when the résumé shows evidence for the criterion and `false` otherwise. Do not edit the role, résumé text, IDs or dataset hash. After both independent reviews are complete, collect them and combine them into a new file:
+
+```bash
+npx tsx evals/evidence/marking-cli.ts merge /path/to/reviewer-a.json /path/to/reviewer-b.json /path/to/merged-labels.json
+```
+
+The merge rejects missing, duplicate, incomplete or mismatched dataset rows and refuses to overwrite existing files. Review the output and retain the separately completed packets as evidence of the two independent reviews. The tool cannot establish the reviewers' identities or independence; record those separately. After review, replace `labels.json` with the merged file and run the evaluation with `--write`. Neither preparation nor merging creates human marks or runs a real model.
 
 Until both markers are filled in, support agreement is measured against the `designed` labels, which record what each résumé was written to contain. The result file says which source was used (`labelSource`). Do not quote that number as human agreement.
 

@@ -12,7 +12,12 @@ const securityHeaders = [
   ...(process.env.NODE_ENV === "production" ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
 ];
 
+// Vercel's dashboard warns about (and some people cannot save) variables that start with NEXT_PUBLIC_, so the same setting
+// can be given as SITE_MODE. A public demo (DEMO_SITE=1) needs the one-address mode anyway, so it turns it on by itself.
+const siteMode = process.env.NEXT_PUBLIC_SITE_MODE || process.env.SITE_MODE || (process.env.DEMO_SITE === "1" ? "paths" : undefined);
+
 const nextConfig: NextConfig = {
+  ...(siteMode ? { env: { NEXT_PUBLIC_SITE_MODE: siteMode } } : {}),
   // A second dev server (for checks against a copy of the database) sets NEXT_DIST_DIR.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   ...(process.env.ORQESTRA_E2E_TSCONFIG ? { typescript: { tsconfigPath: process.env.ORQESTRA_E2E_TSCONFIG } } : {}),

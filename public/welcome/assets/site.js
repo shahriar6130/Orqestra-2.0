@@ -3,17 +3,8 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Demo links and download buttons come from config.js
+  // Demo links come from config.js; download links work without JavaScript.
   $$("[data-demo]").forEach(a => { if (cfg.DEMO_URL) a.href = cfg.DEMO_URL; });
-  const dlg = $("#dlg");
-  $$("[data-download]").forEach(b => {
-    if (cfg.DOWNLOAD_URL) { const a = document.createElement("a"); a.className = b.className; a.href = cfg.DOWNLOAD_URL; a.innerHTML = b.innerHTML; a.setAttribute("download", ""); b.replaceWith(a); }
-    else b.addEventListener("click", () => { closeDrawer(); dlg.showModal(); });
-  });
-  if (cfg.DOWNLOAD_URL) $$("[data-soon]").forEach(s => s.remove());
-  $("#dlg-x").addEventListener("click", () => dlg.close());
-  $("#dlg-how").addEventListener("click", () => dlg.close());
-  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 
   // nav: solid after the hero, current section highlighted
   const nav = $("#nav");

@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
 import { sendMail } from "@/server/mail";
-import { siteBase } from "@/lib/site-hosts";
+import { publicPortalBase } from "@/server/public-portal-url";
 import { dhakaLocalToUtc, INTERVIEW_MSG, INTERVIEWER_ROLES, MAX_INTERVIEWERS, MODES, DURATION_MIN, prismaInterviewStore, scheduleInterviewWith } from "./interviews";
 
 export const MAX_SLOTS = 5;
@@ -48,7 +48,7 @@ export async function offerSlots(input: { applicationId: string; slots: string[]
   await emit(me.id, "interview.slots_offered", "Application", input.applicationId, { requestId: row.id, count: slots.length });
   const org = await orgName();
   await sendMail(app.candidate.email, `Choose a time for your interview: ${app.job.title} at ${org}`, [
-    `Dear ${app.candidate.name},`, "", `We would like to interview you for ${app.job.title}. Please choose the time that suits you best:`, `${siteBase("public")}/jobs/me`, "",
+    `Dear ${app.candidate.name},`, "", `We would like to interview you for ${app.job.title}. Please choose the time that suits you best:`, `${await publicPortalBase()}/jobs/me`, "",
     "These are the times on offer (Dhaka time):", ...slots.map((s) => `- ${dhakaLocal(s).replace("T", " ")}`), "", "Kind regards,", `The hiring team at ${org}`,
   ].join("\n")).catch(() => null);
   return { ok: true };

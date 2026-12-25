@@ -4,7 +4,9 @@ import { connection } from "next/server";
 import { NoAccess } from "@/components/ui/NoAccess";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { ScrollableTable } from "@/components/ui/ScrollableTable";
 import { Forbidden } from "@/server/guard";
+import { getT } from "@/server/i18n";
 import { buildReport, cleanMonth, cleanYear, REPORT_LABEL, REPORTS, type ReportKind } from "@/server/reports";
 
 export const instant = false;
@@ -20,6 +22,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const month = cleanMonth(sp.month); const year = cleanYear(sp.year);
   let report;
   try { report = await buildReport(kind, { month, year }); } catch (e) { if (e instanceof Forbidden) return <NoAccess />; throw e; }
+  const t = await getT();
   const qs = new URLSearchParams({ ...(meta.period === "month" ? { month } : {}), ...(meta.period === "year" ? { year } : {}) }).toString();
   const dl = (format: "csv" | "pdf") => `/api/reports/${kind}?${qs ? `${qs}&` : ""}format=${format}`;
   const btn = "inline-flex h-10 items-center gap-2 rounded-control border border-line px-4 text-[15px] text-ink hover:bg-tint";
@@ -45,14 +48,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </div>
         </div>
         {report.rows.length ? (
-          <div className="overflow-x-auto">
+          <ScrollableTable label={`${report.title} report table`} hint={t("table.scroll_hint")}>
             <table className="w-full min-w-[560px] text-left text-[14px]">
               <thead><tr className="border-b border-line">{report.cols.map((c) => <th key={c.header} scope="col" className={`py-2 pr-3 font-medium text-muted ${c.align === "right" ? "text-right" : ""}`}>{c.header}</th>)}</tr></thead>
               <tbody className="divide-y divide-line">
                 {report.rows.map((r, i) => <tr key={i} className={i === report.rows.length - 1 ? "font-semibold text-ink" : "text-ink"}>{r.map((v, j) => <td key={j} className={`py-2 pr-3 tabular-nums ${report.cols[j]?.align === "right" ? "text-right" : ""}`}>{v}</td>)}</tr>)}
               </tbody>
             </table>
-          </div>
+          </ScrollableTable>
         ) : <p className="py-8 text-center text-[14px] text-muted">There is nothing to report for this period.</p>}
       </Card>
     </>

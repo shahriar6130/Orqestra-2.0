@@ -4,8 +4,9 @@
 // 2. Writes loadtest/.sessions.json: one signed session cookie per employee, plus the server-action id of
 //    checkInAction read from the production build's manifest. The file holds secrets: it is git-ignored.
 // Run the app with DEMO_ENABLED=0 and the same DATABASE_URL and AUTH_SECRET.
-import { readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { DateTime } from "luxon";
 import { createClient } from "../src/server/db";
 import { issueSession } from "../src/server/session";
 
@@ -21,6 +22,7 @@ async function main() {
   const dbName = new URL(url).pathname.slice(1);
   if (!dbName.endsWith("_loadtest")) throw new Error(`Refusing to write to "${dbName}": use a disposable database whose name ends in _loadtest`);
   const users = Number(arg("users", "300"));
+  if (!Number.isInteger(users) || users < 1) throw new Error("--users must be a positive integer");
   const dist = arg("dist", ".next");
 
   const db = createClient(url);
@@ -37,6 +39,7 @@ async function main() {
     });
   }
   const employees = await db.employee.findMany({ where: { status: "ACTIVE", user: { active: true, onboardingPending: false } }, take: users, select: { user: { select: { id: true, role: true, locale: true, authVersion: true } } } });
+  if (employees.length !== users) throw new Error(`Expected ${users} eligible employees, found ${employees.length}`);
   const cookies: string[] = [];
   for (const { user } of employees) cookies.push(await issueSession(user, "real", secret, db));
   const admin = await db.user.findFirst({ where: { role: { in: ["ADMIN", "SUPER_ADMIN"] }, active: true, onboardingPending: false }, select: { id: true, role: true, locale: true, authVersion: true } });
@@ -47,7 +50,10 @@ async function main() {
   await db.orgPolicy.updateMany({ data: { weekendDays: [] } });
   await db.holiday.deleteMany({});
   // Today's check-ins from an earlier run would make every request a no-op "already checked in".
-  const removed = await db.attendance.deleteMany({ where: { workDate: { gte: new Date(new Date().toISOString().slice(0, 10)) } } });
+  const zone = (await db.orgPolicy.findFirst({ select: { timezone: true } }))?.timezone ?? "Asia/Dhaka";
+  const today = DateTime.now().setZone(zone).toISODate();
+  if (!today) throw new Error(`Invalid policy timezone: ${zone}`);
+  const removed = await db.attendance.deleteMany({ where: { workDate: new Date(`${today}T00:00:00.000Z`) } });
   await db.$disconnect();
 
   const manifest = JSON.parse(readFileSync(path.join(dist, "server", "server-reference-manifest.json"), "utf8"));
@@ -56,7 +62,9 @@ async function main() {
   )?.[0];
   if (!checkIn) throw new Error("checkInAction not found in the build manifest. Run `npm run build` first");
 
-  writeFileSync(path.join("loadtest", ".sessions.json"), JSON.stringify({ checkInAction: checkIn, cookies, adminCookie }));
+  const sessionsPath = path.join("loadtest", ".sessions.json");
+  writeFileSync(sessionsPath, JSON.stringify({ checkInAction: checkIn, cookies, adminCookie }), { mode: 0o600 });
+  chmodSync(sessionsPath, 0o600);
   console.log(`Ready: ${cookies.length} sessions, ${existing < users ? users - existing : 0} employees added, ${removed.count} of today's check-ins cleared, action ${checkIn.slice(0, 8)}…`);
 }
 

@@ -15,6 +15,7 @@
 <link rel="preload" href="assets/fonts/outfit-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 
 <link rel="stylesheet" href="assets/styles.css">
+<noscript><style>.rv{opacity:1!important;transform:none!important}</style></noscript>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Orqestra","applicationCategory":"BusinessApplication","description":"HR and hiring software for small companies.","operatingSystem":"Web, macOS, Windows, Linux"}</script>
 </head>
 <body>
@@ -72,7 +73,7 @@
       </nav>
       <div class="nav-cta">
         <a class="btn btn-light btn-sm hide-m" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Live demo</a>
-        <button class="btn btn-dark btn-sm" data-download>Download</button>
+        <a class="btn btn-dark btn-sm" href="#download">Download</a>
         <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
       </div>
     </div>
@@ -83,7 +84,7 @@
     <h1 class="hero-h"><span class="ln"><span>Run your people.</span></span><span class="ln"><span class="hl">Hire on evidence.</span></span></h1>
     <p class="sub">Orqestra is HR and hiring for small companies in one app. Attendance, leave, pay, projects and a voice or text AI interview, where a person, never the AI, makes every decision.</p>
     <div class="cta">
-      <button class="btn btn-light btn-lg" data-download><svg class="i"><use href="#i-download"/></svg>Download Orqestra</button>
+      <a class="btn btn-light btn-lg" href="#download"><svg class="i"><use href="#i-download"/></svg>Download Orqestra</a>
       <a class="btn btn-line btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Try the live demo<svg class="i"><use href="#i-arrow"/></svg></a>
     </div>
     <div class="assure">
@@ -106,7 +107,7 @@
 <aside class="drawer" id="drawer" aria-label="Menu">
   <a class="l" href="#features">Features</a><a class="l" href="#how">How to use</a><a class="l" href="#security">Security</a><a class="l" href="#faq">FAQ</a>
   <a class="l" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Live demo</a>
-  <button class="btn btn-light btn-lg" data-download>Download Orqestra</button>
+  <a class="btn btn-light btn-lg" href="#download">Download Orqestra</a>
 </aside>
 
 <div class="strip rv">
@@ -139,7 +140,7 @@
       <div class="txt">
         <div class="pane on" data-i="0"><h3>A directory your team can actually use</h3><p>Search by name, title or department, see managers and status, import from CSV and invite accounts. Merging departments keeps their history.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Attendance with late detection from your work policy</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Exit cases with a handover list and a successor</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Tasks and projects people can accept or decline</li></ul></div>
         <div class="pane" data-i="1"><h3>Leave that gets decided, not forgotten</h3><p>Balances by leave type, requests with an approval note, a calendar of who is away, and a personal calendar feed for every employee.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Reminders when a request has waited two days</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Approved days by month, type and department</li><li><i><svg class="i"><use href="#i-check"/></svg></i>A bell and an email when a decision is made</li></ul></div>
-        <div class="pane" data-i="2"><h3>A hiring pipeline with evidence, not scores</h3><p>Move people through stages, run scorecards, and let candidates pick their own interview time. Applicants are ordered by evidence against your criteria, with reasons.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Offer letters as PDF, answered by the candidate online</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Nothing about the person (name, age, gender) is used</li><li><i><svg class="i"><use href="#i-check"/></svg></i>A person moves every candidate, never the AI</li></ul></div>
+        <div class="pane" data-i="2"><h3>A hiring pipeline with evidence</h3><p>Move people through stages, run scorecards, and let candidates pick their own interview time. An optional view orders applicants using evidence checks, interview assessments and interviewer scorecards.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Offer letters as PDF, answered by the candidate online</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Candidate names and contact details are redacted from evidence-check sources where detected</li><li><i><svg class="i"><use href="#i-check"/></svg></i>A person moves every candidate, never the AI</li></ul></div>
         <div class="pane" data-i="3"><h3>Pay that explains itself</h3><p>Salary packages, advances, monthly payroll and payslips that show what was worked out from attendance and leave. Only the person, HR and the Super Admin can see it.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Payslip as a PDF, one click</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Payroll and headcount reports as CSV or PDF</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Every download is written to the logbook</li></ul></div>
         <div class="pane" data-i="4"><h3>Describe a watcher in plain words</h3><p>Type “tell me when someone is late three days in a row”. It becomes a checked workflow on a schedule, and anything it wants to do waits for a person to approve.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>A visible map of schedule, conditions, limits and result</li><li><i><svg class="i"><use href="#i-check"/></svg></i>API keys and signed webhooks for your other tools</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Limits per run, so a bad rule cannot flood anyone</li></ul></div>
         <div class="pane" data-i="5"><h3>Ask Orqi about your own company</h3><p>“Who is late today?” “Who is leaving soon?” Orqi answers from your data, reads only and never changes anything, and company wide questions are logged.</p><ul class="ticks"><li><i><svg class="i"><use href="#i-check"/></svg></i>Works with the AI endpoint you choose</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Respects each person's role and what they may see</li><li><i><svg class="i"><use href="#i-check"/></svg></i>Floating on every page, one click away</li></ul></div>
@@ -221,21 +222,16 @@
 
 <section class="sec white" id="how">
   <div class="wrap">
-    <div class="center rv"><span class="eyebrow">How to use</span><h2 class="sec-h">From download to your first hire in an afternoon</h2><p class="sec-p">You need Node 20 or newer and a PostgreSQL database. Online ones such as Neon or Supabase work too.</p></div>
+    <div class="center rv"><span class="eyebrow">How to use</span><h2 class="sec-h">Run Orqestra on your computer</h2><p class="sec-p">Download the source package and install Docker Desktop. Docker runs Orqestra and PostgreSQL together.</p></div>
     <div class="steps rv">
-      <div class="step"><h3>Get Orqestra</h3><p>Download the app, or clone the code. The installer link is coming; the code route works today.</p></div>
-      <div class="step"><h3>Start it</h3><p>Install, copy the settings file and run. It opens at 127.0.0.1:3000.</p></div>
-      <div class="step"><h3>Set up your company</h3><p>Paste your database address and press Test. Add company details and the first Super Admin.</p></div>
+      <div class="step"><h3>Get Orqestra</h3><p>Download and extract the source package, then install and start Docker Desktop.</p></div>
+      <div class="step"><h3>Start it</h3><p>In a terminal inside the extracted folder, run <code>sh start-local.sh</code>. The first build may take several minutes.</p></div>
+      <div class="step"><h3>Set up your company</h3><p>Open the printed setup address and enter the setup key from the local configuration file. Add your company and first Super Admin.</p></div>
       <div class="step"><h3>Invite and hire</h3><p>Add people, connect an AI endpoint, post a job. It appears on your jobs site at once.</p></div>
     </div>
-    <div class="term rv"><div class="th"><span>Terminal</span><button class="copy" data-copy="npm install&#10;cp .env.example .env&#10;npm run dev"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
-<pre><span class="c"># 1. install and copy the settings file (the defaults are enough to start)</span>
-<span class="p">$</span> npm install
-<span class="p">$</span> cp .env.example .env
-<span class="c"># 2. run it, then open http://127.0.0.1:3000 for company setup</span>
-<span class="p">$</span> npm run dev
-<span class="c"># Slow on an older computer? Build once and run in fast mode</span>
-<span class="p">$</span> npm run local</pre></div>
+    <div class="term rv"><div class="th"><span>Terminal · macOS / Linux</span><button class="copy" data-copy="sh start-local.sh"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+<pre><span class="c"># In the extracted folder, with Docker Desktop running:</span>
+<span class="p">$</span> sh start-local.sh</pre></div>
 
     <div class="roles rv">
       <div class="rtabs" role="tablist" aria-label="Roles">
@@ -256,12 +252,12 @@
 
 <section class="dl ph" id="download" style="--img:url(/assets/img/window.jpg);--pos:center 40%">
   <div class="wrap grid">
-    <div class="rv"><span class="eyebrow" style="color:#7fd0ff">Download</span><h2>Take Orqestra home</h2><p class="s">Run it on your own computer or server, with your own database. The installers are being prepared, and this page will link them the day they are ready.</p>
-      <div class="cta"><button class="btn btn-light btn-lg" data-download><svg class="i"><use href="#i-download"/></svg>Download Orqestra <span class="soon" data-soon>Soon</span></button><a class="btn btn-line btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Try the demo first</a></div></div>
+    <div class="rv"><span class="eyebrow" style="color:#7fd0ff">Download</span><h2>Take Orqestra home</h2><p class="s">Download the source package for macOS or Linux. You will need Docker Desktop (or Docker Engine with Compose) and a terminal; this is not a one-click native installer. Windows users can use WSL with Docker Desktop integration. Localhost is suitable for a demo; public candidate links need a server and HTTPS.</p>
+      <div class="cta"><a class="btn btn-light btn-lg" href="https://github.com/farhanlabibahan/Orqestra/releases/latest/download/Orqestra-source.zip"><svg class="i"><use href="#i-download"/></svg>Download source package</a><a class="btn btn-line btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Try the demo first</a></div></div>
     <div class="os rv">
-      <div><i><svg class="i"><use href="#i-apple"/></svg></i><b>macOS<small>Apple silicon and Intel</small></b><span class="soon" data-soon>Soon</span></div>
-      <div><i><svg class="i"><use href="#i-apple"/></svg></i><b>Windows<small>Windows 10 and 11</small></b><span class="soon" data-soon>Soon</span></div>
-      <div><i><svg class="i"><use href="#i-term"/></svg></i><b>Linux or your own server<small>Run from source with Node 20</small></b><a class="btn btn-light btn-sm" href="#how">How</a></div>
+      <div><i><svg class="i"><use href="#i-apple"/></svg></i><b>macOS<small>Docker Desktop and terminal</small></b></div>
+      <div><i><svg class="i"><use href="#i-term"/></svg></i><b>Windows<small>WSL and Docker Desktop</small></b></div>
+      <div><i><svg class="i"><use href="#i-term"/></svg></i><b>Linux or your own server<small>Docker with Compose</small></b><a class="btn btn-light btn-sm" href="#how">How</a></div>
     </div>
   </div>
 </section>
@@ -286,11 +282,11 @@
     <div class="faq rv">
       <details open><summary>Who is Orqestra for?<svg class="i"><use href="#i-plus"/></svg></summary><p>Small companies that want people, attendance, leave, pay and hiring in one place, without stitching together five tools.</p></details>
       <details><summary>Can I try it without installing anything?<svg class="i"><use href="#i-plus"/></svg></summary><p>Yes. The live demo has a sample company. Sign in as Super Admin, HR Admin, Employee or Candidate with one click. It resets every day.</p></details>
-      <details><summary>Does the AI decide who gets hired?<svg class="i"><use href="#i-plus"/></svg></summary><p>Never. It gathers evidence against your criteria and lists applicants with reasons. It gives no score, uses nothing about the person, and a human moves every candidate.</p></details>
+      <details><summary>Does the AI decide who gets hired?<svg class="i"><use href="#i-plus"/></svg></summary><p>A person makes hiring decisions and moves candidates through the pipeline. AI can check evidence and assess interview answers; those results can affect the optional applicant ordering. Redaction reduces identifying information in evidence-check sources, but is not a guarantee of anonymity or fairness.</p></details>
       <details><summary>Which AI do I connect?<svg class="i"><use href="#i-plus"/></svg></summary><p>Any endpoint you choose. Enter its address, key and model name in settings and press Test. The same connection powers Orqi and the interview.</p></details>
       <details><summary>Where is my data kept?<svg class="i"><use href="#i-plus"/></svg></summary><p>In your own PostgreSQL database. Files can sit on your FTP server or in the database.</p></details>
       <details><summary>Is the offer letter signature legally binding?<svg class="i"><use href="#i-plus"/></svg></summary><p>The candidate types their full name, and the date is recorded. That is a clear record of agreement. For legal weight in your country, ask your lawyer.</p></details>
-      <details><summary>When can I download it?<svg class="i"><use href="#i-plus"/></svg></summary><p>The installers are being prepared. Until then you can run it from source in a few minutes, as shown in How to use.</p></details>
+      <details><summary>How do I download it?<svg class="i"><use href="#i-plus"/></svg></summary><p>Download the source package and follow How to use. You need Docker and a terminal. A native one-click installer is not available yet.</p></details>
       <details><summary>Does it work in other languages?<svg class="i"><use href="#i-plus"/></svg></summary><p>The interface has English and Bangla text. PDF documents currently print Latin characters only.</p></details>
     </div>
   </div>
@@ -300,7 +296,7 @@
 <section class="final ph" style="--img:url(/assets/img/talk.jpg);--pos:center 40%">
   <span class="plus" style="left:20px;top:20px"></span><span class="plus" style="right:20px;top:20px"></span>
   <div class="wrap rv"><h2>See Orqestra with your own eyes</h2><p>The demo opens in one click. No account, no card.</p>
-  <div class="cta"><a class="btn btn-dark btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Open the live demo<svg class="i"><use href="#i-arrow"/></svg></a><button class="btn btn-line btn-lg" data-download><svg class="i"><use href="#i-download"/></svg>Download</button></div></div>
+  <div class="cta"><a class="btn btn-dark btn-lg" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Open the live demo<svg class="i"><use href="#i-arrow"/></svg></a><a class="btn btn-line btn-lg" href="#download"><svg class="i"><use href="#i-download"/></svg>Download</a></div></div>
 </section>
 
 <footer>
@@ -310,18 +306,6 @@
     <span>© 2026 Orqestra</span>
   </div>
 </footer>
-
-<dialog id="dlg" aria-labelledby="dlg-t">
-  <div class="dlg" style="position:relative">
-    <button class="x" id="dlg-x" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
-    <h3 id="dlg-t">The download is coming soon</h3>
-    <p>The installer is not published yet. You can still use Orqestra today:</p>
-    <div class="acts">
-      <a class="btn btn-blue" data-demo href="https://orqestra-mu.vercel.app/api/demo/enter?as=SUPER_ADMIN" target="_blank" rel="noopener">Try the live demo<svg class="i"><use href="#i-arrow"/></svg></a>
-      <a class="btn btn-dark" href="#how" id="dlg-how">Run it from source<svg class="i"><use href="#i-term"/></svg></a>
-    </div>
-  </div>
-</dialog>
 
 <script src="assets/config.js"></script>
 <script src="assets/site.js"></script>

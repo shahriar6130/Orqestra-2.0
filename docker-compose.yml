@@ -44,9 +44,10 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET to at least 32 random characters}
       CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET to at least 24 random characters}
       APP_URL: ${APP_URL:-http://localhost:3000}
+      SETUP_KEY:
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       DEMO_ENABLED: "0"
-      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-20000}
+      AI_TIMEOUT_MS:
       STORAGE_DRIVER: local
       STORAGE_DIR: /data/storage
       AI_SERVICE_URL:
@@ -75,71 +76,6 @@ services:
       app:
         condition: service_started
 
-volumes:
-      - dbdata:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U orqestra -d orqestra"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-
-  # Applies database migrations once, then exits. The app starts only after it succeeds (FR-M12-03).
-  migrate:
-    build: .
-    image: orqestra-app
-    command: ["npx", "prisma", "migrate", "deploy"]
-    environment:
-      DATABASE_URL: postgresql://orqestra:${POSTGRES_PASSWORD:-orqestra-dev-password}@db:5432/orqestra
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: "no"
-
-  app:
-    build: .
-    image: orqestra-app
-    restart: unless-stopped
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-    ports:
-      - "3000:3000"
-    # Optional values are passed through only when set: src/env.ts rejects empty strings for URLs.
-    environment:
-      DATABASE_URL: postgresql://orqestra:${POSTGRES_PASSWORD:-orqestra-dev-password}@db:5432/orqestra
-      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET to at least 32 random characters}
-      CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET to at least 24 random characters}
-      APP_URL: ${APP_URL:-http://localhost:3000}
-      AI_PROVIDER: ${AI_PROVIDER:-mock}
-      DEMO_ENABLED: "0"
-      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-20000}
-      STORAGE_DRIVER: local
-      STORAGE_DIR: /data/storage
-      AI_SERVICE_URL:
-      AI_SERVICE_TOKEN:
-      AI_MODEL_COMPILE:
-      AI_MODEL_EVALUATE:
-      AI_MODEL_CRITERIA:
-      BREVO_API_KEY:
-      MAIL_FROM:
-      OIDC_ISSUER:
-      OIDC_CLIENT_ID:
-      OIDC_CLIENT_SECRET:
-      OIDC_NAME:
-    volumes:
-      - storage:/data/storage
-
-  # Calls the scheduled-work route every 5 minutes with the cron secret (Plan Appendix C).
-  scheduler:
-    image: curlimages/curl:8.11.1
-    restart: unless-stopped
-    environment:
-      CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET to at least 24 random characters}
-    entrypoint: ["sh", "-c"]
-    command: ['sleep 30; while true; do curl -fsS -o /dev/null -H "Authorization: Bearer $$CRON_SECRET" http://app:3000/api/cron/agents || echo "cron call failed"; sleep 300; done']
-    depends_on:
-      app:
-        condition: service_started
 
   mailhog:
     image: mailhog/mailhog:v1.0.1
@@ -147,7 +83,7 @@ volumes:
     restart: unless-stopped
     ports:
       - "8025:8025" # web inbox
-      - "1025:1025" # SMTP: set SMTP_URL=smtp://mailhog:1025
+      - "1025:1025" # For external SMTP testing; Orqestra itself uses Brevo, not SMTP.
 
 volumes:
   dbdata:

@@ -21,8 +21,8 @@ import { publicFtpSettings } from "@/server/ftp-settings";
 import { demoSite } from "@/lib/demo-site";
 import { WebsiteForm } from "@/components/settings/WebsiteForm";
 import { DEFAULT_INTRO } from "@/lib/website";
-import { siteBase } from "@/lib/site-hosts";
 import { getWebsite } from "@/server/org/website";
+import { publicPortalBase } from "@/server/public-portal-url";
 import { AiForm } from "@/components/settings/AiForm";
 import { InterviewSettingsForm } from "@/components/settings/InterviewSettingsForm";
 import { getInterviewSettings } from "@/server/interview-settings";
@@ -81,7 +81,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2 className="mb-1 text-[17px] font-semibold text-ink">Public website</h2>
         <p className="mb-5 max-w-[60ch] text-[14px] text-muted">The page people see before they sign in: open roles, accounts, applications and AI interviews. Turn it off to show a short “closed for now” page.</p>
         <WebsiteForm active={website.active} headline={website.custom.headline ? website.headline : ""} intro={website.custom.intro ? website.intro : ""} about={website.about ?? ""} contact={website.contact ?? ""}
-          defaults={{ headline: `Find your next role at ${website.company}`, intro: DEFAULT_INTRO }} viewHref={siteBase("public") + "/"} />
+          defaults={{ headline: `Find your next role at ${website.company}`, intro: DEFAULT_INTRO }} portalOrigin={await publicPortalBase()} />
       </Card> : null}
 
       {platform && tab === "ai" ? <Card>

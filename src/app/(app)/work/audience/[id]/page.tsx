@@ -1,4 +1,4 @@
-import { siteBase } from "@/lib/site-hosts";
+import { publicPortalBase } from "@/server/public-portal-url";
 import { audienceSetupUrl } from "@/server/hiring/audience-policy";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,7 +20,7 @@ export default async function Member({ params, searchParams }: {
   const person = await getAudienceMember((await params).id);
   if (!person) notFound();
   const { edit, error } = await searchParams;
-  const setupUrl = person.needsPassword && edit !== "1" ? audienceSetupUrl(siteBase("public")) : null;
+  const setupUrl = person.needsPassword && edit !== "1" ? audienceSetupUrl(await publicPortalBase()) : null;
   const path = `/work/audience/${person.id}`;
   return <div className="space-y-5">
     <Link href="/work/audience" className="text-brand-strong">← Website Audience</Link>

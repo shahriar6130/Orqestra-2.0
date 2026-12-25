@@ -21,11 +21,13 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
       await page.getByRole("button", { name: "Get started", exact: true }).click();
       await page.getByRole("textbox", { name: "Company name" }).fill(company);
       for (let i = 0; i < 4; i++) await next.click();
-      await page.getByLabel("PostgreSQL connection URL").fill("postgresql://wrong@localhost/not-the-configured-database");
-      await page.getByLabel("Agent / AI provider").selectOption("http");
-      await page.getByLabel("Agent / AI service URL").fill(endpoint);
-      await page.getByText("2 models found.", { exact: false }).waitFor();
-      await page.getByLabel("Available AI models").selectOption("setup-fixture-model");
+      const missingDatabase = new URL(process.env.E2E_OFFICE_URL!);
+      missingDatabase.pathname = "/orqestra_missing_first_company_fixture";
+      await page.getByLabel("Database URL", { exact: true }).fill(missingDatabase.toString());
+      await page.getByRole("radio", { name: /My own AI service/ }).check();
+      await page.getByLabel("Service address", { exact: true }).fill(endpoint);
+      await page.getByRole("button", { name: "Find models", exact: true }).click();
+      await page.getByRole("group", { name: "Models this service offers" }).getByRole("button", { name: "setup-fixture-model", exact: true }).click();
       await next.click();
       await page.locator("#ownerName").fill("First Super Admin");
       await page.locator("#ownerEmail").fill(email);
@@ -33,9 +35,9 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
       await page.locator("#confirmPassword").fill("first-company-test-123");
       await next.click();
       await page.getByRole("button", { name: "Skip for now", exact: true }).click();
-      await page.getByText("Could not connect to that PostgreSQL database. Check that it exists and the credentials are correct.", { exact: true }).first().waitFor();
+      await page.getByText('The database "orqestra_missing_first_company_fixture" does not exist on that server.', { exact: false }).first().waitFor();
       expect(await db.organisation.count()).toBe(0);
-      await page.getByLabel("PostgreSQL connection URL").fill(process.env.E2E_OFFICE_URL!);
+      await page.getByLabel("Database URL", { exact: true }).fill(process.env.E2E_OFFICE_URL!);
       await next.click();
       await next.click();
       await page.getByRole("button", { name: "Skip for now", exact: true }).click();
@@ -43,11 +45,22 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
       expect(await office.user.findUnique({ where: { email }, select: { role: true } })).toEqual({ role: "SUPER_ADMIN" });
       expect(await office.organisation.findFirst({ select: { name: true, aiConnection: true } })).toEqual({ name: company, aiConnection: { aiProvider: "http", aiUrl: endpoint, aiModel: "setup-fixture-model" } });
 
+      const noJs = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        await noJs.addCookies(await page.context().cookies());
+        const unhydrated = await noJs.newPage();
+        await unhydrated.goto(`${BASE}/employees/new`, { waitUntil: "domcontentloaded" });
+        expect(await unhydrated.getByLabel("Full name").isDisabled()).toBe(true);
+      } finally { await noJs.close(); }
+
       for (const [role, home] of [["EMPLOYEE", "/portal"], ["ADMIN", "/dashboard"]]) {
         const companyEmail = `${role.toLowerCase()}@example.test`;
         await page.goto(`${BASE}/employees/new`, { waitUntil: "domcontentloaded" });
-        await page.getByLabel("Role", { exact: true }).selectOption(role);
+        await expect.poll(() => page.getByLabel("Full name").isEnabled()).toBe(true);
         await page.getByLabel("Full name").fill(`New ${role}`);
+        // Wait for the controlled name input's React update before choosing the role.
+        await expect.poll(() => page.getByLabel("Company email (sign-in)").inputValue()).toContain(role === "ADMIN" ? "new.admin" : "new.employee");
+        await page.getByLabel("Role", { exact: true }).selectOption(role);
         await page.getByLabel("Company email (sign-in)").fill(companyEmail);
         await page.getByRole("textbox", { name: "Onboarding contact email", exact: true }).fill(`${role.toLowerCase()}-contact@example.test`);
         await page.getByLabel("I confirm the company mailbox already exists.").check();
@@ -57,7 +70,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
         await page.getByRole("button", { name: "Issue account and send activation" }).click();
         const link = page.getByLabel("Invite link", { exact: true });
         await link.waitFor();
-        expect(await office.user.findUnique({ where: { email: companyEmail }, select: { active: true, onboardingPending: true } })).toEqual({ active: false, onboardingPending: true });
+        expect(await office.user.findUnique({ where: { email: companyEmail }, select: { role: true, active: true, onboardingPending: true } })).toEqual({ role, active: false, onboardingPending: true });
         const recipient = await browser.newPage();
         try {
           const activation = await link.inputValue();
@@ -65,7 +78,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY !== "1")("first company browse
           await recipient.getByLabel("New password").fill("test-recipient-pass-123");
           await recipient.getByLabel("Confirm password").fill("test-recipient-pass-123");
           await recipient.getByRole("button", { name: "Save password" }).click();
-          await recipient.waitForURL(new RegExp(`${role === "ADMIN" ? "/admin" : "/employee"}\\?reset=done`));
+          await expect.poll(() => recipient.url(), { timeout: 30_000 }).toBe(`${BASE}${role === "ADMIN" ? "/admin" : "/employee"}?reset=done`);
           await recipient.locator("#email").fill(companyEmail);
           await recipient.locator('input[autocomplete="current-password"]').fill("test-recipient-pass-123");
           await recipient.getByRole("button", { name: "Sign in", exact: true }).click();

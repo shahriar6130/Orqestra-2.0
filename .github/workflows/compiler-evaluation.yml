@@ -1,0 +1,50 @@
+name: Compiler evaluation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mock-compiler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: orqestra
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: orqestra_eval_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U orqestra -d orqestra_eval_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://orqestra:test-only-password@127.0.0.1:5432/orqestra_eval_ci
+      COMPILE_EVAL_DATABASE_URL: postgresql://orqestra:test-only-password@127.0.0.1:5432/orqestra_eval_ci
+      COMPILE_EVAL_AT: '2026-12-23T10:00:00.000Z'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      - run: npm run eval:compile:fixtures
+      - name: Check all compiler thresholds
+        run: npm run eval:compile:check -- --at="$COMPILE_EVAL_AT" --out-dir="$RUNNER_TEMP/compiler-evaluation"
+      - name: Preserve evaluation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mock-compiler-evaluation
+          path: ${{ runner.temp }}/compiler-evaluation/
+          if-no-files-found: warn

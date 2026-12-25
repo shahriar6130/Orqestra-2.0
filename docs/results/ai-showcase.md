@@ -2,11 +2,11 @@
 
 The approved showcase uses `AI_PROVIDER=mock`, a deterministic, keyword-driven provider. It is not a language model and its output must not be described as a real-model capability, accuracy result, or fairness result. The seeded hiring evidence is a stored example, labelled `fixture:demo`; it is not the output of a live model. Human staff review evidence and decide hiring and agent publication.
 
-For a local rehearsal, use the isolated demo setup described in the README, set `AI_PROVIDER=mock` in the environment used to start the app, and restart it. Open Agent Studio and confirm the mock notice before using its suggested examples. If the separately seeded hiring fixture is present, identify the stored demo example before showing the evidence review; the standard demo-company seed does not by itself guarantee that fixture. Show the model card and the limitations below. If a real provider is down, do not imply that the app silently switched providers: explicitly configure mock and restart before using this rehearsal. Keep real candidate data out of demonstrations.
+For a local rehearsal, use the isolated demo setup described in the README and configure the mock provider. Saved AI settings and setup choices can override `AI_PROVIDER=mock` in the environment. Open Agent Studio and the model card and confirm the active provider before using suggested examples. If the separately seeded hiring fixture is present, identify the stored demo example before showing the evidence review; the standard demo-company seed does not by itself guarantee that fixture. Show the model card and the limitations below. If a real provider is down, do not imply that the app silently switched providers: explicitly configure mock before using this rehearsal. Keep real candidate data out of demonstrations.
 
 ## Recorded synthetic checks, 15 Dec 2026
 
-These are runs of the built-in mock with the current prompts and synthetic evaluation data, not real-model measurements:
+These are historical runs of the built-in mock with the prompts then in use and synthetic evaluation data, not real-model measurements. Later compiler results are labelled by date, provider and prompt on the model card and in the [showcase notes](../demo-release-notes.md).
 
 | Check | Result | Interpretation |
 |---|---:|---|

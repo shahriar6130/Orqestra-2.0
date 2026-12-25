@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { BASE, enabled, launch, settled, signedIn, USERS } from "./helpers";
 
 // The workspace refresh replaced the square look with rounded corners from shared tokens
-// (--radius-control, --radius-card in globals.css). Fields and the selected sidebar item follow them.
-it.skipIf(!enabled)("uses the shared rounded radius for fields and inset sidebar states", async () => {
+// (--radius-control, --radius-card in globals.css). The sidebar selection spans the rail.
+it.skipIf(!enabled)("uses the shared rounded radius for fields and full-width sidebar states", async () => {
   const browser = await launch();
   const results: { route: string; width: number; square: string[] }[] = [];
   const shots = process.env.ORQ_BOXY_SHOTS;
@@ -28,9 +28,8 @@ it.skipIf(!enabled)("uses the shared rounded radius for fields and inset sidebar
         if (await active.count()) {
           const rail = (await page.locator("#workspace-sidebar").boundingBox())!;
           const item = (await active.boundingBox())!;
-          expect(await active.evaluate((node) => getComputedStyle(node).borderTopLeftRadius), route).toBe(control);
-          expect(item.x - rail.x, route).toBeGreaterThan(0);
-          expect(item.x + item.width, route).toBeLessThan(rail.x + rail.width);
+          expect(Math.abs(item.x - rail.x), route).toBeLessThanOrEqual(1);
+          expect(Math.abs(item.x + item.width - rail.x - rail.width), route).toBeLessThanOrEqual(1);
         }
         expect(await page.locator("main").evaluate((node) => node.clientWidth > 0), route).toBe(true);
       }
@@ -41,7 +40,7 @@ it.skipIf(!enabled)("uses the shared rounded radius for fields and inset sidebar
       await page.getByRole("button", { name: "Open menu" }).click();
       const drawer = page.getByRole("dialog");
       await drawer.getByRole("link", { name: "Hiring", exact: true }).waitFor();
-      expect(await drawer.locator('[aria-current="page"]').evaluate((node) => getComputedStyle(node).borderTopLeftRadius)).toBe(control);
+      expect(await drawer.locator('[aria-current="page"] svg').evaluate((node) => getComputedStyle(node).color)).toBe("rgb(255, 255, 255)");
       if (shots) await page.screenshot({ path: join(shots, "drawer-mobile.png"), animations: "disabled" });
       await page.keyboard.press("Escape");
       await drawer.waitFor({ state: "hidden" });

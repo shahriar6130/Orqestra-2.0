@@ -26,7 +26,8 @@ describe.skipIf(!enabled)("assigned interview access", () => {
       const when = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16);
       await hr.page.getByLabel("Date and time (Dhaka)").fill(when);
       await hr.page.getByLabel("Meeting link, address or phone details (shared with candidate)").fill("Test meeting room for candidate");
-      await hr.page.getByRole("checkbox", { name: new RegExp(employee.name) }).check();
+      const schedulingForm = hr.page.locator("form").filter({ has: hr.page.getByRole("button", { name: "Schedule interview" }) });
+      await schedulingForm.getByRole("checkbox", { name: new RegExp(employee.name) }).check();
       await hr.page.getByRole("button", { name: "Schedule interview" }).click();
       await hr.page.getByText("Interview scheduled.").waitFor();
       await hr.page.getByRole("main").getByText(/appointment email was not confirmed/).waitFor();

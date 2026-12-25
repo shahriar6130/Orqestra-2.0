@@ -65,11 +65,12 @@ export function AgentStudio({ examples, agentId, initialRequest = "", locale = "
                   const [Icon, title, hint] = templates[i];
                   const text = tr(example);
                   return <li key={example}>
-                    <button type="button" data-no-swap aria-label={`${tr(title)}: ${text}`} title={text}
+                    <button type="button" data-no-swap title={text}
                       onClick={() => { setRequest(text); input.current?.focus(); }}
                       className="group flex w-full items-center gap-3 py-4 text-left text-sm hover:text-brand-strong">
                       <Icon size={18} className="shrink-0 text-brand-strong" />
                       <span className="flex-1"><strong className="block font-medium">{tr(title)}</strong><span className="mt-0.5 block text-[13px] leading-5 text-muted">{tr(hint)}</span></span>
+                      <span className="sr-only">{text}</span>
                       <ArrowUpLeft size={16} className="text-muted transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
                     </button>
                   </li>;

@@ -30,33 +30,25 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
     { label: "Admin", path: "/admin", email: USERS.admin, home: "/dashboard" },
     { label: "Employee", path: "/employee", email: USERS.engineer, home: "/portal" },
   ]) {
-    it(`opens ${label} sign-in from the chooser and authenticates the matching account`, async () => {
+    it(`keeps the legacy ${label} entrance and authenticates the matching account`, async () => {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
       try {
         // Request the HTML first so a cold dev compilation does not race Chromium's navigation.
         if (path === "/super-admin") expect((await page.request.get(BASE, { timeout: 120_000 })).ok()).toBe(true);
         await page.goto(`${BASE}/`, { waitUntil: "commit", timeout: 90_000 });
-        await page.getByRole("heading", { name: "Choose a role", exact: true }).waitFor();
+        await page.getByRole("heading", { name: "Welcome back", exact: true }).waitFor();
         if (path === "/super-admin") {
-          const roles = page.getByRole("region", { name: "Choose a role" }).getByRole("link", { name: /^Enter as / });
-          expect(await roles.allInnerTexts()).toEqual(["Super Admin", "Admin", "Employee"]);
-          const icon = roles.first().locator("svg").first();
-          expect((await icon.boundingBox())?.width).toBe(20);
-          const colors = await roles.evaluateAll((links) => links.map((link) => getComputedStyle(link.querySelector("svg")!).color));
-          // Each role tile has its own tint since the workspace refresh.
-          expect(new Set(colors).size).toBe(3);
-          await page.keyboard.press("Tab");
-          expect(await roles.first().evaluate((element) => element.matches(":focus-visible"))).toBe(true);
+          expect(await page.getByRole("link", { name: /^Enter as / }).count()).toBe(0);
+          await page.getByLabel("Email", { exact: true }).waitFor();
           const shots = process.env.ORQ_ENTRANCE_SHOTS;
           if (shots) {
             await page.screenshot({ path: join(shots, "orqestra-role-mobile.png") });
             await page.setViewportSize({ width: 1280, height: 800 });
-            await roles.first().evaluate((element) => (element as HTMLElement).blur());
             await page.screenshot({ path: join(shots, "orqestra-role-desktop.png") });
             await page.setViewportSize({ width: 390, height: 844 });
           }
         }
-        await page.getByRole("link", { name: `Enter as ${label}`, exact: true }).click();
+        await page.goto(`${BASE}${path}`);
         await page.waitForURL(`${BASE}${path}`);
         await page.getByRole("heading", { name: `${label} sign in`, exact: true }).waitFor();
         const signInMain = page.locator("main").filter({ has: page.getByRole("heading", { name: `${label} sign in`, exact: true }) });
@@ -100,11 +92,30 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
           await page.goto(`${BASE}${path}`);
           await page.getByRole("button", { name: "Log out", exact: true }).click();
           await page.waitForURL(`${BASE}/`);
-          await page.getByRole("heading", { name: "Choose a role" }).waitFor();
+          await page.getByRole("heading", { name: "Welcome back" }).waitFor();
         }
       } finally { await page.close(); }
     });
   }
+
+  it.each([[USERS.owner, "/dashboard"], [USERS.admin, "/dashboard"], [USERS.engineer, "/portal"]])("signs %s into the correct workspace from the shared form", async (email, home) => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(`${BASE}/`);
+      await page.getByRole("heading", { name: "Welcome back" }).waitFor();
+      await submit(page, email);
+      await page.waitForURL(`${BASE}${home}`);
+    } finally { await page.close(); }
+  });
+
+  it("signs in with SSO from the shared form without choosing a role", async () => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(`${BASE}/`);
+      await page.getByRole("link", { name: "Sign in with Test SSO" }).click();
+      await page.waitForURL(`${BASE}/portal`);
+    } finally { await page.close(); }
+  });
 
   it("removes the /sign-in endpoint", async () => {
     const page = await browser.newPage();

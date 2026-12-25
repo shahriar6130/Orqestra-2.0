@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { getEnv } from "@/env";
 import { demoSite, DEMO_CANDIDATE_EMAIL } from "@/lib/demo-site";
-import { siteBase } from "@/lib/site-hosts";
+import { publicPortalBase } from "@/server/public-portal-url";
 import { MIN_PASSWORD, hashToken, newToken, passwordProblem } from "@/server/auth-tokens";
 import { db } from "@/server/db";
 import { emit } from "@/server/events";
@@ -41,7 +41,7 @@ async function sendLink(candidate: { id: string; email: string; name: string }, 
   await db.loginToken.create({ data: { kind: KIND, candidateId: candidate.id, tokenHash: h, expiresAt: new Date(Date.now() + CANDIDATE_LINK_HOURS * 3_600_000) } });
   const org = await getOrganisation();
   const company = org?.name ?? "Orqestra";
-  const link = `${siteBase("public")}/jobs/verify?token=${raw}`;
+  const link = `${await publicPortalBase()}/jobs/verify?token=${raw}`;
   const first = candidate.name.split(" ")[0];
   const text = purpose === "verify"
     ? `Hello ${first},\n\nWelcome to ${company} Jobs. Open this link to confirm your email and choose a password:\n\n${link}\n\nIt works once and expires in ${CANDIDATE_LINK_HOURS} hours. If you did not ask for this, ignore this email.\n`

@@ -11,7 +11,7 @@ import { COMPILE_AGENT_PROMPT_VERSION } from "@/server/ai/prompts";
 import type { AiStore } from "@/server/ai/log";
 import type { CompileOut } from "@/server/ai/schemas";
 import { loadCompileCases } from "./cases";
-import { matchesSemantics, metric, RELEASE_THRESHOLDS } from "./metrics";
+import { allThresholdsMet, matchesSemantics, metric, RELEASE_THRESHOLDS } from "./metrics";
 import { referenceIds } from "./reference";
 import { COMPACT_PROMPT_VERSION, COMPACT_SYSTEM_PROMPT, compactUserInput } from "./compact-prompt";
 import { writeEvalResult } from "../result-file";
@@ -90,7 +90,7 @@ async function run() {
     const file = writeEvalResult(output, "compile", day, { date: day, reports });
     console.table(scores);
     console.log(`${model}: ${data.length} cases. Results written to ${file}.`);
-    if (process.argv.includes("--check") && Object.values(scores).some(({ met }) => met !== true)) process.exitCode = 1;
+    if (process.argv.includes("--check") && !allThresholdsMet(scores)) process.exitCode = 1;
   } finally {
     await client?.$disconnect();
   }

@@ -65,7 +65,7 @@ export const isBreakerOpen = () => defaultBreaker.isOpen();
 
 export function timeoutMs(env: Env = process.env, task?: TaskName): number {
   const n = Number(env.AI_TIMEOUT_MS);
-  return Number.isFinite(n) && n > 0 ? n : providerName(env) === "ollama" && task === "compile-agent" ? 60000 : DEFAULT_TIMEOUT_MS;
+  return Number.isFinite(n) && n > 0 ? n : providerName(env) === "ollama" && (task === "compile-agent" || task === "evaluate") ? 60000 : DEFAULT_TIMEOUT_MS;
 }
 
 const MODEL_VAR: Record<TaskName, string> = {

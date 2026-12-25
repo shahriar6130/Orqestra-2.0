@@ -1,7 +1,7 @@
 "use client";
 import { UserPlus } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
 import { suggestCompanyEmail } from "@/lib/company-email";
 import { createEmployeeAction, type FormState } from "@/app/(app)/employees/actions";
 import { LinkBox } from "./LinkBox";
@@ -9,6 +9,10 @@ import { LinkBox } from "./LinkBox";
 const field = "h-11 w-full rounded-control border border-line bg-surface px-3 text-[15px] text-ink outline-none transition-colors duration-fast focus:border-brand";
 type Opt = { id: string; label: string };
 type Prefill = { name: string; email: string; title: string };
+// Controlled fields must not accept input before React has attached their handlers.
+const subscribeHydration = () => () => {};
+const clientReady = () => true;
+const serverNotReady = () => false;
 
 export function EmployeeForm({ departments, managers, roles, applications, domain = null, takenEmails = [], initialPrefill }: {
   departments: Opt[]; managers: Opt[]; roles: readonly string[]; applications: (Opt & { email: string })[];
@@ -16,6 +20,7 @@ export function EmployeeForm({ departments, managers, roles, applications, domai
   initialPrefill?: Prefill;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createEmployeeAction, {});
+  const hydrated = useSyncExternalStore(subscribeHydration, clientReady, serverNotReady);
   const [role, setRole] = useState("EMPLOYEE");
   const [applicationId, setApplicationId] = useState("");
   const [mailboxConfirmed, setMailboxConfirmed] = useState(false);
@@ -53,7 +58,8 @@ export function EmployeeForm({ departments, managers, roles, applications, domai
   }
   const label = "mb-1.5 block text-[13px] font-medium text-ink";
   return (
-    <form action={action} onSubmit={() => setSubmittedEmail(shownEmail.trim().toLowerCase())} className="grid max-w-[640px] gap-4 sm:grid-cols-2">
+    <form action={action} onSubmit={() => setSubmittedEmail(shownEmail.trim().toLowerCase())} className="max-w-[640px]">
+      <fieldset disabled={!hydrated} aria-busy={!hydrated} className="grid min-w-0 grid-cols-1 gap-4 border-0 p-0 sm:grid-cols-2">
       <div>
         <label className={label} htmlFor="role">Role</label>
         <select id="role" name="role" className={field} value={role} onChange={(e) => { setRole(e.target.value); setApplicationId(""); setContactConfirmed(false); }}>
@@ -106,6 +112,7 @@ export function EmployeeForm({ departments, managers, roles, applications, domai
           <UserPlus size={16} aria-hidden />{pending ? "Issuing account" : "Issue account and send activation"}
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }

@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { emit } from "@/server/events";
 import { requireRole } from "@/server/guard";
 import { sendMail } from "@/server/mail";
-import { siteBase } from "@/lib/site-hosts";
+import { publicPortalBase } from "@/server/public-portal-url";
 import { Doc } from "@/server/pdf";
 import { formatAmount, prismaOfferStore } from "./offers";
 
@@ -78,7 +78,7 @@ export async function sendOfferEmail(applicationId: string): Promise<{ sent: boo
   if (!d || !a) return { sent: false };
   await db.offer.updateMany({ where: { applicationId, sentAt: null }, data: { sentAt: new Date() } });
   const r = await sendMail(a.candidate.email, `Your offer from ${d.organisation}: ${d.jobTitle}`, [
-    `Dear ${d.candidateName},`, "", `We are delighted to offer you the position of ${d.jobTitle} at ${d.organisation}.`, "", "Read the offer letter and reply here (accept or decline):", `${siteBase("public")}/jobs/me`, ...(d.validUntil ? ["", `Please reply by ${d.validUntil}.`] : []), "", "Kind regards,", `The hiring team at ${d.organisation}`,
+    `Dear ${d.candidateName},`, "", `We are delighted to offer you the position of ${d.jobTitle} at ${d.organisation}.`, "", "Read the offer letter and reply here (accept or decline):", `${await publicPortalBase()}/jobs/me`, ...(d.validUntil ? ["", `Please reply by ${d.validUntil}.`] : []), "", "Kind regards,", `The hiring team at ${d.organisation}`,
   ].join("\n")).catch(() => ({ sent: false }));
   return { sent: r.sent };
 }

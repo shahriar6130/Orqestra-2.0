@@ -8,6 +8,8 @@ production readiness.
 
 ## Requirement reconciliation (161 functional requirements)
 
+The following counts and row assessments are the historical 15 December audit snapshot, not a current count. Subsequent product and test changes are described in the verification update below.
+
 | Status | Count |
 |---|---|
 | Implemented and verified | 114 |
@@ -22,7 +24,28 @@ Eight rows were upgraded during final reconciliation from ticket evidence alread
 FR-M14-02, FR-M14-03, FR-M17-04, FR-M20-04, and FR-M1-03 re-labelled). Nine more were verified by AUD-010 itself. Rows
 not listed as verified below keep their status because no passing test or recorded check covers the requirement text.
 
-## Final verification state
+## Verification update — 23 December 2026
+
+- On disposable PostgreSQL 17, the database-enabled unit/integration run passed 1,133 tests, with 5 skipped and 1 todo. A full browser run passed 69 tests with 4 skipped; Agent Studio passed 2 with 1 real-model test skipped. A focused repeat of the repaired browser files passed 21 tests, and a second Agent Studio run passed 2 with 1 skipped.
+- Lint, typecheck and production build passed after the session revocation change. MailHog and a production model were not configured in this run; skipped checks are not passes. Session validation now queries the database on each authenticated request, so revocation is immediate but database latency may affect page response time.
+- The focused Day 1 browser tests passed twice (7 tests each): settings save and Employee refusal; employee search and department filter; own and unrelated exit-case access; interviewer-load labels for HR and Super Admin; CSV preview, error download and apply; synthetic failed webhook status and Employee refusal; and mock model-card labels. The separate Agent Studio and offer-prefill tests also passed twice. These checks do not establish a working webhook delivery worker or public HTTPS delivery.
+- The historical compiler result below is superseded by dated artifacts from 22 December: the mock `compile-agent-v3` run recorded 93.33% valid specs, and a historical local Ollama `qwen3.5:9b` run with the same prompt recorded 100%. Those specific runs are not evidence of production-model quality, hiring quality or fairness. Evidence and bias results are still mock-only; two independent human markers and real-model evidence/bias runs remain outstanding. See the model card for per-run labels and dates.
+
+## Deployment and accessibility update — 24 December 2026
+
+- The current Compose stack was built and started with isolated PostgreSQL 18 and test-only credentials. Health and migration passed; the scheduler container's authenticated cron request returned HTTP 200; a synthetic local-outbox message survived app restart; and a backup restored into a separate database with its test record and 24 migration records. No real email, OIDC, AI or public webhook was contacted. An independent clean-machine trial remains outstanding.
+- The production-only npm audit reported 0 vulnerabilities. The full audit reported two high-severity package entries for `mysql2@3.24.4` and its parent Prisma (GHSA-f763-mv98-7rv9). The app uses PostgreSQL, but the runtime image includes development dependencies and complete non-reachability has not been established. Resolve or formally assess this before production.
+- Keyboard and axe checks sampled six showcase routes at desktop and mobile widths; an Agent Studio accessible-name defect was fixed. Chromium confirmed Bangla portal text rendered with Noto Sans Bengali, and catalogue keys and placeholders matched. This is not a native-speaker, screen-reader or full WCAG review. See `docs/aud013-accessibility-audit.md`.
+
+## Final regression — 24 December 2026
+
+Against fresh disposable PostgreSQL 17 databases, the database-enabled unit/integration suite passed 1,139 tests, with 4 skipped and 1 todo. The full Vitest browser suite passed 79 tests with 4 skipped; the separate Agent Studio Playwright suite passed 2 with the real-model test skipped. Synthetic data and the mock AI provider were used. Lint, typecheck before and after the production build, and the build passed. At that checkpoint, skipped tests, hosted CI, real external services, independent clean-machine deployment and the full load test remained unverified; see the later follow-ups below for updated findings.
+
+### Dependency follow-up
+
+After that regression, the Prisma/mysql2 advisory was addressed by overriding only Prisma's mysql2 to 3.25.0. Full and production npm audits returned zero vulnerabilities. A clean install, schema validation, migrations, full database and browser regressions, and a Node 22 Docker image with PostgreSQL 18 startup/health passed in an isolated copy. This override departs from Prisma 7.10.1's exact pin; its MySQL-specific Studio path was not tested. Reassess when Prisma updates its own dependency. The earlier audit finding above is historical, not a current audit result.
+
+## Historical verification state — 15 December
 
 - Last full regression (AUD-010, disposable PostgreSQL 18 and MailHog): `npx vitest run --maxWorkers=1` 702 passed, 6 skipped, 1 todo; lint, typecheck before and after production build, build, `npm audit` (0 vulnerabilities) and `git diff --check` passed; two automated `npm run e2e` rehearsals each passed 64 browser tests (4 skipped) and 2 Agent Studio Playwright tests.
 - After that run only documentation and matrix text changed (matrix reconciliation, this report and the progress document); no code was re-run for those edits.
@@ -30,15 +53,15 @@ not listed as verified below keep their status because no passing test or record
 
 ## Remaining limitations and unverified claims
 
-- **AI quality:** only mock-provider evaluations exist. Compiler 80% valid specs against a 90% target; evidence agreement 62.8% against designed labels (not human marks) against 85%; bias results hold by construction for the mock. No real model was evaluated, none is selected, and all 180 evidence rows lack the two independent human marks. The showcase must describe AI behaviour as mock or historical-local-model only (FR-M11-01 to FR-M11-08).
-- **External services:** only local test services were used for OIDC, webhooks and SMTP (MailHog); no commercial OIDC provider, real public-HTTPS webhook receiver or real mail provider. Hosted CI has never run. S3 storage is unimplemented; local disk was tested.
+- **AI quality:** the 15 December mock compiler scored 80%; later mock and local-model compiler artifacts are noted above. Evidence agreement was 62.8% against designed labels (not human marks), against an 85% target; bias results hold by construction for the mock. Real-model evidence and bias evaluations and independent human marks for the 180 evidence rows remain outstanding. Describe each result by its actual provider and date.
+- **External services:** only local test services were used for OIDC, webhooks and SMTP (MailHog); no commercial OIDC provider, real public-HTTPS webhook receiver or real mail provider. The hosted mock compiler and [broader release verification](https://github.com/farhanlabibahan/Orqestra/actions/runs/51794611282) passed on the integrated release branch. S3 storage is unimplemented; local disk was tested.
 - **Deployment:** the Compose stack was exercised on the development machine, not by an independent person on a clean machine (FR-M12-05). The local default Turbopack build hits `EPERM` in the sandbox; Docker builds were used for build evidence. The demo workspace is single-operator and process-wide, not multi-user isolation (AUD-008 decision).
-- **Scale:** the load test (FR-M12-06) was not run; the claim must stay "load test planned".
+- **Scale:** the final Node 24 image met the local k6 thresholds on a one-CPU/2-GiB app container. PostgreSQL was not separately limited to the reference size; an independent run with a separate generator remains outstanding. See [scale test](scale.md).
 - **Interviews and communication:** rescheduling, cancellation, automatic reminders and per-round scorecards are unsupported; an SMTP acceptance is not delivery proof and a retry after a lost response can duplicate mail (AUD-005).
 - **Data handling:** correction requests do not exist (OQ-09). Deletion retries depend on the scheduler and original storage mount (AUD-011).
 - **Accessibility and language:** axe passes on the audited routes and keyboard journeys were checked, but no screen-reader review, native Bangla-speaker review or full WCAG audit was done (AUD-013).
-- **Dependencies:** the `@prisma/config` override pins `effect` 3.22.1, which departs from Prisma 7.10.1's exact pin; it is not Prisma-supported (AUD-007/015). Nodemailer 10 requires Node 20 or newer.
-- **Test coverage:** AUD-010 leaves many page-level rows Partial (settings editing, employee search and filter, exit own-case view, agent list columns, inbox accept and dismiss, offer-form population, interviewer-load page, webhook delivery worker UI, browser CSV upload and download). Details: `docs/results/aud010-journeys.md`.
+- **Dependencies:** the `@prisma/config` override pins `effect` 3.22.1, which departs from Prisma 7.10.1's exact pin; it is not Prisma-supported (AUD-007/015). The December 15 dependency assessment predates the current mail implementation.
+- **Test coverage:** The December 15 AUD-010 table below is historical; the December 23 browser checks above cover several previously open journeys. Webhook worker delivery and external-service operation remain unverified. See `docs/results/aud010-journeys.md` for the original audit and `docs/2-day-finish-plan.md` for the newer evidence.
 - **Process:** the Effect override, secrets and containers used in verification were disposable; no production data or production credentials were used in any ticket.
 
 ## Rows that are not "Implemented and verified"
@@ -63,7 +86,7 @@ not listed as verified below keep their status because no passing test or record
 | FR-M8-04 | Implemented but unverified | Email delivery and timezone behavior need an external-service test. |
 | FR-M8-05 | Implemented but unverified | Cron invocation was not exercised against a deployment. |
 | FR-M11-01 | Needs improvement | Mock valid-spec rate is 80% vs 90%; real-model result is below target. |
-| FR-M11-02 | Needs configuration | CI/package workflow does not expose a verified eval:compile command. |
+| FR-M11-02 | Verified with mock provider | The CI/package command passed on synthetic fixtures; real-model quality remains unverified. |
 | FR-M11-03 | Needs improvement | Evidence agreement is mock-only and 62.8%; human markers/production run remain. |
 | FR-M11-04 | Needs improvement | 120/120 bias result is mock-only; production-model run remains. |
 | FR-M11-05 | Implemented but unverified | Published table must be updated when real results exist. |

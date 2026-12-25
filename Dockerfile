@@ -6,7 +6,7 @@
 # The build needs placeholder values for the variables that src/env.ts validates; real values are
 # supplied at run time (see docs/deploy.md).
 
-ARG NODE_VERSION=22
+ARG NODE_VERSION=24
 
 FROM node:${NODE_VERSION}-bookworm-slim AS deps
 WORKDIR /app
@@ -49,6 +49,8 @@ COPY --from=build --chown=orqestra:orqestra /app/next.config.ts ./next.config.ts
 COPY --from=build --chown=orqestra:orqestra /app/prisma ./prisma
 COPY --from=build --chown=orqestra:orqestra /app/prisma.config.ts ./prisma.config.ts
 COPY --from=build --chown=orqestra:orqestra /app/tsconfig.json ./tsconfig.json
+# The documented mail-outbox and password-reset commands run scripts from this directory.
+COPY --from=build --chown=orqestra:orqestra /app/scripts ./scripts
 # Prisma configuration and the documented optional seed command import application source.
 COPY --from=build --chown=orqestra:orqestra /app/src ./src
 # The model card reads the newest evaluation results at request time.
