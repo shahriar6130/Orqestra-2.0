@@ -56,6 +56,7 @@ describe.skipIf(!enabled || process.env.E2E_EMPTY === "1")("role entrances", () 
         const back = page.getByRole("link", { name: "Back to role chooser" });
         expect(await back.innerText()).toBe("");
         expect(await back.getAttribute("href")).toBe("/");
+        await expect.poll(() => page.getByRole("button", { name: "Sign in", exact: true }).isEnabled()).toBe(true);
         expect(await signInMain.locator("section p").count()).toBe(0);
         const shots = process.env.ORQ_ENTRANCE_SHOTS;
         if (shots && path === "/employee") {
