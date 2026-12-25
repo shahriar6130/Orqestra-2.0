@@ -1,0 +1,7 @@
+# Keeping Orqestra-2.0 up to date
+
+The `Sync Upstream` GitHub Actions workflow merges `farhanlabibahan/Orqestra` main into this repository's main branch on a schedule and can also be run from the Actions tab. GitHub's schedule is best effort, not a guaranteed five-minute timer. Conflicts and concurrent branch updates can still require attention.
+
+To allow changes to `.github/workflows` to sync automatically, a repository administrator must create a dedicated GitHub fine-grained personal access token belonging to an account with write access to `shahriar6130/Orqestra-2.0`. Limit the token to this repository, grant **Contents: Read and write** and **Workflows: Read and write** (plus the required metadata read access), and give it an appropriate expiration. Save it in this repository under Settings → Secrets and variables → Actions → New repository secret as `UPSTREAM_SYNC_TOKEN`. Do not put the token in code, logs, or chat. Rotate or replace it before expiry and revoke it if compromised. Organization token approval may be required.
+
+Without this secret, the default Actions token can merge changes that do not modify workflow files; workflow changes are stopped with an explicit error. After setting the secret, run **Actions → Sync Upstream → Run workflow** and check that it succeeds. A no-change run checks configuration and access only; a future sync that changes a workflow file is needed to verify that permission end to end. If a merge conflicts, inspect the failed run and resolve the merge manually without overwriting downstream work.

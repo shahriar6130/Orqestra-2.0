@@ -24,6 +24,9 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+          # GitHub's default token cannot push changes to workflow files. A repository-scoped
+          # token with Contents and Workflows write access can; otherwise normal syncs still work.
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
 
       - name: Configure Git
         run: |
@@ -37,4 +40,11 @@ jobs:
           git merge upstream/main --no-edit
 
       - name: Push to origin
-        run: git push origin HEAD:main
+        env:
+          HAS_SYNC_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN != '' }}
+        run: |
+          if [ "$HAS_SYNC_TOKEN" != "true" ] && ! git diff --quiet origin/main HEAD -- .github/workflows; then
+            echo "::error::Upstream changes workflow files. Configure the UPSTREAM_SYNC_TOKEN repository secret with Contents and Workflows write access; see docs/upstream-sync.md."
+            exit 1
+          fi
+          git push origin HEAD:main
